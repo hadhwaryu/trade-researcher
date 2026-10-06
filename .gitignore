@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+# Keys and local settings never go in the repo.
+.env
+.env.*
+!.env.example
+# Reports and caches live under ~/.catalyst-desk by default; keep any local copies out too.
+reports/
+cache/

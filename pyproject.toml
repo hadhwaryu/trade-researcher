@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "catalyst-desk"
+dynamic = ["version"]
+description = "Multi-agent catalyst research: social chatter, hard events and market reaction, synthesized into a forward call."
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.11"
+dependencies = [
+    "langchain-core>=1.6.5",
+    "langchain-openai>=1.6.6",
+    "langgraph>=1.2.12",
+    "pandas>=3.0.6",
+    "pydantic>=2",
+    "python-dateutil>=2.9",
+    "python-dotenv>=1.0.0",
+    "requests>=2.32.4",
+    "rich>=14.0.0",
+    "typer>=0.21.0",
+    "yfinance>=1.7.0",
+]
+
+[project.optional-dependencies]
+# DeepSeek, OpenAI, xAI, OpenRouter and other OpenAI-compatible providers need nothing extra.
+anthropic = ["langchain-anthropic>=1.7.4"]
+google = ["langchain-google-genai>=4.4.0"]
+bedrock = ["langchain-aws>=1.7.9"]
+dev = ["ruff>=0.16", "pytest>=8.0"]
+
+[project.scripts]
+catalyst = "catalyst_desk.cli:app"
+
+[tool.setuptools.dynamic]
+version = {attr = "catalyst_desk.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["catalyst_desk*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers -m \"not integration\""
+markers = ["unit: fast isolated unit tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "C4", "SIM"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/__init__.py" = ["F401"]
+
+[tool.ruff.lint.isort]
+combine-as-imports = true
