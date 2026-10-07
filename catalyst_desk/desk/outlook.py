@@ -186,7 +186,10 @@ def timeline(d, verification=None, days_back: int = 10, days_ahead: int = 60, me
     moments = []
     for e in raw:
         parsed = _parse(e.get("at", ""))
-        if parsed is None or (e.get("kind") == "media" and not names_company(e.get("text", ""), d.ticker, d.name)):
+        # Coverage and wire releases count only when they name the company: a release tagged with a dozen
+        # tickers (a law firm's notice, a roundup) is about someone else.
+        if parsed is None or (e.get("kind") in ("media", "wire")
+                              and not names_company(e.get("text", ""), d.ticker, d.name)):
             continue
         at, timed = parsed
         naive = at.astimezone(_NY).replace(tzinfo=None) if timed else at
@@ -233,7 +236,9 @@ def verify_story(d, moments: list[Moment], verification=None) -> list[Item]:
 
     # A primary source: the company's filing, its own release, or a market-moving statement.
     primary = [m for m in moments if m.kind == "primary" and _local(m) < as_of + timedelta(days=1)]
-    own = [m for m in moments if m.kind == "wire" and core and core in m.text.lower()]
+    # The company's own release opens with its name ("Astrana Health Announces ..."); another company's
+    # release that names it ("Alignment Health ... Adds Astrana") is someone else's news.
+    own = [m for m in moments if m.kind == "wire" and core and m.text.lower().startswith(core)]
     flags = verification.triggers if verification is not None else []
     statements = [t for t in flags if t.source.startswith(("Trump", "X @"))]
     # The 8-K the watch loop caught on EDGAR's live feed, when the filings index has not caught up.
@@ -288,7 +293,8 @@ def verify_story(d, moments: list[Moment], verification=None) -> list[Item]:
     parts = [f"#{d.trending['rank']} trending" if d.trending else "not trending",
              f"attention {d.attention}/100"]
     if st.get("msgs_per_day") is not None:
-        parts.append(f"{st['msgs_per_day']:.0f} StockTwits msgs/day")
+        pace = st["msgs_per_day"]
+        parts.append(f"{pace:.0f} StockTwits msgs/day" if pace >= 10 else f"{pace:.1f} StockTwits msgs/day")
     if accel:
         parts.append(f"last 24h {st['last_24h_vs_prior_daily']}x the days before")
     parts.append(f"consumer score {d.consumer_score}")

@@ -139,6 +139,7 @@ def run(tickers: str | None, discover_n: int, date: str | None, parallel: int, r
     show(results)
     if save:
         folder = write_reports(results, as_of, config["results_dir"], discovered)
+        _open(folder)
         console.print(f"\nReports: [bold]{folder}[/bold] (summary.md, one file per ticker, run.json)")
 
 
@@ -199,7 +200,9 @@ def scan(deep: int, parallel: int, rounds: int, save: bool, provider: str | None
     show(results)
     if save:
         why = {t: f"{v.verdict}: {v.reason}. Flagged by {', '.join(v.sources)}" for t, v in chosen.items()}
-        folder = write_reports(results, as_of, config["results_dir"], why)
+        screened = [(v.ticker, PLAIN.get(v.verdict, v.verdict), reason) for v, reason in triaged if reason != "deep"]
+        folder = write_reports(results, as_of, config["results_dir"], why, screened)
+        _open(folder)
         console.print(f"\nReports: [bold]{folder}[/bold] (summary.md, one file per ticker, run.json)")
 
 
@@ -299,6 +302,16 @@ def print_card(card, blip: str = "") -> None:
                f"story confirmed: {story(card.level)} ({card.verified}) · lean {card.edge}/100")
     console.print(Panel(Group(*body[:-1]), title=title, title_align="left",
                         border_style=_SKEW_STYLE.get(card.direction, "magenta")))
+
+
+def _open(folder) -> None:
+    """Open the run's page in the browser (set CATALYST_NO_BROWSER=1 to skip)."""
+    page = folder / "report.html"
+    console.print(f"[bold]Report page:[/bold] {page}")
+    if not os.environ.get("CATALYST_NO_BROWSER"):
+        import webbrowser
+
+        webbrowser.open(page.resolve().as_uri())
 
 
 _TIER_STYLE = {3: "bold green", 2: "green", 1: "yellow", 0: "dim", -1: "red"}

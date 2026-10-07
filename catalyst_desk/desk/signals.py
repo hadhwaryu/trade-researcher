@@ -18,6 +18,8 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
+import pandas as pd
+
 from catalyst_desk.dataflows.sources import consumer, events, flow, massive, social
 from catalyst_desk.dataflows.sources.social import log_scale
 from catalyst_desk.dataflows.symbols import crypto_base
@@ -50,6 +52,8 @@ class Dossier:
     event_score: int = 0
     coverage: float = 0.0
     signals: list[Signal] = field(default_factory=list)
+    # The last ~3 months of daily bars as (date, close, volume), for the report's chart.
+    history: list[tuple[str, float, float]] = field(default_factory=list)
 
     def m(self, source: str) -> dict:
         """The metrics of a source, or {} when it is missing or unavailable."""
@@ -117,6 +121,10 @@ def collect(ticker: str, as_of: str, benchmark: str = "SPY") -> Dossier:
         rd_f = pool.submit(social.fetch_reddit, ticker, as_of, None, _market_topic(dossier.name, ticker))
 
         price_block = flow.price_action(ticker, frame, bench)
+        if frame is not None and len(frame):
+            tail = frame.tail(63)
+            dossier.history = [(str(pd.Timestamp(day).date()), round(float(c), 4), float(v))
+                               for day, c, v in zip(tail["Date"], tail["Close"], tail["Volume"], strict=True)]
         earn_block = earn_f.result() if earn_f else None
         next_report = (earn_block.metrics.get("next_report") if earn_block and earn_block.available else None)
         next_report = next_report if next_report and next_report[0].isdigit() else None
