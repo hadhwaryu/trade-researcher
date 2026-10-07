@@ -391,9 +391,13 @@ def bottom_line(call: dict, k: dict, price: dict, verified: int, edge: int, chec
         side = "higher" if up > down else "lower"
         odds = (f"leans {side}: {max(up, down)}% chance it ends {side} vs {min(up, down)}% the other way "
                 f"({flat}% about flat).")
-    out.append(f"Through {by}: {odds} Average expected move {k['expected_move_pct']:+.1f}%; swings of about "
+    expected = k["expected_move_pct"]
+    if abs(up - down) >= 10 and abs(expected) >= 0.3 and (expected > 0) != (up > down):
+        bigger = "downside" if expected < 0 else "upside"
+        odds += f" But the {bigger} cases are bigger, so the average works out the other way."
+    out.append(f"Through {by}: {odds} Average expected move {expected:+.1f}%; swings of about "
                f"±{k['expected_size_pct']}% are normal.")
-    hits = [i.label.lower() for i in checks if i.hit]
+    hits = [f"{i.label.lower()} {i.points}/{i.out_of}" for i in checks if i.hit]
     missing = [i.label.lower() for i in checks if not i.hit]
     out.append(f"Is the story real? {story(level(verified))} ({verified}/100)"
                + (f": backed by {', '.join(hits)}" if hits else "")
