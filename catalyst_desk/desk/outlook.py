@@ -32,6 +32,8 @@ from zoneinfo import ZoneInfo
 
 from catalyst_desk.dataflows.date_window import get_current_date
 
+from .decision import board_lines, decide, lines as decision_lines
+
 _NY = ZoneInfo("America/New_York")
 
 
@@ -94,8 +96,10 @@ class Brief:
     verification: list[Item] = field(default_factory=list)
     edge_items: list[Item] = field(default_factory=list)
     edge_notes: list[str] = field(default_factory=list)
-    # The plain-words summary that opens the brief.
-    bottom: list[str] = field(default_factory=list)
+    # What kind of catalyst it is (a key of CATALYST_TYPES); the evidence checklist is the one for that kind.
+    catalyst_type: str = ""
+    # The final call: the sentiment board, the two-week chance and the setup (``decision.Decision``).
+    decision: object = None
     # The one-phrase answer ("Moderate bearish", "No clear trade") and its tier for sorting, 3 strongest.
     signal: str = ""
     tier: int = 0
@@ -121,28 +125,27 @@ class Brief:
 
     def title(self) -> str:
         name = f" · {self.name}" if self.name and self.name != self.ticker else ""
-        return (f"{self.ticker}{name} · {self.signal} · story confirmed: {story(self.level)} ({self.verified}) · "
-                f"lean {self.edge}/100")
+        dec = self.decision
+        call = f"{dec.setup} · {dec.chance_text()} in 2 weeks" if dec else self.signal
+        return f"{self.ticker}{name} · {call} · evidence {_REAL[self.level].lower()} ({self.verified})"
 
     def sections(self) -> list[tuple[str, list[str]]]:
         """(heading, lines), the same in the terminal and in Markdown."""
         day = datetime.strptime(self.as_of, "%Y-%m-%d")
         timeline = [f"{m.when(day, self.seen_until):<18} {m.source}: {m.text}" for m in self.timeline]
+        dec = self.decision
         out = [
-            ("IN PLAIN WORDS", [self.plain]),
-            ("BOTTOM LINE", self.bottom),
-            ("THE CATALYST", [self.headline]),
-            ("WHAT'S HAPPENING", [self.happening] + ([f"Under the radar: {self.radar}"] if self.radar else [])),
-            ("WHERE IT SHOWED UP (New York time, oldest first)", timeline or ["no dated mentions in the data"]),
-            (f"VERIFIED {self.verified}/100 · {self.level}",
+            ("DECISION", decision_lines(dec) if dec else []),
+            ("SENTIMENT BOARD", board_lines(dec) if dec else []),
+            ("WHAT HAPPENED", [self.headline, self.happening] + ([f"Under the radar: {self.radar}"] if self.radar else [])),
+            (f"EVIDENCE: {_REAL[self.level]} ({self.verified}/100) for a "
+             f"{CATALYST_TYPES.get(self.catalyst_type, 'catalyst').lower()}",
              [f"{'✔' if i.hit else '✘'} {i.label} +{i.points}/{i.out_of}: {i.detail}" for i in self.verification]),
+            ("WHEN IT SHOWED UP (New York time, oldest first)", timeline or ["no dated mentions in the data"]),
             ("MARKET SO FAR", self.market),
-            ("NEXT FEW SESSIONS", [x for x in (self.near, self.near_why, self.base_rate) if x]),
             (f"INTO THE CATALYST — by {self.by}", [self.odds, *self.scenarios]),
             ("WATCH", self.watch[:4]),
             ("WRONG IF", [self.wrong_if]),
-            (f"EDGE {self.edge}/100", [f"{'✔' if i.hit else '✘'} {i.label} +{i.points}/{i.out_of}: {i.detail}"
-                                       for i in self.edge_items] + self.edge_notes),
         ]
         return [(h, [x for x in lines if x]) for h, lines in out if any(lines)]
 
@@ -302,6 +305,131 @@ def verify_story(d, moments: list[Moment], verification=None) -> list[Item]:
     return items
 
 
+# ---------------------------------------------------------- evidence by catalyst type
+
+CATALYST_TYPES = {"filing": "Filing or company event", "news": "News story", "social": "Social buzz",
+                  "consumer": "Consumer trend", "scheduled": "Scheduled event (earnings)", "price": "Price move"}
+_SOCIAL = ("StockTwits trending", "Reddit hot posts")
+_STATEMENT = ("Trump", "X @")
+
+
+def classify(d, moments: list[Moment], verification=None) -> str:
+    """What kind of catalyst this is: from what flagged it in a scan, else from the data."""
+    sources = [t.source for t in (verification.triggers if verification is not None else [])]
+    if any(s in ("App Store climb", "Wikipedia spike") for s in sources):
+        return "consumer"
+    as_of = datetime.strptime(d.as_of, "%Y-%m-%d")
+    recent = [m for m in moments if m.kind == "primary" and _local(m) >= as_of - timedelta(days=7)]
+    if "SEC 8-K" in sources or (not sources and recent):
+        return "filing"
+    if "Massive news" in sources or any(s.startswith(_STATEMENT) for s in sources):
+        return "news"
+    if any(s in _SOCIAL for s in sources):
+        return "social"
+    if "Massive movers" in sources:
+        return "price"
+    price, earn = d.m("price"), d.m("earnings")
+    if recent:
+        return "filing"
+    if _outlet_count(d) >= 3:
+        return "news"
+    if price.get("stage") in ("started", "extended"):
+        return "price"
+    if 0 <= (earn.get("days_to_report") or 999) <= 45:
+        return "scheduled"
+    return "social"
+
+
+def _outlet_count(d) -> int:
+    outlets = set()
+    for key in ("massive_news", "news"):
+        block = d.blocks.get(key)
+        if block is not None and block.available:
+            outlets |= {_outlet(e["source"]) for e in block.timeline
+                        if e.get("kind") == "media" and (e.get("tickers") or 1) <= 4
+                        and names_company(e.get("text", ""), d.ticker, d.name)}
+    return len(outlets)
+
+
+def evidence(d, moments: list[Moment], verification=None) -> tuple[str, list[Item]]:
+    """(catalyst type, checklist): how solid the evidence is, judged by what this kind of catalyst needs.
+
+    A filing needs the filing; a social story needs breadth and real voices; a consumer
+    trend needs consumer signals that last; a scheduled event needs a confirmed date and
+    a record of reactions; a price move needs volume and an explanation.
+    """
+    kind = classify(d, moments, verification)
+    base = verify_story(d, moments, verification)
+    if kind == "filing":
+        return kind, base
+    rung = {i.label: i for i in base}
+    reaction, crowd, coverage = rung["Market reaction"], rung["Crowd and consumers"], rung["Independent coverage"]
+    outlets, backed = _outlet_count(d), rung["Primary source"].points > 0 or _outlet_count(d) > 0
+    price, st, rd, x = d.m("price"), d.m("stocktwits"), d.m("reddit"), d.m("x")
+    if kind == "news":
+        src = rung["Primary source"]
+        if src.points < 40 and outlets >= 3:
+            src = Item("Primary source", 40, 40, f"{outlets} independent outlets carry it")
+        elif not src.points and outlets:
+            src = Item("Primary source", 20, 40, f"{outlets} outlet{'s' if outlets > 1 else ''}, no company release")
+        return kind, [Item("Company release, filing or 3+ outlets", src.points, 40, src.detail),
+                      Item("Independent coverage", coverage.points, 25, coverage.detail), reaction, crowd]
+    if kind == "social":
+        loud = [name for name, on in (("StockTwits", bool(d.trending) or (st.get("msgs_per_day") or 0) >= 50
+                                       or (st.get("last_24h_vs_prior_daily") or 0) >= 2),
+                                      ("Reddit", (rd.get("posts") or 0) >= 3),
+                                      ("X", (x.get("posts_per_day") or 0) >= 20)) if on]
+        top5 = st.get("top5_author_share")
+        voices = 20 if top5 is not None and top5 <= 0.4 else 10 if top5 is not None and top5 <= 0.6 else 0
+        accel = st.get("last_24h_vs_prior_daily") or 0
+        return kind, [
+            Item("Talked about on several platforms", {0: 0, 1: 20, 2: 32}.get(len(loud), 40), 40,
+                 ", ".join(loud) or "no platform is busy"),
+            Item("Many voices, not a few accounts", voices, 20,
+                 f"the top 5 accounts wrote {round(100 * top5)}% of messages" if top5 is not None else "unknown"),
+            Item("Building, not fading", 20 if accel >= 2 else 10 if d.trending else 0, 20,
+                 f"last 24h {accel}x the days before" if accel else "no pick-up in the last day"),
+            Item("News or a filing behind it", 20 if backed else 0, 20,
+                 f"{outlets} outlet(s); {rung['Primary source'].detail}" if backed else "chatter only so far"),
+        ]
+    if kind == "consumer":
+        wiki, app = d.m("wikipedia"), d.m("app_store")
+        signals = [name for name, on in (("Wikipedia views", (wiki.get("surge_7d") or 0) >= 1.5),
+                                         ("App Store", (app.get("apps_in_top100") or 0) > 0),
+                                         ("consumer score", d.consumer_score >= 30)) if on]
+        trend = wiki.get("trend_4w") or 0
+        return kind, [
+            Item("Consumer signals up", {0: 0, 1: 25}.get(len(signals), 40), 40, ", ".join(signals) or "none up"),
+            Item("Lasting two weeks or more", 30 if trend >= 1.3 else 15 if trend >= 1.1 else 0, 30,
+                 f"4-week views {trend}x the 8 weeks before" if trend else "no multi-week trend"),
+            Item("Traders not on it yet", 15 if d.attention < 35 else 0, 15, f"attention {d.attention}/100"),
+            Item("Price has not moved yet", 15 if price.get("stage") in ("quiet", "moving") else 0, 15,
+                 price.get("stage_text", "no price data")),
+        ]
+    if kind == "scheduled":
+        earn, opt = d.m("earnings"), d.m("options")
+        moves = earn.get("moves_after_last_reports_pct") or []
+        dated = str(earn.get("next_report", ""))[:1].isdigit()
+        return kind, [
+            Item("Date confirmed", 40 if dated else 0, 40, f"next report {earn.get('next_report', 'unknown')}"),
+            Item("Past reactions to learn from", 30 if len(moves) >= 4 else 15 if moves else 0, 30,
+                 f"{len(moves)} past reports on record"),
+            Item("Options pricing the event", 30 if opt.get("implied_move_through_earnings_pct") else 0, 30,
+                 f"±{opt['implied_move_through_earnings_pct']}% through the report"
+                 if opt.get("implied_move_through_earnings_pct") else "no event priced"),
+        ]
+    vol = price.get("volume_vs_20d_avg") or 0
+    held = price.get("stage") in ("moving", "extended") and \
+        (price.get("ret_5d_pct") or 0) * (price.get("ret_1d_pct") or 0) >= 0
+    return kind, [
+        Item("Volume confirms the move", 40 if vol >= 2 else 20 if vol >= 1.3 else 0, 40, f"volume {vol}x average"),
+        Item("Held over several days", 30 if held else 15 if price.get("stage") == "started" else 0, 30,
+             price.get("stage_text", "no price data")),
+        Item("An explanation found", 30 if backed else 0, 30,
+             f"{outlets} outlet(s); {rung['Primary source'].detail}" if backed else "nothing explains it yet"),
+    ]
+
+
 def _outlet(name: str) -> str:
     """One name per outlet across feeds: 'Zacks Investment Research' and 'Zacks' are one."""
     return re.sub(r"\s+(?:Inc\.?|LLC|Investment Research)$", "", name.strip())
@@ -361,16 +489,8 @@ def confidence(p: int) -> str:
 
 _STORY = {"VERIFIED": "Yes", "CORROBORATED": "Probably", "REPORTED": "Partly", "CHATTER": "Mostly chatter",
           "UNCONFIRMED": "Not confirmed"}
-_VERB = {"up": "rise", "down": "fall", "flat": "stay roughly flat"}
-
-
 def story(level_: str) -> str:
     return _STORY.get(level_, level_)
-
-
-def move_range(near: dict) -> tuple[float, float]:
-    """The next-sessions range, smaller move first, whichever order the judge gave it in."""
-    return tuple(sorted((near["move_low_pct"], near["move_high_pct"]), key=abs))
 
 
 def lean(edge: int) -> str:
@@ -378,8 +498,6 @@ def lean(edge: int) -> str:
 
 
 # What each rung of the verification ladder checks, in words.
-_RUNG = {"Primary source": "filing or company release", "Independent coverage": "news outlets",
-         "Market reaction": "price, volume and options reaction", "Crowd and consumers": "crowd and consumers"}
 _STAGE = {"extended": "Already moved", "started": "Just started", "moving": "Moving", "quiet": "Nothing unusual yet"}
 
 
@@ -435,79 +553,23 @@ def next_cell(price: dict, h: int) -> str:
             f"{price[f'similar_{h}d_p75_pct']:+.1f})")
 
 
-_REAL = {"VERIFIED": "Yes, confirmed", "CORROBORATED": "Probably", "REPORTED": "Partly confirmed",
-         "CHATTER": "Mostly chatter", "UNCONFIRMED": "Not confirmed"}
+_REAL = {"VERIFIED": "Solid", "CORROBORATED": "Fairly solid", "REPORTED": "Partial",
+         "CHATTER": "Thin", "UNCONFIRMED": "Unconfirmed"}
 
 
-def plain(ticker: str, k: dict, price: dict, by: str, tier: int, verified: int, why: str) -> str:
+def plain(ticker: str, price: dict, dec, verified: int, kind: str, why: str) -> str:
     """The whole call in a few sentences anyone can read."""
-    up, down = k["p_up_pct"], k["p_down_pct"]
     close = f" (${price['close']:,.2f})" if price.get("close") else ""
-    if tier:
-        side = "rise" if up > down else "fall"
-        head = (f"{ticker}{close} is more likely to {side} than not by {by} — a "
-                f"{('weak', 'moderate', 'strong')[tier - 1]} call: {max(up, down)}% chance it ends {'higher' if up > down else 'lower'}, "
-                f"{min(up, down)}% the other way.")
-    elif abs(up - down) >= 10:
-        head = (f"{ticker}{close} leans {'higher' if up > down else 'lower'} by {by} ({max(up, down)}% vs "
-                f"{min(up, down)}%), but the edge is too small to call it.")
-    else:
-        head = f"{ticker}{close} has no clear direction by {by}: {up}% chance higher, {down}% lower."
-    parts = [head]
-    if price.get("ret_5d_pct") is not None:
-        size = f", {_SIZE[price['stage']]}" if price.get("stage") else ""
-        parts.append(f"Over the last 5 days it moved {price['ret_5d_pct']:+.1f}%{size}; over the last month "
-                     f"{price.get('ret_20d_pct', 0):+.1f}%.")
-    if price.get("similar_5d_n"):
-        month = (f" and {price['similar_21d_median_pct']:+.1f}% over the next month" if price.get("similar_21d_n")
-                 else "")
-        parts.append(f"In the past, after weeks like this, it usually moved {price['similar_5d_median_pct']:+.1f}% over "
-                     f"the next 5 days (half the time between {price['similar_5d_p25_pct']:+.1f}% and "
-                     f"{price['similar_5d_p75_pct']:+.1f}%){month}.")
-    else:
-        parts.append(f"Its own history can't say what usually comes next: {_no_history(price)}.")
-    parts.append(f"Is the story real? {_REAL[level(verified)]} ({verified}/100).")
+    parts = [f"{ticker}{close}: {dec.setup.lower()}. {dec.chance_text().capitalize()} two weeks from now is the "
+             f"likelier outcome ({dec.p_up}% chance it is higher; its history alone says {dec.prior}%)."]
+    if dec.low is not None:
+        parts.append(f"Over two weeks it usually lands between {dec.low:+.1f}% and {dec.high:+.1f}%.")
+    lean = "leans up" if dec.sentiment >= 15 else "leans down" if dec.sentiment <= -15 else "is mixed"
+    parts.append(f"Sentiment {lean} ({dec.agree_up} source(s) up, {dec.agree_down} down); the evidence for this "
+                 f"{CATALYST_TYPES.get(kind, 'catalyst').lower()} is {_REAL[level(verified)].lower()} ({verified}/100).")
     if why:
-        parts.append(f"Why: {why.rstrip('.')}.")
+        parts.append(f"What happened: {why.rstrip('.')}.")
     return " ".join(parts)
-
-
-def bottom_line(call: dict, k: dict, price: dict, verified: int, edge: int, checks: list[Item], by: str,
-                ticker: str = "it") -> list[str]:
-    """What to expect, in plain words. The odds into the catalyst are the judge's (averaged over its runs);
-    the move so far and the next week and month are computed from the stock's own price history."""
-    out = []
-    up, down = k["p_up_pct"], k["p_down_pct"]
-    flat = max(100 - up - down, 0)
-    _, phrase = signal(verified, edge, up, down)
-    if abs(up - down) < 10:
-        odds = f"no lean: {up}% chance it is higher, {down}% lower, {flat}% about flat by {by}."
-    else:
-        side = "higher" if up > down else "lower"
-        odds = f"{max(up, down)}% chance it is {side} by {by}, vs {min(up, down)}% the other way."
-    expected = k["expected_move_pct"]
-    if abs(up - down) >= 10 and abs(expected) >= 0.3 and (expected > 0) != (up > down):
-        odds += f" The {'downside' if expected < 0 else 'upside'} cases are bigger, so the average move is {expected:+.1f}%."
-    out.append(f"Signal: {phrase}. {odds} Expect swings of about ±{k['expected_size_pct']}% along the way.")
-    if price.get("stage_text"):
-        out.append(f"Move so far: {price['stage_text']}.")
-    for h, label in ((5, "Next 5 trading days"), (21, "Next month")):
-        if price.get(f"similar_{h}d_n"):
-            out.append(f"{label}: after the {price[f'similar_{h}d_n']} past weeks most like this one, {ticker} rose "
-                       f"{price[f'similar_{h}d_up_pct']}% of the time; median {price[f'similar_{h}d_median_pct']:+.1f}%, "
-                       f"usually between {price[f'similar_{h}d_p25_pct']:+.1f}% and {price[f'similar_{h}d_p75_pct']:+.1f}%.")
-    if not price.get("similar_5d_n"):
-        out.append(f"Next 5 trading days and month: no base rate, {_no_history(price)}.")
-    near = call.get("near_term")
-    if near:
-        p = k.get("near_probability_pct") or near["probability_pct"]
-        if p >= 60 and near["direction"] != "flat":
-            lo, hi = move_range(near)
-            out.append(f"The desk's own read for the next {near['sessions']} days: {near['direction']} {lo:+g}% to "
-                       f"{hi:+g}% ({p}%), because {near.get('why', '').rstrip('.')}.")
-    rungs = ", ".join(f"{_RUNG.get(i.label, i.label.lower())} {i.points}/{i.out_of}" for i in checks)
-    out.append(f"Story confirmed? {story(level(verified))} ({verified}/100 = {rungs}).")
-    return out
 
 
 def signal(verified: int, edge: int, up: int, down: int) -> tuple[int, str]:
@@ -551,7 +613,7 @@ def build(result, verification=None) -> Brief | None:
     if d is None or not call or not k:
         return None
     moments = timeline(d, verification)
-    checks = verify_story(d, moments, verification)
+    kind, checks = evidence(d, moments, verification)
     verified = sum(i.points for i in checks)
     edges = edge_items(call, k, d)
     edge = sum(i.points for i in edges)
@@ -604,6 +666,7 @@ def build(result, verification=None) -> Brief | None:
     flat = max(100 - k["p_up_pct"] - k["p_down_pct"], 0)
     tier, phrase = signal(verified, edge, k["p_up_pct"], k["p_down_pct"])
     by = _when(d.as_of, call.get("horizon_days"))
+    dec = decide(d, call, k, verified)
     return Brief(
         ticker=result.ticker, name=d.name, as_of=d.as_of,
         seen_until=datetime.now(UTC) if d.as_of == get_current_date() else None, headline=call.get("headline") or _catalyst(call),
@@ -617,12 +680,10 @@ def build(result, verification=None) -> Brief | None:
              f"(size ±{k['expected_size_pct']}%) · catalyst: {_catalyst(call)}",
         by=_when(d.as_of, call.get("horizon_days")), scenarios=scenarios, watch=call.get("watch") or [],
         wrong_if=call.get("invalidation", ""), blip=call.get("blip", ""),
-        bottom=bottom_line(call, k, price, verified, edge, checks, _when(d.as_of, call.get("horizon_days")),
-                           result.ticker),
-        tier=tier, signal=phrase, next_week=history(price, 5),
+        tier=tier, signal=phrase, next_week=history(price, 5), catalyst_type=kind, decision=dec,
         cells={"price": f"${price['close']:,.2f}" if price.get("close") else "—",
                "call": call_cell(k, by, tier), "chance": chance_cell(k), "moved": moved_cell(price),
                "month": f"{price['ret_20d_pct']:+.1f}%" if price.get("ret_20d_pct") is not None else "—",
                "next5": next_cell(price, 5), "next21": next_cell(price, 21)},
-        plain=plain(result.ticker, k, price, by, tier, verified, call.get("headline") or ""),
+        plain=plain(result.ticker, price, dec, verified, kind, call.get("headline") or ""),
     )

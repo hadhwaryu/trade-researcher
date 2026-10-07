@@ -17,7 +17,7 @@ from catalyst_desk.dataflows.date_window import get_current_date
 from catalyst_desk.dataflows.sources import massive, social
 from catalyst_desk.default_config import build_default_config
 from catalyst_desk.desk.discover import discover
-from catalyst_desk.desk.outlook import story
+from catalyst_desk.desk.outlook import _REAL
 from catalyst_desk.desk.report import COLUMNS, LEGEND, row_cells, summary_rows, write_reports
 from catalyst_desk.desk.runner import run_batch
 from catalyst_desk.llm_clients.model_catalog import get_model_options
@@ -78,12 +78,16 @@ def main(
                                                             "hours, 30 outside)"),
     max_runs: int = typer.Option(10, "--max-runs", min=0, help="Full desk runs per hour at most, in watch mode"),
     once: bool = typer.Option(False, "--once", help="With --watch: one pass, wait for its desk runs, then exit"),
+    review: bool = typer.Option(False, "--review", help="Check saved calls against what the stocks did, then exit"),
     deep: int = typer.Option(10, "--deep", min=1, help="With no tickers: how many of the scan's finds get a full "
                                                       "desk run"),
 ):
     """Analyze tickers for catalysts and say what might happen next."""
     if check:
         raise typer.Exit(code=0 if check_sources(provider, quick_model, deep_model) else 1)
+    if review:
+        show_review()
+        return
     if watch:
         watch_loop(provider, quick_model, deep_model, every, max_runs, rounds, once)
         return
@@ -155,6 +159,11 @@ def scan(deep: int, parallel: int, rounds: int, save: bool, provider: str | None
     x = "X followed accounts" if social.x_configured() else "X off"
     console.print(f"[dim]1/3 Fetching: StockTwits trending, Reddit hot posts, Massive movers and news, SEC 8-K feed, "
                   f"Trump on Truth Social, {x}; consumer: App Store climbers, Wikipedia brand spikes[/dim]")
+    from catalyst_desk.dataflows.sources import flow
+    from catalyst_desk.desk import track
+
+    console.print(f"[dim]Track record: {track.review(config['results_dir'], as_of, flow.prices).summary()} "
+                  "(catalyst --review for the detail)[/dim]")
     w = Watch(config, lambda *a: None, lambda *a: None, debate_rounds=rounds)
     triaged, cheap = w.scan(deep)
     if not triaged:
@@ -262,6 +271,30 @@ def watch_loop(provider: str | None, quick: str | None, deep: str | None, every:
         w.wait_for_runs()
 
 
+def show_review() -> None:
+    """The track record: how the saved calls turned out two weeks later."""
+    from catalyst_desk.dataflows.sources import flow
+    from catalyst_desk.desk import track
+
+    config = run_config(None, None, None)
+    result = track.review(config["results_dir"], get_current_date(), flow.prices)
+    console.print(f"[bold]Track record[/bold] ({track.path(config['results_dir'])})")
+    console.print(result.summary())
+    if not result.scored:
+        return
+    for title, head, rows in (("By decision", ("Decision", "Calls", "Went its way %"), result.by("setup")),
+                              ("By catalyst type", ("Type", "Calls", "Went its way %"), result.by("catalyst_type")),
+                              ("By what flagged it", ("Source", "Calls", "Went its way %"), result.by("sources")),
+                              ("Were the chances right?", ("Stated chance higher", "Calls", "Average stated",
+                                                           "Actually rose %"), result.calibration())):
+        table = Table(title=title, box=box.SIMPLE_HEAVY)
+        for h in head:
+            table.add_column(h)
+        for row in rows:
+            table.add_row(*(str(v) for v in row))
+        console.print(table)
+
+
 def check_sources(provider: str | None, quick: str | None, deep: str | None) -> bool:
     """Test every source live and print a table; True when nothing failed."""
     from catalyst_desk.desk.health import run_checks
@@ -282,9 +315,6 @@ def check_sources(provider: str | None, quick: str | None, deep: str | None) -> 
     return not failed
 
 
-_SKEW_STYLE = {"Bullish": "green", "Bearish": "red", "Two-sided": "yellow", "Neutral": "white"}
-
-
 def print_card(card, blip: str = "") -> None:
     """One ticker's catalyst brief, section by section."""
     from rich.console import Group
@@ -297,11 +327,12 @@ def print_card(card, blip: str = "") -> None:
             style = "green" if line.startswith("✔") else "dim" if line.startswith("✘") else ""
             body.append(Text(f"  {line}", style=style))
         body.append(Text(""))
+    dec = card.decision
+    style = {"Bullish setup": "green", "Bearish setup": "red"}.get(dec.setup, "yellow") if dec else "white"
+    call = f"{dec.setup} · {dec.chance_text()} in 2 weeks" if dec else card.signal
     title = (f"[bold]{card.ticker}[/bold]" + (f" · {card.name}" if card.name and card.name != card.ticker else "")
-             + f" · [{_TIER_STYLE.get(card.tier, 'white')}]{card.signal}[/] · "
-               f"story confirmed: {story(card.level)} ({card.verified}) · lean {card.edge}/100")
-    console.print(Panel(Group(*body[:-1]), title=title, title_align="left",
-                        border_style=_SKEW_STYLE.get(card.direction, "magenta")))
+             + f" · [{style}]{call}[/] · evidence {_REAL[card.level].lower()} ({card.verified})")
+    console.print(Panel(Group(*body[:-1]), title=title, title_align="left", border_style=style))
 
 
 def _open(folder) -> None:
@@ -314,25 +345,26 @@ def _open(folder) -> None:
         webbrowser.open(page.resolve().as_uri())
 
 
-_TIER_STYLE = {3: "bold green", 2: "green", 1: "yellow", 0: "dim", -1: "red"}
-_TIER_NAME = {3: "Strong signals", 2: "Moderate signals", 1: "Weak signals", 0: "No clear trade", -1: "Failed"}
+_SETUP_STYLE = {"Bullish setup": "bold green", "Wait for confirmation": "yellow", "No edge": "dim"}
 
 
 def show(results) -> None:
     rows = summary_rows(results)
-    table = Table(title="Catalyst Desk — strongest signal first", caption=LEGEND, box=box.SIMPLE_HEAVY)
+    table = Table(title="Catalyst Desk — strongest decision first", caption=LEGEND, box=box.SIMPLE_HEAVY)
     widths = {"#": {"justify": "right"}, "Ticker": {"style": "bold"}, "Price": {"justify": "right"},
-              "Call": {"max_width": 26}, "Chance": {"max_width": 20}, "Last 5 days": {"max_width": 24},
-              "Last month": {"justify": "right"}, "Next 5 days*": {"max_width": 22}, "Next month*": {"max_width": 22}}
+              "Decision": {"max_width": 22}, "2-week chance": {}, "Usual range": {}, "Sentiment": {},
+              "Evidence": {"max_width": 18}, "Catalyst": {"max_width": 22}}
     for col in COLUMNS:
         table.add_column(col, **widths.get(col, {}))
-    tier = None
+    group = None
     for r in rows:
-        if tier is not None and r["tier"] != tier:
+        dec = r["card"].decision if r["card"] else None
+        setup = dec.setup if dec else "—"
+        if group is not None and setup != group:
             table.add_section()
-        tier = r["tier"]
+        group = setup
         cells = row_cells(r)
-        style = _TIER_STYLE.get(r["tier"], "white")
+        style = _SETUP_STYLE.get(setup, "white") if setup != "Bearish setup" else "bold red"
         cells[3] = f"[{style}]{cells[3]}[/{style}]"
         table.add_row(*cells)
     console.print(table)

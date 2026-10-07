@@ -13,7 +13,7 @@ import json
 from datetime import datetime
 from html import escape
 
-from .outlook import _NY, _REAL, level
+from .outlook import _NY, _REAL, CATALYST_TYPES
 
 _CSS = """
 :root{color-scheme:light;--bg:#f6f5f2;--card:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--ink3:#8a8984;--line:#e4e2dc;
@@ -55,6 +55,15 @@ box-shadow:0 2px 8px rgba(0,0,0,.12);display:none;max-width:260px}.tip b{font-si
 .legend{font-size:12px;color:var(--ink2);margin-top:4px}.sw{display:inline-block;width:10px;height:10px;
 border-radius:2px;vertical-align:-1px;margin:0 4px 0 10px}
 details{margin-top:10px}summary{cursor:pointer;color:var(--ink2)}
+.decision{border:1px solid var(--line);border-left:6px solid var(--ink3);border-radius:12px;padding:14px 16px;
+margin:12px 0}.decision.up{border-left-color:var(--blue)}.decision.down{border-left-color:var(--red)}
+.decision .setup{font-size:24px;font-weight:700;margin-bottom:8px}.decision.up .setup{color:var(--blue)}
+.decision.down .setup{color:var(--red)}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+gap:10px;margin-bottom:10px}.stat .k{font-size:12px;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em}
+.stat .v{font-size:20px;font-weight:650}.stat .s{font-size:12px;color:var(--ink2)}
+table.board{width:100%;border-collapse:collapse}table.board td{padding:6px 8px;border-bottom:1px solid var(--line);
+vertical-align:top}table.board tr.off{opacity:.55}td.arrow{width:28px;font-size:18px;font-weight:700;color:var(--ink3)}
+td.arrow.up{color:var(--blue)}td.arrow.down{color:var(--red)}
 """
 
 _JS = """
@@ -81,24 +90,6 @@ _HARD = {"primary", "wire", "flag"}
 def _money(v) -> str:
     v = float(v or 0)
     return f"${v / 1e6:,.1f}M" if v >= 1e6 else f"${v / 1e3:,.0f}K" if v >= 1e3 else f"${v:,.0f}"
-
-
-def _side(k: dict, tier: int) -> str:
-    up, down = k.get("p_up_pct", 0), k.get("p_down_pct", 0)
-    if abs(up - down) < 10:
-        return "none"
-    return "up" if up > down else "down"
-
-
-def _call_sentence(card, k: dict) -> str:
-    day = card.by.split(" (")[0]
-    side = _side(k, card.tier)
-    if side == "none":
-        return f"No clear direction by {day}"
-    word = "rise" if side == "up" else "fall"
-    if not card.tier:
-        return f"Leans toward a {word} by {day}, but too weak to call"
-    return f"Likely to {word} by {day} — {('weak', 'moderate', 'strong')[card.tier - 1]} call"
 
 
 # ---------------------------------------------------------------- charts
@@ -210,78 +201,55 @@ def range_bar(price: dict, h: int, label: str) -> str:
 
 # ---------------------------------------------------------------- the card's parts
 
-def _tile(key: str, value: str, sub: str, on: bool = True) -> str:
-    return (f'<div class="tile{"" if on else " off"}"><div class="k">{escape(key)}</div><div class="v">{escape(value)}'
-            f'</div><div class="s">{escape(sub)}</div></div>')
+# ---------------------------------------------------------------- the card's parts
+
+_SETUP_CLASS = {"Bullish setup": "up", "Bearish setup": "down"}
 
 
-def showing_up(d, verification) -> str:
-    """Where the story is showing up, platform by platform, with how loud it is on each."""
-    tiles = []
-    news = d.m("massive_news") or {}
-    yahoo = d.blocks.get("news")
-    count = news.get("articles") or (len(yahoo.timeline) if yahoo is not None and yahoo.available else 0)
-    tone = news.get("net_tone")
-    tiles.append(_tile("News", f"{count} article{'s' if count != 1 else ''}", (f"{news['publishers']} outlet{'s' if news['publishers'] != 1 else ''} · " if news.get("publishers")
-                                                     else "") + (f"tone {tone:+.2f}" if tone is not None else "last 7 days"),
-                       bool(count)))
-    sec = d.m("sec")
-    items = sec.get("material_8k_items")
-    items = items if isinstance(items, list) else []
-    n8k = sec.get("8k_last_45d", 0)
-    tiles.append(_tile("SEC filings", f"{n8k} 8-K{'s' if n8k != 1 else ''} (45 days)" if n8k else "No 8-Ks (45 days)",
-                       "; ".join(i.split(' ', 1)[1] for i in items[:2]) or
-                       (f"{sec['offering_filings']} offering filing(s)" if sec.get("offering_filings") else "nothing material"),
-                       bool(items or sec.get("offering_filings"))))
-    st = d.m("stocktwits")
-    if st:
-        bull = st.get("bull_share_labelled")
-        sub = [f"#{d.trending['rank']} trending" if d.trending else "not trending"]
-        if bull is not None:
-            sub.append(f"{round(100 * bull)}% bullish")
-        if st.get("last_24h_vs_prior_daily"):
-            sub.append(f"last 24h {st['last_24h_vs_prior_daily']}x usual")
-        pace = st.get("msgs_per_day") or 0
-        tiles.append(_tile("StockTwits", f"{pace:,.0f} msgs/day" if pace >= 10 else f"{pace:.1f} msgs/day",
-                           " · ".join(sub),
-                           bool(d.trending) or (st.get("msgs_per_day") or 0) >= 20))
-    rd = d.m("reddit")
-    if rd or d.social.get("reddit") is not None:
-        tiles.append(_tile("Reddit", f"{rd.get('posts', 0)} posts",
-                           (f"{rd['total_comments']:,} comments" if rd.get("total_comments") else "this week / hot posts"),
-                           bool(rd.get("posts"))))
-    x = d.m("x")
-    tiles.append(_tile("X", f"{x.get('posts_per_day') or x.get('posts', 0)}/day" if x else "off",
-                       f"{x.get('unique_authors')} accounts" if x.get("unique_authors") else "needs X_BEARER_TOKEN",
-                       bool(x.get("posts"))))
-    opt = d.m("options")
-    if opt:
-        total, calls = opt.get("unusual_premium_usd", 0), opt.get("unusual_call_premium_usd", 0)
-        side = "mostly calls (bets on a rise)" if total and calls >= 0.65 * total else \
-            "mostly puts (bets on a fall)" if total and calls <= 0.35 * total else "calls and puts mixed"
-        tiles.append(_tile("Big option bets", _money(total) if total else "none",
-                           f"{side}; largest {_money(opt.get('largest_unusual_premium_usd'))}" if total
-                           else "no unusual new positions", total >= 250_000))
-    wiki, app = d.m("wikipedia"), d.m("app_store")
-    if wiki or app:
-        parts = []
-        if wiki.get("surge_7d"):
-            parts.append(f"Wikipedia {wiki['surge_7d']}x usual views")
-        if app.get("best_rank"):
-            parts.append(f"App Store #{app['best_rank']}")
-        tiles.append(_tile("Consumers", f"{d.consumer_score}/100", " · ".join(parts) or "no consumer pickup",
-                           d.consumer_score >= 30))
-    ins = d.m("insiders")
-    if ins:
-        tiles.append(_tile("Insiders", f"{ins.get('open_market_buys', 0)} buys · {ins.get('sales', 0)} sales",
-                           f"bought {_money(ins.get('buy_value_usd'))}" if ins.get("buy_value_usd") else "last 90 days",
-                           bool(ins.get("open_market_buys"))))
+def decision_box(dec, card) -> str:
+    """The answer first: the setup, the two-week chance, the usual range, and why."""
+    cls = _SETUP_CLASS.get(dec.setup, "none")
+    arrow = "↑" if dec.p_up >= 55 else "↓" if dec.p_up <= 45 else "→"
+    rng = (f'<div class="stat"><div class="k">Usual range, 2 weeks</div><div class="v">{escape(dec.range_text())}</div>'
+           f'<div class="s">typical {dec.typical:+.1f}%</div></div>' if dec.low is not None else
+           '<div class="stat"><div class="k">Usual range, 2 weeks</div><div class="v">—</div>'
+           '<div class="s">too little history</div></div>')
+    lean = "leans up" if dec.sentiment >= 15 else "leans down" if dec.sentiment <= -15 else "mixed"
+    fors = "".join(f"<li>{escape(x)}</li>" for x in dec.reasons_for)
+    against = "".join(f"<li>{escape(x)}</li>" for x in dec.reasons_against) or "<li>Nothing firm points the other way.</li>"
+    change = f'<p class="small"><b>Would change it:</b> {escape(dec.changes_it)}</p>' if dec.changes_it else ""
+    return f"""
+  <div class="decision {cls}">
+    <div class="setup">{arrow} {escape(dec.setup)}</div>
+    <div class="stats">
+      <div class="stat"><div class="k">Two weeks from now</div><div class="v">{escape(dec.chance_text())}</div>
+        <div class="s">{dec.p_up}% chance higher · its history alone: {dec.prior}%</div></div>
+      {rng}
+      <div class="stat"><div class="k">Sentiment</div><div class="v">{dec.sentiment:+d}</div>
+        <div class="s">{lean} · {dec.agree_up} up, {dec.agree_down} down</div></div>
+      <div class="stat"><div class="k">Evidence</div><div class="v">{escape(_REAL[card.level])}</div>
+        <div class="s">{card.verified}/100 · {escape(CATALYST_TYPES.get(card.catalyst_type, "catalyst").lower())}</div></div>
+    </div>
+    <div class="grid2"><div><b>Why</b><ul class="list small">{fors}</ul></div>
+      <div><b>Against</b><ul class="list small">{against}</ul></div></div>
+    {change}
+    <p class="small muted">{escape(dec.confidence)} confidence. The chance starts from this stock's own history and
+    moves with the sentiment and the desk's read; it is held between 25% and 80% until the track record can
+    calibrate it.</p>
+  </div>"""
+
+
+def board_table(dec, verification) -> str:
+    """Every source in one place: which way it points and what it shows."""
+    rows = "".join(
+        f'<tr class="{"" if r.has_data else "off"}"><td class="arrow {"up" if r.direction > 0 else "down" if r.direction < 0 else ""}">'
+        f'{r.arrow}</td><td><b>{escape(r.source)}</b></td><td>{escape(r.detail)}</td></tr>' for r in dec.board)
     flagged = ""
     if verification is not None:
-        flagged = "<ul class=\"list small\">" + "".join(
-            f"<li><b>{escape(t.source)}</b>: {escape(t.headline)}</li>" for t in verification.triggers) + "</ul>"
-        flagged = f'<p class="small muted" style="margin:10px 0 2px">What flagged it in the scan:</p>{flagged}'
-    return f'<div class="tiles">{"".join(tiles)}</div>{flagged}'
+        flagged = ('<p class="small muted" style="margin:10px 0 2px">What flagged it in the scan:</p><ul class="list small">'
+                   + "".join(f"<li><b>{escape(t.source)}</b>: {escape(t.headline)}</li>" for t in verification.triggers)
+                   + "</ul>")
+    return f'<table class="board">{rows}</table>{flagged}'
 
 
 def _timeline(card) -> str:
@@ -293,24 +261,19 @@ def _timeline(card) -> str:
     return f'<ul class="timeline small">{rows}</ul>'
 
 
-_RUNG = {"Primary source": "An SEC filing or the company's own release",
-         "Independent coverage": "Independent news outlets writing about it",
-         "Market reaction": "The price, volume or option bets reacting",
-         "Crowd and consumers": "Traders talking about it, or consumers noticing"}
-
-
 def _checks(card) -> str:
     rows = "".join(f'<div class="check"><span class="{"ok" if i.hit else "no"}">{"✓" if i.hit else "–"}</span>'
-                   f'<span><b>{escape(_RUNG.get(i.label, i.label))}</b><br><span class="small muted">'
-                   f'{escape(i.detail)}</span></span><span class="small muted">{i.points}/{i.out_of}</span></div>'
-                   for i in card.verification)
-    return (f'<p><b>{escape(_REAL[level(card.verified)])}</b> — {card.verified}/100</p>{rows}')
+                   f'<span><b>{escape(i.label)}</b><br><span class="small muted">{escape(i.detail)}</span></span>'
+                   f'<span class="small muted">{i.points}/{i.out_of}</span></div>' for i in card.verification)
+    kind = CATALYST_TYPES.get(card.catalyst_type, "catalyst")
+    return (f'<p><b>{escape(_REAL[card.level])}</b> — {card.verified}/100 for a {escape(kind.lower())}. '
+            f'<span class="small muted">Scored on what this kind of catalyst needs.</span></p>{rows}')
 
 
 def card_html(r, rank: int) -> str:
     card, d, k = r.outlook, r.dossier, r.derived
+    dec = card.decision
     price = d.m("price")
-    side = _side(k, card.tier)
     close = f"${price['close']:,.2f}" if price.get("close") else ""
     day = f"{price['ret_1d_pct']:+.1f}% last session" if price.get("ret_1d_pct") is not None else ""
     moved = (f"Last 5 days {price['ret_5d_pct']:+.1f}% · last month {price.get('ret_20d_pct', 0):+.1f}%"
@@ -321,29 +284,26 @@ def card_html(r, rank: int) -> str:
 <article class="card" id="{escape(r.ticker)}">
   <div class="head"><span class="t">{rank}. {escape(r.ticker)}</span><span class="n">{escape(d.name)}</span>
     <span class="p">{close} <span class="small muted">{day}</span></span></div>
-  <div class="call"><span class="pill {side}">{"↑" if side == "up" else "↓" if side == "down" else "→"}
-    {escape(_call_sentence(card, k))}</span></div>
-  {odds_bar(k, card.by)}
-  <p class="lead"><b>{escape(card.headline)}</b></p>
-  <p>{escape(card.happening)}</p>
+  {decision_box(dec, card)}
+  <h2>Sentiment, source by source</h2>{board_table(dec, r.verification)}
+  <h2>What happened</h2>
+  <p class="lead"><b>{escape(card.headline)}</b></p><p>{escape(card.happening)}</p>
   {f'<p class="muted"><b>Under the radar:</b> {escape(card.radar)}</p>' if card.radar else ''}
-  <h2>Where it's showing up</h2>{showing_up(d, r.verification)}
   <div class="grid2">
+    <div><h2>How solid is the evidence?</h2>{_checks(card)}</div>
     <div><h2>When it showed up (New York time)</h2>{_timeline(card)}</div>
-    <div><h2>Is the story real?</h2>{_checks(card)}</div>
   </div>
   <h2>What the price has done</h2><p class="small muted">{escape(moved)}</p>{price_chart(d.history, card.timeline)}
-  <h2>What to expect</h2>
-  <div class="grid2">{range_bar(price, 5, "Next 5 trading days (its history)")}{range_bar(price, 21, "Next month (its history)")}</div>
-  <p class="small muted">From the stock's own past weeks like this one — what usually followed, not a forecast.</p>
-  <h2>How it could play out by {escape(card.by)}</h2><ul class="list">{scen}</ul>
+  <h2>What usually follows (its own history)</h2>
+  <div class="grid2">{range_bar(price, 5, "Next 5 trading days")}{range_bar(price, 21, "Next month")}</div>
+  <h2>Into the catalyst — by {escape(card.by)}</h2>{odds_bar(k, card.by)}<ul class="list">{scen}</ul>
   <details><summary>What to watch, and what would prove this wrong</summary>
     <ul class="list">{watch}</ul><p><b>Wrong if:</b> {escape(card.wrong_if)}</p></details>
 </article>"""
 
 
-def render(results, as_of: str, screened: list[tuple[str, str, str]] | None = None) -> str:
-    """The whole page: a ranked summary at the top, one story card per ticker below, then what was screened out."""
+def render(results, as_of: str, screened: list[tuple[str, str, str]] | None = None, record: str = "") -> str:
+    """The whole page: decisions at the top, one story card per ticker, what was screened out, the track record."""
     from .report import summary_rows
 
     rows = summary_rows(results)
@@ -351,28 +311,32 @@ def render(results, as_of: str, screened: list[tuple[str, str, str]] | None = No
     summary, cards = [], []
     for row in rows:
         r = by_ticker[row["ticker"]]
-        if not row["card"]:
+        card = row["card"]
+        if not card or not card.decision:
             continue
-        k, card = r.derived, row["card"]
-        side = _side(k, card.tier)
-        odds = f"{k['p_down_pct']}% fall · {k['p_up_pct']}% rise"
+        dec = card.decision
+        cls = _SETUP_CLASS.get(dec.setup, "none")
         summary.append(f'<a class="row" href="#{escape(r.ticker)}"><b>{escape(r.ticker)}</b>'
-                       f'<span>{escape(card.headline)}<br><span class="small muted">{escape(odds)} · story real? '
-                       f'{escape(_REAL[level(card.verified)].lower())}</span></span>'
-                       f'<span class="pill {side}">{escape(_call_sentence(card, k))}</span></a>')
+                       f'<span>{escape(card.headline)}<br><span class="small muted">{escape(dec.chance_text())} in 2 '
+                       f'weeks · range {escape(dec.range_text())} · sentiment {dec.sentiment:+d} · evidence '
+                       f'{escape(_REAL[card.level].lower())}</span></span>'
+                       f'<span class="pill {cls}">{escape(dec.setup)}</span></a>')
         cards.append(card_html(r, row["rank"]))
     skipped = ""
     if screened:
         skipped = ("<h2>Also checked, not analysed</h2><ul class=\"list small\">" + "".join(
             f"<li><b>{escape(t)}</b> — {escape(what)}: <span class=\"muted\">{escape(why)}</span></li>"
             for t, what, why in screened) + "</ul>")
+    track = f"<h2>Track record</h2>{record}" if record else ""
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Catalyst Desk {escape(as_of)}</title>
 <style>{_CSS}</style></head><body><main>
 <h1>Catalyst Desk — {escape(as_of)}</h1>
-<p class="muted">What is in play, strongest call first. Each card: what happened, where it is showing up, whether it is
-real, what the price has done, and what to expect. Research signal, not advice.</p>
+<p class="muted">The decision on each stock for the next two weeks, strongest first. Each card: the decision and why,
+sentiment source by source, what happened, how solid the evidence is, the price, and what usually follows.
+Research signal, not advice.</p>
 <div class="summary">{"".join(summary)}</div>
 {"".join(cards)}
 {skipped}
+{track}
 </main><script>{_JS}</script></body></html>"""

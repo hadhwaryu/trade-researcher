@@ -146,7 +146,7 @@ def move_stage(close: pd.Series) -> dict:
     return {"stage": stage, "stage_text": text, "normal_week_pct": round(100 * sd5, 1)}
 
 
-def similar_weeks(close: pd.Series, horizons: tuple[int, ...] = (5, 21), min_n: int = 30) -> dict:
+def similar_weeks(close: pd.Series, horizons: tuple[int, ...] = (5, 10, 21), min_n: int = 30) -> dict:
     """What this stock did after past weeks like this one: the base rate for the next week and month.
 
     "Like this one" means a 5-session return within half a standard deviation of

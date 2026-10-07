@@ -63,7 +63,7 @@ def test_the_timeline_runs_oldest_first_and_includes_what_is_ahead():
     sources = [m.source for m in brief.timeline]
     assert sources[0] == "GlobeNewswire Inc." and sources[-1] == "Earnings"
     assert sources.index("SEC 424B5") < sources.index("StockTwits")
-    lines = dict(brief.sections())["WHERE IT SHOWED UP (New York time, oldest first)"]
+    lines = dict(brief.sections())["WHEN IT SHOWED UP (New York time, oldest first)"]
     assert lines[0].startswith("Oct 5 07:05") and lines[-1].startswith("Nov 3 (ahead)")
 
 
@@ -91,10 +91,9 @@ def test_edge_is_itemized_and_the_base_rate_counts_when_it_agrees():
 
 def test_the_brief_reads_as_a_story():
     sections = dict(_result().outlook.sections())
-    assert sections["THE CATALYST"] == ["Vaxcyte raises $1B a day after its Phase 3 win"]
-    near = sections["NEXT FEW SESSIONS"]
-    assert near[0] == "DOWN over the next 3 sessions (65%): -2% to -6%"
-    assert near[2].startswith("Base rate: after its 10 past big up days")
+    assert list(sections)[:3] == ["DECISION", "SENTIMENT BOARD", "WHAT HAPPENED"]
+    assert sections["WHAT HAPPENED"][0] == "Vaxcyte raises $1B a day after its Phase 3 win"
+    assert sections["SENTIMENT BOARD"][-1].startswith("Overall ")
     assert sections["INTO THE CATALYST — by Nov 3 (28 days)"][1].startswith("40% · down -12% · Dilution breaks $62")
 
 
@@ -132,7 +131,7 @@ def test_late_evening_posts_are_not_ahead_and_duplicates_show_once():
     d.social["stocktwits"].timeline.append({"at": "2026-10-07T00:39:00Z", "kind": "social", "source": "StockTwits",
                                             "text": "evening post"})        # Oct 6 20:39 in New York
     d.blocks["sec"].timeline.append(dict(d.blocks["sec"].timeline[0]))      # the same filing twice
-    lines = dict(r.outlook.sections())["WHERE IT SHOWED UP (New York time, oldest first)"]
+    lines = dict(r.outlook.sections())["WHEN IT SHOWED UP (New York time, oldest first)"]
     assert any(line.startswith("Oct 6 20:39 ") and "(ahead)" not in line for line in lines)
     assert sum("SEC 424B5" in line for line in lines) == 1
 
@@ -234,7 +233,7 @@ def test_an_8k_the_watch_loop_caught_counts_as_a_primary_source():
     r.dossier.blocks["sec"].timeline.clear()
     r.dossier.blocks["massive_news"].timeline = [e for e in r.dossier.blocks["massive_news"].timeline
                                                  if e["kind"] != "wire"]
-    assert {i.label: i for i in r.outlook.verification}["Primary source"].points == 0
+    assert r.outlook.catalyst_type == "scheduled"           # nothing filed: the earnings date is the story
     flag = Trigger("PCVX", "SEC 8-K", "8-K by Vaxcyte: 1.01 material agreement signed", "sec:1",
                    at=datetime(2026, 10, 7, 4, 48, tzinfo=UTC))
     brief = build(r, Verification("PCVX", [flag], {}))
@@ -275,40 +274,24 @@ def test_a_modest_move_on_heavy_volume_is_a_big_day():
     assert "last_big_move_pct" not in quiet
 
 
-def test_the_bottom_line_says_what_to_expect_in_plain_words():
-    history = {"stage": "extended", "stage_text": "already moved: +18.0% in 5 days, +25.0% in 20 (about 4x a normal "
-               "week for this stock)", "similar_5d_n": 40, "similar_5d_up_pct": 45, "similar_5d_median_pct": -0.8,
-               "similar_5d_p25_pct": -5.0, "similar_5d_p75_pct": 3.1}
+def test_the_decision_opens_the_brief_in_plain_words():
+    history = {"stage": "extended", "stage_text": "already moved: +18.0% in 5 days", "similar_5d_n": 40,
+               "similar_5d_up_pct": 45, "similar_5d_median_pct": -0.8, "similar_5d_p25_pct": -5.0,
+               "similar_5d_p75_pct": 3.1, "similar_10d_n": 40, "similar_10d_up_pct": 45,
+               "similar_10d_median_pct": -1.2, "similar_10d_p25_pct": -7.0, "similar_10d_p75_pct": 4.0}
     brief = _result(**history).outlook
-    lines = dict(brief.sections())["BOTTOM LINE"]
-    assert lines[0].startswith("Signal: ") and "chance it is lower by Nov 3" in lines[0]
-    assert lines[1].startswith("Move so far: already moved: +18.0% in 5 days")
-    assert lines[2] == ("Next 5 trading days: after the 40 past weeks most like this one, PCVX rose 45% of the time; "
-                        "median -0.8%, usually between -5.0% and +3.1%.")
-    assert lines[3].startswith("The desk's own read for the next 3 days: down -2% to -6% (65%)")
-    assert lines[4].startswith("Story confirmed? ") and "filing or company release 40/40" in lines[4]
-    assert brief.next_week.startswith("up 45% of the time")
+    dec = brief.decision
+    lines = dict(brief.sections())["DECISION"]
+    assert lines[0] == f"{dec.setup}: {dec.chance_text()} two weeks from now ({dec.confidence.lower()} confidence)."
+    assert lines[1] == "Usual range over two weeks: -7.0% to +4.0%, typical -1.2%."
+    assert lines[2].startswith("Starting point: rose 45% of the time over two weeks")
+    assert any(x.startswith("Would change it: close above $72") for x in lines)
+    assert dec.p_up < 45                                   # history 45%, judge down 65%
+    assert brief.plain.startswith(f"PCVX ($66.70): {dec.setup.lower()}.")
+    assert "its history alone says 45%" in brief.plain and "between -7.0% and +4.0%" in brief.plain
     assert brief.cells["moved"] == "+18.0% (very big for it)" and brief.cells["next5"] == "-0.8% (-5.0 to +3.1)"
-    assert brief.cells["next21"] == "—" and brief.cells["call"] == "↓ Fall by Nov 3 (strong)"
     assert _result(similar_short_history_days=60).outlook.next_week == "too new to tell (60 days listed)"
     assert _result(similar_history_years=5.0).outlook.next_week == "no week like this in 5 years"
-    assert list(dict(brief.sections()))[:2] == ["IN PLAIN WORDS", "BOTTOM LINE"]
-    words = brief.plain
-    assert words.startswith("PCVX ($66.70) is more likely to fall than not by Nov 3")
-    assert "Over the last 5 days it moved +18.0%, very big for it" in words
-    assert "it usually moved -0.8% over the next 5 days (half the time between -5.0% and +3.1%)" in words
-
-
-def test_the_bottom_line_explains_a_lean_that_the_average_contradicts():
-    call = {**CALL, "scenarios": [
-        {"name": "Up", "direction": "up", "probability_pct": 55, "move_pct": 3, "trigger": "a"},
-        {"name": "Down", "direction": "down", "probability_pct": 20, "move_pct": -12, "trigger": "b"},
-        {"name": "Flat", "direction": "flat", "probability_pct": 25, "move_pct": 0, "trigger": "c"}]}
-    r = _result()
-    r.state = {"call": call}
-    r.derived = derive(call, r.dossier.coverage, 7.3)
-    line = dict(r.outlook.sections())["BOTTOM LINE"][0]
-    assert "chance it is higher" in line and "The downside cases are bigger" in line
 
 
 def test_signal_names_the_trade_and_its_strength():
@@ -321,22 +304,27 @@ def test_signal_names_the_trade_and_its_strength():
     assert signal(90, 20, 20, 60) == (0, "No clear trade")            # too little edge
 
 
-def test_the_summary_is_sorted_by_signal_and_reads_in_words():
-    from catalyst_desk.desk.outlook import chance_cell
+def test_the_summary_puts_the_strongest_decision_first():
     from catalyst_desk.desk.report import row_cells, summary_rows
 
-    assert chance_cell({"p_up_pct": 22, "p_down_pct": 52}) == "52% fall · 22% rise"
-    strong, none = _result(), _result()
-    none.ticker = "FLAT"
-    none.state = {"call": {**CALL, "scenarios": [
-        {"name": "Up", "direction": "up", "probability_pct": 40, "move_pct": 5, "trigger": "a"},
-        {"name": "Down", "direction": "down", "probability_pct": 40, "move_pct": -5, "trigger": "b"},
-        {"name": "Flat", "direction": "flat", "probability_pct": 20, "move_pct": 0, "trigger": "c"}]}}
-    none.derived = derive(none.state["call"], none.dossier.coverage, 7.3)
-    rows = summary_rows([none, strong])
-    assert [r["ticker"] for r in rows] == ["PCVX", "FLAT"] and rows[1]["signal"] == "No clear trade"
-    assert row_cells(rows[0])[:4] == ["1", "PCVX", "$66.70", "↓ Fall by Nov 3 (strong)"]
-    assert row_cells(rows[1])[3] == "→ No clear call"
+    bull = _result(similar_10d_n=200, similar_10d_up_pct=58, similar_10d_median_pct=1.0, similar_10d_p25_pct=-3.0,
+                   similar_10d_p75_pct=5.0, ret_20d_pct=25.0, above_50d_avg=True, normal_week_pct=6.0)
+    bull.dossier.blocks["massive_news"].metrics.update({"articles": 9, "net_tone": 0.6})
+    bull.dossier.blocks["options"].metrics.update({"unusual_premium_usd": 2_000_000,
+                                                   "unusual_call_premium_usd": 1_800_000})
+    up_call = {**CALL, "near_term": {**CALL["near_term"], "direction": "up", "probability_pct": 65}}
+    bull.state = {"call": up_call}
+    bull.derived = derive(up_call, bull.dossier.coverage, 7.3)
+    flat = _result()
+    flat.ticker = "FLAT"
+    flat.state = {"call": {k: v for k, v in CALL.items() if k != "near_term"}}
+    flat.derived = derive(flat.state["call"], flat.dossier.coverage, 7.3)
+    rows = summary_rows([flat, bull])
+    assert [r["ticker"] for r in rows] == ["PCVX", "FLAT"]
+    cells = row_cells(rows[0])
+    assert cells[:4] == ["1", "PCVX", "$66.70", "Bullish setup"] and cells[4].endswith("% higher")
+    assert cells[5] == "-3.0% to +5.0%" and cells[6].startswith("+")
+    assert row_cells(rows[1])[3] == "No edge"
 
 
 def test_the_move_stage_is_measured_against_the_stocks_own_normal_week():
@@ -381,8 +369,9 @@ def test_the_report_page_tells_the_story_card_by_card():
     r.dossier.history = [(f"2026-09-{i + 1:02d}", 60.0 + i, 1e6) for i in range(25)] + [("2026-10-05", 74.0, 4e6),
                                                                                           ("2026-10-06", 66.7, 4.6e6)]
     page = render([r], "2026-10-06", [("XYZ", "Chatter only", "skipped: only chatter <b>")])
-    for part in ("Where it's showing up", "When it showed up", "Is the story real?", "What the price has done",
-                 "What to expect", "Vaxcyte raises $1B", "Fall 60%", "<svg", "Also checked, not analysed"):
+    for part in ("Sentiment, source by source", "When it showed up", "How solid is the evidence?",
+                 "What the price has done", "What usually follows", "Two weeks from now", "Usual range, 2 weeks",
+                 "Vaxcyte raises $1B", "Fall 60%", "<svg", "Also checked, not analysed"):
         assert part in page, part
     assert "only chatter &lt;b&gt;" in page                    # text is escaped
     assert '"ev": ["GlobeNewswire Inc.: Vaxcyte Announces Positive Phase 3 Results' in page.replace("&quot;", '"')
@@ -392,7 +381,84 @@ def test_another_companys_release_naming_it_is_not_its_own():
     r = _result()
     r.dossier.blocks["sec"].timeline.clear()
     news = r.dossier.blocks["massive_news"].timeline
+    from catalyst_desk.desk.outlook import timeline, verify_story
+
+    def primary():
+        d = r.dossier
+        return {i.label: i for i in verify_story(d, timeline(d))}["Primary source"].points
+
     news[0] = {**news[0], "text": "Partner Corp Signs Supply Deal With Vaxcyte"}
-    assert {i.label: i for i in r.outlook.verification}["Primary source"].points == 0
+    assert primary() == 0
     news[0] = {**news[0], "text": "Vaxcyte Announces Positive Phase 3 Results"}
-    assert {i.label: i for i in r.outlook.verification}["Primary source"].points == 35
+    assert primary() == 35
+
+
+# ---------------------------------------------------------------- the decision
+
+def test_the_two_week_chance_starts_at_the_base_rate_and_moves_with_evidence():
+    from catalyst_desk.desk.decision import two_week_chance
+
+    assert two_week_chance(56, 0, None) == 56                     # no evidence: the stock's own history
+    assert two_week_chance(56, 0, 50) == 56                       # a coin-flip judge changes nothing
+    assert two_week_chance(56, 60, None) > 65                     # a firmly bullish board lifts it
+    assert two_week_chance(56, -60, 30) < 40                      # board and judge both down
+    assert two_week_chance(56, 100, 95) == 80                     # held at 80% until calibrated
+    assert two_week_chance(56, -100, 5) == 25
+
+
+def test_the_board_reads_each_source_in_words():
+    from catalyst_desk.desk.decision import board, net_sentiment
+
+    r = _result(ret_20d_pct=25.0, above_50d_avg=True, normal_week_pct=6.0)
+    d = r.dossier
+    d.blocks["massive_news"].metrics.update({"articles": 9, "net_tone": 0.6})
+    d.blocks["options"].metrics.update({"unusual_premium_usd": 2_000_000, "unusual_call_premium_usd": 1_800_000})
+    d.blocks["insiders"] = Block("i", True, {"open_market_buys": 2, "buy_value_usd": 900_000, "sales": 0})
+    rows = {x.source: x for x in board(d)}
+    assert rows["News"].arrow == "↑" and "9 articles this week, tone +0.60" in rows["News"].detail
+    assert rows["Option bets"].arrow == "↑" and "90% on a rise" in rows["Option bets"].detail
+    assert rows["Insiders"].arrow == "↑" and rows["Price trend"].arrow == "↑"
+    assert rows["Reddit"].direction == 0                          # loudness only
+    assert net_sentiment(list(rows.values())) > 40
+
+
+def test_setups_need_odds_evidence_and_agreeing_sources():
+    from catalyst_desk.desk.decision import Reading, decide
+
+    r = _result(similar_10d_n=200, similar_10d_up_pct=58, similar_10d_median_pct=1.0, similar_10d_p25_pct=-3.0,
+                similar_10d_p75_pct=5.0, ret_20d_pct=25.0, above_50d_avg=True, normal_week_pct=6.0)
+    d = r.dossier
+    d.blocks["massive_news"].metrics.update({"articles": 9, "net_tone": 0.6})
+    d.blocks["options"].metrics.update({"unusual_premium_usd": 2_000_000, "unusual_call_premium_usd": 1_800_000})
+    up_call = {**CALL, "near_term": {**CALL["near_term"], "direction": "up", "probability_pct": 65}}
+    strong = decide(d, up_call, r.derived, evidence=70)
+    assert strong.setup == "Bullish setup" and strong.p_up >= 60 and strong.agree_up >= 2
+    assert strong.range_text() == "-3.0% to +5.0%" and strong.reasons_for[0].startswith(("News", "Option", "Price"))
+    assert decide(d, up_call, r.derived, evidence=30).setup == "Wait for confirmation"   # evidence too thin
+    flat = _result()
+    assert decide(flat.dossier, {}, flat.derived, evidence=80).setup == "No edge"      # 54% with nothing else
+    assert Reading("News", 1, 0.1, "x").counts is False                               # too faint to count
+
+
+def test_each_catalyst_type_gets_its_own_checklist():
+    from catalyst_desk.desk.outlook import evidence, timeline
+    from catalyst_desk.watch.triggers import Trigger
+    from catalyst_desk.watch.verify import Verification
+
+    r = _result()
+    d = r.dossier
+    d.social["stocktwits"].metrics.update({"top5_author_share": 0.3, "last_24h_vs_prior_daily": 3.0})
+    d.social["reddit"] = Feed("Reddit", True, {"posts": 5})
+    social = Verification("PCVX", [Trigger("PCVX", "StockTwits trending", "h", "k")], {})
+    kind, items = evidence(d, timeline(d, social), social)
+    labels = [i.label for i in items]
+    assert kind == "social" and labels[0] == "Talked about on several platforms"
+    assert {i.label: i.points for i in items}["Many voices, not a few accounts"] == 20
+    assert sum(i.out_of for i in items) == 100
+    app = Verification("PCVX", [Trigger("PCVX", "App Store climb", "h", "k")], {})
+    assert evidence(d, timeline(d, app), app)[0] == "consumer"
+    filing = Verification("PCVX", [Trigger("PCVX", "SEC 8-K", "h", "k")], {})
+    kind, items = evidence(d, timeline(d, filing), filing)
+    assert kind == "filing" and items[0].label == "Primary source"
+    for kind_, items_ in (evidence(d, timeline(d, v), v) for v in (app, filing)):
+        assert sum(i.out_of for i in items_) == 100, kind_

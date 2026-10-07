@@ -8,16 +8,16 @@ from pathlib import Path
 
 from catalyst_desk.dataflows.symbols import safe_ticker_component
 
-from .outlook import lean, story
+from .outlook import _REAL, CATALYST_TYPES, lean, story
 from .runner import CatalystResult
 
-LEGEND = ("Call: the desk's view of where the stock is by its catalyst date (usually earnings), and how strong "
-          "the view is. Chance: the odds it ends lower or higher by then (the rest is about flat). Last 5 days: how "
-          "much it moved, and whether that is normal for this stock. Next 5 days / next month: what this stock "
-          "usually did after past weeks like this one — the typical move, and in brackets the range it fell in half "
-          "the time. That is its own history, not a forecast. Story real?: is the news confirmed (0-100).")
-COLUMNS = ("#", "Ticker", "Price", "Call", "Chance", "Last 5 days", "Last month", "Next 5 days*", "Next month*",
-           "Story real?")
+LEGEND = ("Decision: Bullish or Bearish setup when the odds, the evidence and at least two sources line up; Wait "
+          "for confirmation when there is a lean the evidence does not yet back; No edge near a coin flip. "
+          "2-week chance: how likely the stock is higher (or lower) two weeks from now, starting from its own "
+          "history and moved by the sentiment and the desk's read. Usual range: where it landed half the time "
+          "over two weeks after past weeks like this one. Sentiment: every source netted, -100 to +100, and how "
+          "many point each way. Evidence: how solid the catalyst is, judged by what that kind of catalyst needs.")
+COLUMNS = ("#", "Ticker", "Price", "Decision", "2-week chance", "Usual range", "Sentiment", "Evidence", "Catalyst")
 
 
 def _pct(v) -> str:
@@ -28,7 +28,7 @@ def summary_rows(results: list[CatalystResult]) -> list[dict]:
     """One row per ticker, strongest signal first (then the bigger edge, then the better-verified story)."""
     def order(r):
         c = r.outlook
-        return (c.tier, c.edge, c.verified) if c else (-1, 0, 0)
+        return (c.decision.strength, c.verified) if c and c.decision else (-1, 0)
 
     rows = []
     for rank, r in enumerate(sorted(results, key=order, reverse=True), 1):
@@ -62,9 +62,13 @@ def summary_rows(results: list[CatalystResult]) -> list[dict]:
 
 
 def row_cells(r: dict) -> list[str]:
-    c = r["card"].cells if r["card"] else {}
-    return [str(r["rank"]), r["ticker"], *(c.get(key, "—") for key in ("price", "call", "chance", "moved", "month",
-                                                                       "next5", "next21")), r["verified"]]
+    c = r["card"]
+    if not c or not c.decision:
+        return [str(r["rank"]), r["ticker"], "—", r["signal"], "—", "—", "—", "—", "—"]
+    dec = c.decision
+    return [str(r["rank"]), r["ticker"], c.cells.get("price", "—"), dec.setup, dec.chance_text(), dec.range_text(),
+            f"{dec.sentiment:+d} ({dec.agree_up}↑ {dec.agree_down}↓)", f"{_REAL[c.level]} ({c.verified})",
+            CATALYST_TYPES.get(c.catalyst_type, "—")]
 
 
 def _ticker_markdown(r: CatalystResult) -> str:
@@ -126,9 +130,15 @@ def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, d
     if found:
         summary.append("## Discovered\n" + "\n".join(found))
     (folder / "summary.md").write_text("\n\n".join(summary) + "\n", encoding="utf-8")
+    from catalyst_desk.dataflows.date_window import get_current_date
+    from catalyst_desk.dataflows.sources import flow
+
+    from . import track
     from .html_report import render
 
-    (folder / "report.html").write_text(render(results, as_of, screened), encoding="utf-8")
+    track.record(results, as_of, results_dir)
+    record = track.review(results_dir, get_current_date(), flow.prices).html()
+    (folder / "report.html").write_text(render(results, as_of, screened, record), encoding="utf-8")
     for r in results:
         (folder / f"{safe_ticker_component(r.ticker)}.md").write_text(_ticker_markdown(r), encoding="utf-8")
     payload = [{"ticker": r.ticker, "error": r.error, "seconds": r.seconds, "call": r.call, "derived": r.derived,
