@@ -207,3 +207,69 @@ def test_roundups_and_sector_headlines_are_not_about_the_company():
     assert names_company("PCVX hits a 52-week high", "PCVX", "Vaxcyte, Inc.")
     assert not names_company("Constellation Energy leads the S&P 500 to a record", "STX", "Seagate Technology")
     assert not names_company("Biotech stocks tumble", "PCVX", "Vaxcyte, Inc.")
+
+
+def test_an_earnings_8k_is_a_primary_source(monkeypatch):
+    from catalyst_desk.dataflows.sources import events
+
+    recent = {"form": ["8-K"], "filingDate": ["2026-10-06"], "items": ["2.02,7.01,9.01"],
+              "primaryDocDescription": [""], "acceptanceDateTime": ["2026-10-06T20:05:00.000Z"]}
+    monkeypatch.setattr(events.sec_edgar, "cik_for", lambda t: "0000016918")
+    monkeypatch.setattr(events.sec_edgar, "_fetch_json", lambda url: {"filings": {"recent": recent}})
+    block = events.sec_filings("STZ", "2026-10-06")
+    assert [(e["kind"], e["text"]) for e in block.timeline] == [("primary", "2.02 results of operations (earnings)")]
+    r = _result()
+    r.dossier.blocks["sec"] = block                 # accepted 20:05 UTC; at 20:18 New York it would be 00:18 UTC
+    block.timeline[0]["at"] = "2026-10-07T00:18:00.000Z"
+    assert {i.label: i for i in r.outlook.verification}["Primary source"].points == 40
+
+
+def test_an_8k_the_watch_loop_caught_counts_as_a_primary_source():
+    from datetime import UTC, datetime
+
+    from catalyst_desk.watch.triggers import Trigger
+    from catalyst_desk.watch.verify import Verification
+
+    r = _result()
+    r.dossier.blocks["sec"].timeline.clear()
+    r.dossier.blocks["massive_news"].timeline = [e for e in r.dossier.blocks["massive_news"].timeline
+                                                 if e["kind"] != "wire"]
+    assert {i.label: i for i in r.outlook.verification}["Primary source"].points == 0
+    flag = Trigger("PCVX", "SEC 8-K", "8-K by Vaxcyte: 1.01 material agreement signed", "sec:1",
+                   at=datetime(2026, 10, 7, 4, 48, tzinfo=UTC))
+    brief = build(r, Verification("PCVX", [flag], {}))
+    primary = {i.label: i for i in brief.verification}["Primary source"]
+    assert primary.points == 40 and "1.01" in primary.detail
+
+
+def test_what_a_live_run_already_saw_is_not_ahead():
+    from datetime import UTC, datetime
+
+    from catalyst_desk.desk.outlook import Moment
+
+    day = datetime(2026, 10, 6)
+    flag = Moment(datetime(2026, 10, 7, 4, 48, tzinfo=UTC), True, "flag", "Flagged by SEC 8-K", "8-K")  # 00:48 NY
+    assert flag.when(day) == "Oct 7 00:48 (ahead)"                                         # a past-dated run
+    assert flag.when(day, seen_until=datetime(2026, 10, 7, 4, 49, tzinfo=UTC)) == "Oct 7 00:48"  # live, 22:49 MDT
+    report = Moment(datetime(2026, 10, 27), False, "scheduled", "Earnings", "next report")
+    assert report.when(day, seen_until=datetime(2026, 10, 7, 4, 49, tzinfo=UTC)) == "Oct 27 (ahead)"
+
+
+def test_a_modest_move_on_heavy_volume_is_a_big_day():
+    # A calm stock (1% daily) that closed +2.1% on 2.6x its usual volume after earnings.
+    import numpy as np
+
+    rng = np.random.default_rng(1)
+    close = pd.Series(100 * np.cumprod(1 + rng.normal(0, 0.01, 600)))
+    close.iloc[-1] = close.iloc[-2] * 1.021
+    volume = pd.Series(1e6, index=close.index)
+    volume.iloc[-1] = 2.6e6
+    frame = pd.DataFrame({"Date": pd.date_range("2024-01-01", periods=600), "Open": close, "High": close * 1.01,
+                          "Low": close * 0.99, "Close": close, "Volume": volume})
+    block = flow.price_action("X", frame, None)
+    m = block.metrics
+    assert m["last_big_move_pct"] == 2.1 and m["last_big_move_sessions_ago"] == 0 and m["after_big_up_n"] >= 4
+    assert any("big up days (over 1.7%)" in line for line in block.lines)
+    volume.iloc[-1] = 1e6                       # the same move on ordinary volume is not one
+    quiet = flow.price_action("X", frame.assign(Volume=volume), None).metrics
+    assert "last_big_move_pct" not in quiet

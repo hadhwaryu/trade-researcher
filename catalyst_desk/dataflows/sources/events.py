@@ -78,6 +78,8 @@ ITEMS_8K = {
 # Items that usually move a price on their own, as against routine paperwork.
 MATERIAL_ITEMS = {"1.01", "1.02", "1.03", "1.05", "2.01", "2.03", "2.04", "2.05", "2.06", "3.01", "3.02",
                   "4.01", "4.02", "5.01", "5.02", "8.01"}
+# On the timeline an earnings 8-K is a primary source too, though the earnings block already scores it.
+_PRIMARY_ITEMS = MATERIAL_ITEMS | {"2.02"}
 _OFFERING_FORMS = ("S-1", "S-3", "F-1", "F-3", "424B")
 _HOLDER_FORMS = ("SC 13D", "SC 13G", "SCHEDULE 13D", "SCHEDULE 13G")
 _SUBMISSIONS = "https://data.sec.gov/submissions/CIK{cik}.json"
@@ -143,10 +145,10 @@ def sec_filings(ticker: str, as_of: str, days: int = 45) -> Block:
         meaning = "; ".join(ITEMS_8K.get(it.strip(), it.strip()) for it in items.split(",") if it.strip())
         lines.append(f"- {d} {f}" + (f": {meaning}" if meaning else "") + (f" ({desc})" if desc and not meaning else ""))
         moving = f.startswith(("8-K", *_OFFERING_FORMS, *_HOLDER_FORMS)) and (
-            not f.startswith("8-K") or any(it.strip() in MATERIAL_ITEMS for it in items.split(",")))
+            not f.startswith("8-K") or any(it.strip() in _PRIMARY_ITEMS for it in items.split(",")))
         if moving and _date(d) >= end - timedelta(days=14):
             what = "; ".join(f"{it.strip()} {ITEMS_8K.get(it.strip(), '')}" for it in items.split(",")
-                             if it.strip() in MATERIAL_ITEMS) or _FORM_MEANING.get(f.split("/")[0], desc or "filed")
+                             if it.strip() in _PRIMARY_ITEMS) or _FORM_MEANING.get(f.split("/")[0], desc or "filed")
             timeline.append({"at": accepted, "kind": "primary", "source": f"SEC {f}", "text": what})
     return Block(title, True, metrics, lines or ["- no filings beyond Forms 4/144 in the window"], timeline=timeline)
 

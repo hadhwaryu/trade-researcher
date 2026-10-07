@@ -220,3 +220,29 @@ def test_news_check_falls_back_to_yahoo_headlines_that_name_the_company(monkeypa
     assert check.hit and "1 headline naming the company" in check.detail and "FURVENT" in check.detail
     monkeypatch.setattr(verify.events, "news", lambda *a, **k: Block("News", True, timeline=headlines[:1]))
     assert verify.check_news("AVBP", "2026-10-06").hit is False          # a sector headline is not about it
+
+
+def test_triage_sends_the_best_real_setups_deep_and_says_why_the_rest_are_not():
+    def named(ticker, **kw):
+        v = _v(**kw)
+        v.ticker = ticker
+        return v
+
+    early = named("EARLY", sources=("SEC 8-K", "StockTwits trending"), filing=True, crowd=True)
+    confirmed = named("CONF", sources=("SEC 8-K", "Massive news"), filing=True, news=True, price=True, change=3.0)
+    also = named("ALSO", sources=("Massive news",), news=True, price=True, change=2.0)
+    priced = named("DONE", sources=("Massive news",), news=True, price=True, change=14.0)
+    noise = named("NOISE")
+    penny = named("PENNY", sources=("SEC 8-K",), filing=True, last=0.4)
+    out = {v.ticker: why for v, why in loop.triage([noise, priced, also, penny, confirmed, early], deep=2)}
+    assert [t for t, why in out.items() if why == "deep"] == ["EARLY", "CONF"]
+    assert out["ALSO"] == "outside the top 2"
+    assert out["DONE"] == "already moved 10% or more" and out["NOISE"] == "nothing else confirms it"
+    assert out["PENNY"] == "under $1 a share"
+
+
+def test_news_backed_by_yahoo_says_so():
+    v = _v(sources=("StockTwits trending",), price=True, change=3.0)
+    v.checks["news"] = Check(True, "0 articles in 24h; Yahoo: 2 headlines naming the company, e.g. Barron's: x")
+    judge(v)
+    assert "news (Yahoo: 2 headlines naming the company)" in v.reason and "0 articles" not in v.reason

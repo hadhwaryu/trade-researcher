@@ -318,6 +318,9 @@ def _backing(c: dict[str, Check], sources: list[str]) -> str:
     if c["filing"].hit:
         parts.append(f"SEC ({c['filing'].detail})")
     if c["news"].hit and "Massive news" not in parts:
-        parts.append(f"news ({c['news'].detail.split(';')[0]})")
+        detail = c["news"].detail
+        # When Yahoo's headlines are what backed it, say so, not Massive's count.
+        yahoo = detail[detail.find("Yahoo:"):].split(", e.g.")[0] if "Yahoo:" in detail else ""
+        parts.append(f"news ({yahoo or detail.split(';')[0]})")
     return ", ".join(dict.fromkeys(parts)) or "a primary source"
 

@@ -30,6 +30,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from catalyst_desk.dataflows.date_window import get_current_date
+
 _NY = ZoneInfo("America/New_York")
 
 
@@ -55,10 +57,21 @@ class Moment:
     source: str
     text: str
 
-    def when(self, as_of: datetime) -> str:
+    def when(self, as_of: datetime, seen_until: datetime | None = None) -> str:
+        """The New York time, marked "(ahead)" when it is after the analysis date.
+
+        A live run is dated by the local calendar, which can be a day behind New
+        York late in the evening; anything already seen by ``seen_until`` (the
+        moment a live brief was built) has happened, whatever its date.
+        """
         local = self.at.astimezone(_NY) if self.timed else self.at
         stamp = f"{local:%b %-d %H:%M}" if self.timed else f"{local:%b %-d}"
-        return stamp + (" (ahead)" if local.date() > as_of.date() else "")
+        if self.timed:
+            cutoff = datetime.combine(as_of.date() + timedelta(days=1), datetime.min.time(), tzinfo=_NY)
+            ahead = self.at > max(cutoff, seen_until or cutoff)
+        else:
+            ahead = local.date() > as_of.date()
+        return stamp + (" (ahead)" if ahead else "")
 
 
 @dataclass
@@ -66,6 +79,8 @@ class Brief:
     ticker: str
     name: str = ""
     as_of: str = ""
+    # When a live brief was built; None for a past-dated run.
+    seen_until: datetime | None = None
     headline: str = ""
     direction: str = ""
     rating: str = ""
@@ -103,7 +118,7 @@ class Brief:
     def sections(self) -> list[tuple[str, list[str]]]:
         """(heading, lines), the same in the terminal and in Markdown."""
         day = datetime.strptime(self.as_of, "%Y-%m-%d")
-        timeline = [f"{m.when(day):<18} {m.source}: {m.text}" for m in self.timeline]
+        timeline = [f"{m.when(day, self.seen_until):<18} {m.source}: {m.text}" for m in self.timeline]
         out = [
             ("THE CATALYST", [self.headline]),
             ("WHAT'S HAPPENING", [self.happening] + ([f"Under the radar: {self.radar}"] if self.radar else [])),
@@ -183,6 +198,11 @@ def names_company(text: str, ticker: str, name: str) -> bool:
         (len(core) >= 3 and re.search(rf"\b{re.escape(core)}", text.lower()) is not None)
 
 
+def _local(m: Moment) -> datetime:
+    """New York wall-clock time, naive, to compare with an analysis date."""
+    return m.at.astimezone(_NY).replace(tzinfo=None) if m.timed else m.at
+
+
 def _key(m: Moment) -> datetime:
     return m.at.astimezone(UTC).replace(tzinfo=None) if m.timed else m.at + timedelta(hours=12)
 
@@ -201,12 +221,16 @@ def verify_story(d, moments: list[Moment], verification=None) -> list[Item]:
     items = []
 
     # A primary source: the company's filing, its own release, or a market-moving statement.
-    primary = [m for m in moments if m.kind == "primary" and m.at.replace(tzinfo=None) <= as_of + timedelta(days=1)]
+    primary = [m for m in moments if m.kind == "primary" and _local(m) < as_of + timedelta(days=1)]
     own = [m for m in moments if m.kind == "wire" and core and core in m.text.lower()]
-    statements = [t for t in (verification.triggers if verification is not None else [])
-                  if t.source.startswith(("Trump", "X @"))]
+    flags = verification.triggers if verification is not None else []
+    statements = [t for t in flags if t.source.startswith(("Trump", "X @"))]
+    # The 8-K the watch loop caught on EDGAR's live feed, when the filings index has not caught up.
+    filed = [t for t in flags if t.source == "SEC 8-K"]
     if primary:
         items.append(Item("Primary source", 40, 40, "; ".join(f"{m.source} {m.text}" for m in primary[-2:])))
+    elif filed:
+        items.append(Item("Primary source", 40, 40, filed[-1].headline))
     elif own:
         items.append(Item("Primary source", 35, 40, f"the company's own release: {own[-1].text}"))
     elif statements:
@@ -394,7 +418,8 @@ def build(result, verification=None) -> Brief | None:
                  for s, p in sorted(zip(call.get("scenarios") or [], probs, strict=False), key=lambda x: -x[1])]
     flat = max(100 - k["p_up_pct"] - k["p_down_pct"], 0)
     return Brief(
-        ticker=result.ticker, name=d.name, as_of=d.as_of, headline=call.get("headline") or _catalyst(call),
+        ticker=result.ticker, name=d.name, as_of=d.as_of,
+        seen_until=datetime.now(UTC) if d.as_of == get_current_date() else None, headline=call.get("headline") or _catalyst(call),
         direction=k["skew"], rating=rating(verified, edge), score=round(0.4 * verified + 0.6 * edge),
         verified=verified, level=level(verified), edge=edge, happening=call.get("whats_happening", ""),
         radar=call.get("under_the_radar", "") if "nothing material" not in call.get("under_the_radar", "").lower()

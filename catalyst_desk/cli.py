@@ -61,7 +61,8 @@ def _sources_line() -> str:
 
 @app.command()
 def main(
-    tickers: str = typer.Argument(None, help="Comma-separated tickers, e.g. NVDA,PLTR; optional with --discover"),
+    tickers: str = typer.Argument(None, help="Comma-separated tickers, e.g. NVDA,PLTR; none: scan what is in play "
+                                             "now and go deep on the best"),
     discover_n: int = typer.Option(0, "--discover", min=0, help="Also analyze the N stocks with the most social momentum now"),
     date: str = typer.Option(None, "--date", help="Analysis date, YYYY-MM-DD (default today)"),
     parallel: int = typer.Option(3, "--parallel", min=1, help="Tickers analyzed at the same time"),
@@ -76,6 +77,8 @@ def main(
                                                             "hours, 30 outside)"),
     max_runs: int = typer.Option(10, "--max-runs", min=0, help="Full desk runs per hour at most, in watch mode"),
     once: bool = typer.Option(False, "--once", help="With --watch: one pass, wait for its desk runs, then exit"),
+    deep: int = typer.Option(5, "--deep", min=1, help="With no tickers: how many of the scan's finds get a full "
+                                                      "desk run"),
 ):
     """Analyze tickers for catalysts and say what might happen next."""
     if check:
@@ -93,6 +96,12 @@ def main(
             console.print(f"[red]{date} is in the future[/red]")
             raise typer.Exit(code=1)
         date = day.isoformat()
+    if not tickers and not discover_n:
+        if date and date != get_current_date():
+            console.print("[red]A scan reads what is in play now; pass tickers for a past date.[/red]")
+            raise typer.Exit(code=1)
+        scan(deep, parallel, rounds, save, provider, quick_model, deep_model)
+        return
     run(tickers, discover_n, date, parallel, rounds, save, provider, quick_model, deep_model)
 
 
@@ -129,6 +138,58 @@ def run(tickers: str | None, discover_n: int, date: str | None, parallel: int, r
     show(results)
     if save:
         folder = write_reports(results, as_of, config["results_dir"], discovered)
+        console.print(f"\nReports: [bold]{folder}[/bold] (summary.md, one file per ticker, run.json)")
+
+
+def scan(deep: int, parallel: int, rounds: int, save: bool, provider: str | None, quick: str | None,
+         deep_model: str | None) -> None:
+    """Fetch what is in play across every source, verify each find, then go deep on the best few."""
+    from catalyst_desk.watch.loop import Watch
+
+    config = run_config(provider, quick, deep_model)
+    as_of = get_current_date()
+    console.print(f"[bold]Catalyst Desk · scan[/bold] · {as_of} · {config['llm_provider']} "
+                  f"(quick {config['quick_think_llm']}, deep {config['deep_think_llm']})")
+    x = "X followed accounts" if social.x_configured() else "X off"
+    console.print(f"[dim]1/3 Fetching: StockTwits trending, Reddit hot posts, Massive movers and news, SEC 8-K feed, "
+                  f"Trump on Truth Social, {x}[/dim]")
+    w = Watch(config, lambda *a: None, lambda *a: None, debate_rounds=rounds)
+    triaged = w.scan(deep)
+    if not triaged:
+        console.print("Nothing in play across the sources right now.")
+        return
+
+    console.print(f"[dim]2/3 Cross-verified {len(triaged)} ticker(s) against social, news, filings, price, "
+                  f"options and float[/dim]")
+    table = Table(title="In play now — best first", box=box.SIMPLE_HEAVY)
+    for col, kw in (("Ticker", {"style": "bold"}), ("Verdict", {}), ("Score", {"justify": "right"}),
+                    ("Flagged by", {"max_width": 28}), ("Why", {"max_width": 60}), ("Next", {})):
+        table.add_column(col, **kw)
+    for v, why in triaged:
+        style = _VERDICT_STYLE.get(v.verdict, "white")
+        table.add_row(v.ticker, f"[{style}]{v.verdict}[/{style}]", str(v.score), ", ".join(v.sources), v.reason,
+                      "[bold green]deep run[/bold green]" if why == "deep" else f"[dim]{why}[/dim]")
+    console.print(table)
+    console.print(f"[dim]Alerts log: {w.log_folder() / 'alerts.md'}[/dim]")
+
+    chosen = {v.ticker: v for v, why in triaged if why == "deep"}
+    if not chosen:
+        console.print("Nothing worth a deep run: no find has a hard source or a real move behind it.")
+        return
+    console.print(f"[dim]3/3 Deep runs (analysts, bull/bear debate, judge) on {', '.join(chosen)}[/dim]")
+    lock, started = threading.Lock(), time.monotonic()
+
+    def on_stage(ticker: str, stage: str) -> None:
+        with lock:
+            console.print(f"[dim]{time.monotonic() - started:6.0f}s  {ticker:<8} {stage}[/dim]")
+
+    results = run_batch(list(chosen), as_of, config, parallel=parallel, debate_rounds=rounds, on_stage=on_stage)
+    for r in results:
+        r.verification = chosen.get(r.ticker)
+    show(results)
+    if save:
+        why = {t: f"{v.verdict}: {v.reason}. Flagged by {', '.join(v.sources)}" for t, v in chosen.items()}
+        folder = write_reports(results, as_of, config["results_dir"], why)
         console.print(f"\nReports: [bold]{folder}[/bold] (summary.md, one file per ticker, run.json)")
 
 

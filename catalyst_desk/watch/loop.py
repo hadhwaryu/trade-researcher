@@ -13,6 +13,9 @@ Each pass:
    with whale option bets) start a full desk run in the background, at most
    ``max_runs_per_hour``.
 
+``Watch.scan`` is a single sweep without the memory of earlier passes: every
+ticker in play now is verified, and ``triage`` picks the few worth a deep run.
+
 The pass repeats every 5 minutes in US market hours (9:30 to 16:00 New York,
 weekdays) and every 30 outside them. State (what was seen, cooldowns, the X
 mark) is kept on disk, so a restart does not alert on the same things again.
@@ -37,7 +40,7 @@ from catalyst_desk.dataflows.files import replace_file
 from catalyst_desk.llm_clients import create_tier_client
 
 from . import triggers as tr
-from .verify import Verification, verify
+from .verify import MIN_RUN_PRICE, Verification, verify
 
 logger = logging.getLogger(__name__)
 
@@ -142,6 +145,30 @@ def pick(new: list[tr.Trigger], state: WatchState, cooldown_hours: float, max_ch
     return chosen
 
 
+# Why a verified ticker gets no deep run, by verdict.
+_PASSED_OVER = {"PRICED_IN": "already moved 10% or more", "NOISE": "nothing else confirms it",
+                "RUMOR": "chatter only, no whale option bets", "NO_PRICE": "no market price to check"}
+
+
+def triage(results: list[Verification], deep: int) -> list[tuple[Verification, str]]:
+    """Every verified ticker, best first, with what happens to it: "deep", or why not.
+
+    The ``deep`` best of those worth a desk run (a hard source or a real move,
+    see ``Verification.worth_a_desk_run``) go deep; ties go to the ticker more
+    sources flagged.
+    """
+    out, taken = [], 0
+    for v in sorted(results, key=lambda r: (-r.score, -len(r.sources))):
+        if not v.worth_a_desk_run:
+            why = _PASSED_OVER.get(v.verdict) or f"under ${MIN_RUN_PRICE:g} a share"
+        elif taken >= deep:
+            why = f"outside the top {deep}"
+        else:
+            why, taken = "deep", taken + 1
+        out.append((v, why))
+    return out
+
+
 @dataclass
 class Watch:
     config: dict
@@ -185,6 +212,25 @@ class Watch:
             self.on_alert(v, queued)
         self.state.save()
         return results
+
+    def scan(self, deep: int, max_checks: int = 30) -> list[tuple[Verification, str]]:
+        """One sweep of what is in play now, whatever earlier passes saw: detect, verify, triage.
+
+        Logged like a watch pass, and marked seen so a watch started after it does
+        not alert on the same things again.
+        """
+        fresh = WatchState(self.state.path)
+        chosen = pick(detect(fresh, self.llm), fresh, 0, max_checks, per_source=8)
+        today = get_current_date()
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(lambda item: verify(item[0], item[1], today), chosen))
+        now = time.time()
+        for v in results:
+            self.state.seen.update({t.key: now for t in v.triggers})
+            self.state.checked[v.ticker] = now
+            self._log(v)
+        self.state.save()
+        return triage(results, deep)
 
     def _may_run(self) -> bool:
         hour_ago = time.time() - 3600
