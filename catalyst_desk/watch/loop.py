@@ -148,8 +148,15 @@ def pick(new: list[tr.Trigger], state: WatchState, cooldown_hours: float, max_ch
 
 
 # Why a verified ticker gets no deep run, by verdict.
-_PASSED_OVER = {"PRICED_IN": "already moved 10% or more", "NOISE": "nothing else confirms it",
-                "RUMOR": "chatter only, no whale option bets", "NO_PRICE": "no market price to check"}
+_PASSED_OVER = {"PRICED_IN": "skipped: already moved 10%+ today, the move has happened",
+                "NOISE": "skipped: one mention and nothing else backs it",
+                "RUMOR": "skipped: only chatter, no news, filing or big option bets",
+                "NO_PRICE": "skipped: no market price to check"}
+# What each verdict means, in words.
+PLAIN = {"EARLY": "News or filing, price not moved yet", "CONFIRMED": "News or filing, and the price is moving",
+         "UNEXPLAINED_MOVE": "Price moving, no news behind it", "CONSUMER": "Consumers noticing, no news yet",
+         "RUMOR": "Chatter only", "PRICED_IN": "Already moved 10%+", "NOISE": "Nothing confirms it",
+         "NO_PRICE": "No price data"}
 
 
 def triage(results: list[Verification], deep: int) -> list[tuple[Verification, str]]:
@@ -162,9 +169,9 @@ def triage(results: list[Verification], deep: int) -> list[tuple[Verification, s
     out, taken = [], 0
     for v in sorted(results, key=lambda r: (-r.score, -len(r.sources))):
         if not v.worth_a_desk_run:
-            why = _PASSED_OVER.get(v.verdict) or f"under ${MIN_RUN_PRICE:g} a share"
+            why = _PASSED_OVER.get(v.verdict) or f"skipped: under ${MIN_RUN_PRICE:g} a share"
         elif taken >= deep:
-            why = f"outside the top {deep}"
+            why = f"skipped: qualified, but only the best {deep} get a full analysis (--deep)"
         else:
             why, taken = "deep", taken + 1
         out.append((v, why))
@@ -215,11 +222,12 @@ class Watch:
         self.state.save()
         return results
 
-    def scan(self, deep: int, max_checks: int = 30) -> list[tuple[Verification, str]]:
+    def scan(self, deep: int, max_checks: int = 40) -> tuple[list[tuple[Verification, str]], int]:
         """One sweep of what is in play now, whatever earlier passes saw: detect, verify, triage.
 
-        Logged like a watch pass, and marked seen so a watch started after it does
-        not alert on the same things again.
+        Returns the triage and how many finds were dropped for trading under
+        ``MIN_RUN_PRICE``. Logged like a watch pass, and marked seen so a watch
+        started after it does not alert on the same things again.
         """
         fresh = WatchState(self.state.path)
         chosen = pick(detect(fresh, self.llm), fresh, 0, max_checks, per_source=8)
@@ -232,7 +240,8 @@ class Watch:
             self.state.checked[v.ticker] = now
             self._log(v)
         self.state.save()
-        return triage(results, deep)
+        cheap = [v for v in results if (v.checks["price"].metrics.get("price") or MIN_RUN_PRICE) < MIN_RUN_PRICE]
+        return triage([v for v in results if v not in cheap], deep), len(cheap)
 
     def _may_run(self) -> bool:
         hour_ago = time.time() - 3600

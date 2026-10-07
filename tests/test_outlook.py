@@ -276,14 +276,27 @@ def test_a_modest_move_on_heavy_volume_is_a_big_day():
 
 
 def test_the_bottom_line_says_what_to_expect_in_plain_words():
-    brief = _result().outlook
+    history = {"stage": "extended", "stage_text": "already moved: +18.0% in 5 days, +25.0% in 20 (about 4x a normal "
+               "week for this stock)", "similar_5d_n": 40, "similar_5d_up_pct": 45, "similar_5d_median_pct": -0.8,
+               "similar_5d_p25_pct": -5.0, "similar_5d_p75_pct": 3.1}
+    brief = _result(**history).outlook
     lines = dict(brief.sections())["BOTTOM LINE"]
-    assert lines[0] == "Next 3 trading days: likely to fall, by -2% to -6%. Confidence fairly high (65% chance)."
-    assert lines[1] == "Trend: the recent uptrend (+18.0% over 5 days) is expected to reverse."
-    assert lines[2].startswith("Through Nov 3") and "leans lower" in lines[2]
-    assert lines[3].startswith("Is the story real? ") and "backed by primary source 40/40" in lines[3]
-    assert lines[4].startswith("Worth acting on? Lean ")
-    assert list(dict(brief.sections()))[0] == "BOTTOM LINE"
+    assert lines[0].startswith("Signal: ") and "chance it is lower by Nov 3" in lines[0]
+    assert lines[1].startswith("Move so far: already moved: +18.0% in 5 days")
+    assert lines[2] == ("Next 5 trading days: after the 40 past weeks most like this one, PCVX rose 45% of the time; "
+                        "median -0.8%, usually between -5.0% and +3.1%.")
+    assert lines[3].startswith("The desk's own read for the next 3 days: down -2% to -6% (65%)")
+    assert lines[4].startswith("Story confirmed? ") and "filing or company release 40/40" in lines[4]
+    assert brief.next_week.startswith("up 45% of the time")
+    assert brief.cells["moved"] == "+18.0% (very big for it)" and brief.cells["next5"] == "-0.8% (-5.0 to +3.1)"
+    assert brief.cells["next21"] == "—" and brief.cells["call"] == "↓ Fall by Nov 3 (strong)"
+    assert _result(similar_short_history_days=60).outlook.next_week == "too new to tell (60 days listed)"
+    assert _result(similar_history_years=5.0).outlook.next_week == "no week like this in 5 years"
+    assert list(dict(brief.sections()))[:2] == ["IN PLAIN WORDS", "BOTTOM LINE"]
+    words = brief.plain
+    assert words.startswith("PCVX ($66.70) is more likely to fall than not by Nov 3")
+    assert "Over the last 5 days it moved +18.0%, very big for it" in words
+    assert "it usually moved -0.8% over the next 5 days (half the time between -5.0% and +3.1%)" in words
 
 
 def test_the_bottom_line_explains_a_lean_that_the_average_contradicts():
@@ -294,5 +307,67 @@ def test_the_bottom_line_explains_a_lean_that_the_average_contradicts():
     r = _result()
     r.state = {"call": call}
     r.derived = derive(call, r.dossier.coverage, 7.3)
-    line = dict(r.outlook.sections())["BOTTOM LINE"][2]
-    assert "leans higher" in line and "the downside cases are bigger" in line
+    line = dict(r.outlook.sections())["BOTTOM LINE"][0]
+    assert "chance it is higher" in line and "The downside cases are bigger" in line
+
+
+def test_signal_names_the_trade_and_its_strength():
+    from catalyst_desk.desk.outlook import signal
+
+    assert signal(80, 65, 20, 60) == (3, "Strong bearish")
+    assert signal(40, 65, 60, 20) == (2, "Moderate bullish")          # strong edge, story not verified enough
+    assert signal(25, 30, 55, 25) == (1, "Weak bullish (unconfirmed story)")
+    assert signal(90, 50, 40, 45) == (0, "No clear trade")            # odds too close
+    assert signal(90, 20, 20, 60) == (0, "No clear trade")            # too little edge
+
+
+def test_the_summary_is_sorted_by_signal_and_reads_in_words():
+    from catalyst_desk.desk.outlook import chance_cell
+    from catalyst_desk.desk.report import row_cells, summary_rows
+
+    assert chance_cell({"p_up_pct": 22, "p_down_pct": 52}) == "52% fall · 22% rise"
+    strong, none = _result(), _result()
+    none.ticker = "FLAT"
+    none.state = {"call": {**CALL, "scenarios": [
+        {"name": "Up", "direction": "up", "probability_pct": 40, "move_pct": 5, "trigger": "a"},
+        {"name": "Down", "direction": "down", "probability_pct": 40, "move_pct": -5, "trigger": "b"},
+        {"name": "Flat", "direction": "flat", "probability_pct": 20, "move_pct": 0, "trigger": "c"}]}}
+    none.derived = derive(none.state["call"], none.dossier.coverage, 7.3)
+    rows = summary_rows([none, strong])
+    assert [r["ticker"] for r in rows] == ["PCVX", "FLAT"] and rows[1]["signal"] == "No clear trade"
+    assert row_cells(rows[0])[:4] == ["1", "PCVX", "$66.70", "↓ Fall by Nov 3 (strong)"]
+    assert row_cells(rows[1])[3] == "→ No clear call"
+
+
+def test_the_move_stage_is_measured_against_the_stocks_own_normal_week():
+    import numpy as np
+
+    calm = pd.Series(100 * np.cumprod([1.01, 0.99] * 150))   # 1% days back and forth: a normal week is about 2.2%
+    assert flow.move_stage(calm)["stage"] == "quiet"
+    ran = calm.copy()
+    ran.iloc[-5:] = ran.iloc[-6] * np.array([1.04, 1.08, 1.12, 1.16, 1.20])
+    stage = flow.move_stage(ran)
+    assert stage["stage"] == "extended" and "already moved: +20.0% in 5 days" in stage["stage_text"]
+    jump = calm.copy()
+    jump.iloc[-1] = jump.iloc[-2] * 1.03
+    assert flow.move_stage(jump)["stage"] == "started"
+
+
+def test_similar_weeks_report_what_followed_weeks_like_this_one():
+    # A stock that always gives back half of an up week the following week.
+    path, price = [], 100.0
+    for i in range(120):
+        for r in ([0.01] * 5 if i % 2 == 0 else [-0.005] * 5):
+            price *= 1 + r
+            path.append(price)
+    close = pd.Series(path)
+    close = close.iloc[: len(close) - 5]       # end on an up week
+    out = flow.similar_weeks(close, horizons=(5,))
+    assert out["similar_5d_n"] >= 30 and out["similar_5d_up_pct"] < 20 and out["similar_5d_median_pct"] < 0
+
+
+def test_a_lean_too_weak_to_call_says_so():
+    from catalyst_desk.desk.outlook import call_cell
+
+    assert call_cell({"p_up_pct": 35, "p_down_pct": 52}, "Nov 17 (41 days)", 0) == "→ Leans down, too weak to call"
+    assert call_cell({"p_up_pct": 40, "p_down_pct": 45}, "Nov 17 (41 days)", 0) == "→ No clear call"

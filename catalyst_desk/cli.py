@@ -17,7 +17,8 @@ from catalyst_desk.dataflows.date_window import get_current_date
 from catalyst_desk.dataflows.sources import massive, social
 from catalyst_desk.default_config import build_default_config
 from catalyst_desk.desk.discover import discover
-from catalyst_desk.desk.report import LEGEND, summary_rows, write_reports
+from catalyst_desk.desk.outlook import story
+from catalyst_desk.desk.report import COLUMNS, LEGEND, row_cells, summary_rows, write_reports
 from catalyst_desk.desk.runner import run_batch
 from catalyst_desk.llm_clients.model_catalog import get_model_options
 
@@ -77,7 +78,7 @@ def main(
                                                             "hours, 30 outside)"),
     max_runs: int = typer.Option(10, "--max-runs", min=0, help="Full desk runs per hour at most, in watch mode"),
     once: bool = typer.Option(False, "--once", help="With --watch: one pass, wait for its desk runs, then exit"),
-    deep: int = typer.Option(5, "--deep", min=1, help="With no tickers: how many of the scan's finds get a full "
+    deep: int = typer.Option(10, "--deep", min=1, help="With no tickers: how many of the scan's finds get a full "
                                                       "desk run"),
 ):
     """Analyze tickers for catalysts and say what might happen next."""
@@ -144,7 +145,7 @@ def run(tickers: str | None, discover_n: int, date: str | None, parallel: int, r
 def scan(deep: int, parallel: int, rounds: int, save: bool, provider: str | None, quick: str | None,
          deep_model: str | None) -> None:
     """Fetch what is in play across every source, verify each find, then go deep on the best few."""
-    from catalyst_desk.watch.loop import Watch
+    from catalyst_desk.watch.loop import PLAIN, Watch
 
     config = run_config(provider, quick, deep_model)
     as_of = get_current_date()
@@ -154,21 +155,30 @@ def scan(deep: int, parallel: int, rounds: int, save: bool, provider: str | None
     console.print(f"[dim]1/3 Fetching: StockTwits trending, Reddit hot posts, Massive movers and news, SEC 8-K feed, "
                   f"Trump on Truth Social, {x}; consumer: App Store climbers, Wikipedia brand spikes[/dim]")
     w = Watch(config, lambda *a: None, lambda *a: None, debate_rounds=rounds)
-    triaged = w.scan(deep)
+    triaged, cheap = w.scan(deep)
     if not triaged:
-        console.print("Nothing in play across the sources right now.")
+        console.print("Nothing in play across the sources right now" + (f" ({cheap} under $5 left out)." if cheap else "."))
         return
 
-    console.print(f"[dim]2/3 Cross-verified {len(triaged)} ticker(s) against social, news, filings, price, "
-                  f"options and float[/dim]")
-    table = Table(title="In play now — best first", box=box.SIMPLE_HEAVY)
-    for col, kw in (("Ticker", {"style": "bold"}), ("Verdict", {}), ("Score", {"justify": "right"}),
-                    ("Flagged by", {"max_width": 28}), ("Why", {"max_width": 60}), ("Next", {})):
+    deep_n = sum(why == "deep" for _, why in triaged)
+    console.print(f"[dim]2/3 Checked {len(triaged) + cheap} ticker(s) against social posts, news, SEC filings, the price, "
+                  f"option bets and float; {cheap} under $5 left out.[/dim]")
+    console.print("[dim]A ticker gets the full analysis when something real is behind it (a filing, news, a consumer "
+                  f"trend, or the price moving) and it has not already run 10%+ today. {deep_n} qualify for it below; "
+                  "each takes a few minutes of model time, so at most --deep of them run.[/dim]")
+    table = Table(title="What's in play now — best first", box=box.SIMPLE_HEAVY)
+    for col, kw in (("Ticker", {"style": "bold"}), ("Price", {"justify": "right"}), ("Today", {"justify": "right"}),
+                    ("What it is", {"max_width": 26}), ("Flagged by", {"max_width": 24}),
+                    ("Evidence", {"max_width": 56}), ("Decision", {"max_width": 30})):
         table.add_column(col, **kw)
     for v, why in triaged:
         style = _VERDICT_STYLE.get(v.verdict, "white")
-        table.add_row(v.ticker, f"[{style}]{v.verdict}[/{style}]", str(v.score), ", ".join(v.sources), v.reason,
-                      "[bold green]deep run[/bold green]" if why == "deep" else f"[dim]{why}[/dim]")
+        m = v.checks["price"].metrics
+        price = f"${m['price']:,.2f}" if m.get("price") else "—"
+        today = f"{m['change_pct']:+.1f}%" if m.get("change_pct") is not None else "—"
+        table.add_row(v.ticker, price, today, f"[{style}]{PLAIN.get(v.verdict, v.verdict)}[/{style}]",
+                      ", ".join(v.sources), v.reason,
+                      "[bold green]full analysis[/bold green]" if why == "deep" else f"[dim]{why}[/dim]")
     console.print(table)
     console.print(f"[dim]Alerts log: {w.log_folder() / 'alerts.md'}[/dim]")
 
@@ -270,8 +280,6 @@ def check_sources(provider: str | None, quick: str | None, deep: str | None) -> 
 
 
 _SKEW_STYLE = {"Bullish": "green", "Bearish": "red", "Two-sided": "yellow", "Neutral": "white"}
-_RATING_STYLE = {"Strong setup": "bold green", "Good setup": "green", "Speculative": "magenta",
-                 "Real catalyst, no clear edge": "yellow", "Weak": "dim"}
 
 
 def print_card(card, blip: str = "") -> None:
@@ -286,27 +294,39 @@ def print_card(card, blip: str = "") -> None:
             style = "green" if line.startswith("✔") else "dim" if line.startswith("✘") else ""
             body.append(Text(f"  {line}", style=style))
         body.append(Text(""))
-    rating = _RATING_STYLE.get(card.rating, "white")
     title = (f"[bold]{card.ticker}[/bold]" + (f" · {card.name}" if card.name and card.name != card.ticker else "")
-             + f" · [{_SKEW_STYLE.get(card.direction, 'magenta')}]{card.direction.upper()}[/] · "
-               f"[{rating}]{card.rating}[/] · Verified {card.verified} ({card.level}) · Edge {card.edge}")
+             + f" · [{_TIER_STYLE.get(card.tier, 'white')}]{card.signal}[/] · "
+               f"story confirmed: {story(card.level)} ({card.verified}) · lean {card.edge}/100")
     console.print(Panel(Group(*body[:-1]), title=title, title_align="left",
                         border_style=_SKEW_STYLE.get(card.direction, "magenta")))
 
 
+_TIER_STYLE = {3: "bold green", 2: "green", 1: "yellow", 0: "dim", -1: "red"}
+_TIER_NAME = {3: "Strong signals", 2: "Moderate signals", 1: "Weak signals", 0: "No clear trade", -1: "Failed"}
+
+
 def show(results) -> None:
     rows = summary_rows(results)
-    table = Table(title="Catalyst Desk — best first", caption=LEGEND, box=box.SIMPLE_HEAVY)
-    for col, kw in (("#", {"justify": "right"}), ("Ticker", {"style": "bold"}), ("Catalyst", {"max_width": 42}),
-                    ("Rating", {}), ("Story real?", {}), ("Lean", {}), ("Next few days", {}),
-                    ("Into catalyst", {}), ("By", {})):
-        table.add_column(col, **kw)
+    table = Table(title="Catalyst Desk — strongest signal first", caption=LEGEND, box=box.SIMPLE_HEAVY)
+    widths = {"#": {"justify": "right"}, "Ticker": {"style": "bold"}, "Price": {"justify": "right"},
+              "Call": {"max_width": 26}, "Chance": {"max_width": 20}, "Last 5 days": {"max_width": 24},
+              "Last month": {"justify": "right"}, "Next 5 days*": {"max_width": 22}, "Next month*": {"max_width": 22}}
+    for col in COLUMNS:
+        table.add_column(col, **widths.get(col, {}))
+    tier = None
     for r in rows:
-        style = _SKEW_STYLE.get(r["skew"], "magenta")
-        table.add_row(str(r["rank"]), r["ticker"], r["headline"],
-                      f"[{_RATING_STYLE.get(r['rating'], 'white')}]{r['rating']}[/]", r["verified"], r["edge"],
-                      r["next"], f"[{style}]{r['skew']}[/{style}] {r['odds']}", r["by"])
+        if tier is not None and r["tier"] != tier:
+            table.add_section()
+        tier = r["tier"]
+        cells = row_cells(r)
+        style = _TIER_STYLE.get(r["tier"], "white")
+        cells[3] = f"[{style}]{cells[3]}[/{style}]"
+        table.add_row(*cells)
     console.print(table)
+    console.print("[bold]In plain words[/bold]")
+    for r in rows:
+        if r["card"]:
+            console.print(f"  [bold]{r['rank']}. {r['ticker']}[/bold] — {r['card'].plain}\n")
     for r in rows:
         if r["card"]:
             print_card(r["card"], r["blip"])

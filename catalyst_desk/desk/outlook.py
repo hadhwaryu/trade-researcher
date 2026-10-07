@@ -96,6 +96,13 @@ class Brief:
     edge_notes: list[str] = field(default_factory=list)
     # The plain-words summary that opens the brief.
     bottom: list[str] = field(default_factory=list)
+    # The one-phrase answer ("Moderate bearish", "No clear trade") and its tier for sorting, 3 strongest.
+    signal: str = ""
+    tier: int = 0
+    # The summary table's cells and the plain-words paragraph.
+    cells: dict = field(default_factory=dict)
+    plain: str = ""
+    next_week: str = ""
     market: list[str] = field(default_factory=list)
     near: str = ""
     near_why: str = ""
@@ -114,14 +121,15 @@ class Brief:
 
     def title(self) -> str:
         name = f" · {self.name}" if self.name and self.name != self.ticker else ""
-        return (f"{self.ticker}{name} · {self.direction.upper()} · {self.rating} · Verified {self.verified} "
-                f"({self.level}) · Edge {self.edge}")
+        return (f"{self.ticker}{name} · {self.signal} · story confirmed: {story(self.level)} ({self.verified}) · "
+                f"lean {self.edge}/100")
 
     def sections(self) -> list[tuple[str, list[str]]]:
         """(heading, lines), the same in the terminal and in Markdown."""
         day = datetime.strptime(self.as_of, "%Y-%m-%d")
         timeline = [f"{m.when(day, self.seen_until):<18} {m.source}: {m.text}" for m in self.timeline]
         out = [
+            ("IN PLAIN WORDS", [self.plain]),
             ("BOTTOM LINE", self.bottom),
             ("THE CATALYST", [self.headline]),
             ("WHAT'S HAPPENING", [self.happening] + ([f"Under the radar: {self.radar}"] if self.radar else [])),
@@ -363,48 +371,146 @@ def lean(edge: int) -> str:
     return "none" if edge < 25 else "weak" if edge < 40 else "moderate" if edge < 60 else "strong"
 
 
-def bottom_line(call: dict, k: dict, price: dict, verified: int, edge: int, checks: list[Item], by: str) -> list[str]:
-    """What to expect, in plain words: the next few days, the trend, the odds into the catalyst, and how
-    far to trust it. Every number comes from the call and the scores; only the wording is added."""
+# What each rung of the verification ladder checks, in words.
+_RUNG = {"Primary source": "filing or company release", "Independent coverage": "news outlets",
+         "Market reaction": "price, volume and options reaction", "Crowd and consumers": "crowd and consumers"}
+_STAGE = {"extended": "Already moved", "started": "Just started", "moving": "Moving", "quiet": "Nothing unusual yet"}
+
+
+_SIZE = {"extended": "very big for it", "started": "a big move in the last day", "moving": "big for it",
+         "quiet": "normal for it"}
+
+
+def _no_history(price: dict) -> str:
+    if price.get("similar_short_history_days"):
+        return f"too new to tell ({price['similar_short_history_days']} days listed)"
+    if price.get("similar_history_years"):
+        return f"no week like this in {price['similar_history_years']:g} years"
+    return "no price history"
+
+
+def history(price: dict, h: int) -> str:
+    """'up 56% of the time · median +0.8% (-3.7 to +5.2%)', from the stock's past weeks like this one."""
+    if not price.get(f"similar_{h}d_n"):
+        return _no_history(price)
+    return (f"up {price[f'similar_{h}d_up_pct']}% of the time · median {price[f'similar_{h}d_median_pct']:+.1f}% "
+            f"({price[f'similar_{h}d_p25_pct']:+.1f} to {price[f'similar_{h}d_p75_pct']:+.1f}%)")
+
+
+# ---- the summary table's cells: short, numeric, one idea each
+
+def call_cell(k: dict, by: str, tier: int) -> str:
+    """'↓ Fall by Nov 6 (moderate)', or '→ No clear call'."""
+    up, down = k["p_up_pct"], k["p_down_pct"]
+    if not tier:
+        return "→ No clear call" if abs(up - down) < 10 else f"→ Leans {'up' if up > down else 'down'}, too weak to call"
+    return f"{'↑ Rise' if up > down else '↓ Fall'} by {by.split(' (')[0]} ({('weak', 'moderate', 'strong')[tier - 1]})"
+
+
+def chance_cell(k: dict) -> str:
+    """'52% fall · 22% rise', the likelier side first."""
+    up, down = k["p_up_pct"], k["p_down_pct"]
+    return f"{up}% rise · {down}% fall" if up > down else f"{down}% fall · {up}% rise"
+
+
+def moved_cell(price: dict) -> str:
+    """'+7.8% (normal for it)': the last 5 days against the stock's own normal week."""
+    if price.get("ret_5d_pct") is None:
+        return "—"
+    return f"{price['ret_5d_pct']:+.1f}%" + (f" ({_SIZE[price['stage']]})" if price.get("stage") else "")
+
+
+def next_cell(price: dict, h: int) -> str:
+    """'-1.5% (-6.6 to +1.2)': the typical move after past weeks like this one, and its middle half."""
+    if not price.get(f"similar_{h}d_n"):
+        return "too new" if price.get("similar_short_history_days") else "no precedent" \
+            if price.get("similar_history_years") else "—"
+    return (f"{price[f'similar_{h}d_median_pct']:+.1f}% ({price[f'similar_{h}d_p25_pct']:+.1f} to "
+            f"{price[f'similar_{h}d_p75_pct']:+.1f})")
+
+
+_REAL = {"VERIFIED": "Yes, confirmed", "CORROBORATED": "Probably", "REPORTED": "Partly confirmed",
+         "CHATTER": "Mostly chatter", "UNCONFIRMED": "Not confirmed"}
+
+
+def plain(ticker: str, k: dict, price: dict, by: str, tier: int, verified: int, why: str) -> str:
+    """The whole call in a few sentences anyone can read."""
+    up, down = k["p_up_pct"], k["p_down_pct"]
+    close = f" (${price['close']:,.2f})" if price.get("close") else ""
+    if tier:
+        side = "rise" if up > down else "fall"
+        head = (f"{ticker}{close} is more likely to {side} than not by {by} — a "
+                f"{('weak', 'moderate', 'strong')[tier - 1]} call: {max(up, down)}% chance it ends {'higher' if up > down else 'lower'}, "
+                f"{min(up, down)}% the other way.")
+    elif abs(up - down) >= 10:
+        head = (f"{ticker}{close} leans {'higher' if up > down else 'lower'} by {by} ({max(up, down)}% vs "
+                f"{min(up, down)}%), but the edge is too small to call it.")
+    else:
+        head = f"{ticker}{close} has no clear direction by {by}: {up}% chance higher, {down}% lower."
+    parts = [head]
+    if price.get("ret_5d_pct") is not None:
+        size = f", {_SIZE[price['stage']]}" if price.get("stage") else ""
+        parts.append(f"Over the last 5 days it moved {price['ret_5d_pct']:+.1f}%{size}; over the last month "
+                     f"{price.get('ret_20d_pct', 0):+.1f}%.")
+    if price.get("similar_5d_n"):
+        month = (f" and {price['similar_21d_median_pct']:+.1f}% over the next month" if price.get("similar_21d_n")
+                 else "")
+        parts.append(f"In the past, after weeks like this, it usually moved {price['similar_5d_median_pct']:+.1f}% over "
+                     f"the next 5 days (half the time between {price['similar_5d_p25_pct']:+.1f}% and "
+                     f"{price['similar_5d_p75_pct']:+.1f}%){month}.")
+    else:
+        parts.append(f"Its own history can't say what usually comes next: {_no_history(price)}.")
+    parts.append(f"Is the story real? {_REAL[level(verified)]} ({verified}/100).")
+    if why:
+        parts.append(f"Why: {why.rstrip('.')}.")
+    return " ".join(parts)
+
+
+def bottom_line(call: dict, k: dict, price: dict, verified: int, edge: int, checks: list[Item], by: str,
+                ticker: str = "it") -> list[str]:
+    """What to expect, in plain words. The odds into the catalyst are the judge's (averaged over its runs);
+    the move so far and the next week and month are computed from the stock's own price history."""
     out = []
+    up, down = k["p_up_pct"], k["p_down_pct"]
+    flat = max(100 - up - down, 0)
+    _, phrase = signal(verified, edge, up, down)
+    if abs(up - down) < 10:
+        odds = f"no lean: {up}% chance it is higher, {down}% lower, {flat}% about flat by {by}."
+    else:
+        side = "higher" if up > down else "lower"
+        odds = f"{max(up, down)}% chance it is {side} by {by}, vs {min(up, down)}% the other way."
+    expected = k["expected_move_pct"]
+    if abs(up - down) >= 10 and abs(expected) >= 0.3 and (expected > 0) != (up > down):
+        odds += f" The {'downside' if expected < 0 else 'upside'} cases are bigger, so the average move is {expected:+.1f}%."
+    out.append(f"Signal: {phrase}. {odds} Expect swings of about ±{k['expected_size_pct']}% along the way.")
+    if price.get("stage_text"):
+        out.append(f"Move so far: {price['stage_text']}.")
+    for h, label in ((5, "Next 5 trading days"), (21, "Next month")):
+        if price.get(f"similar_{h}d_n"):
+            out.append(f"{label}: after the {price[f'similar_{h}d_n']} past weeks most like this one, {ticker} rose "
+                       f"{price[f'similar_{h}d_up_pct']}% of the time; median {price[f'similar_{h}d_median_pct']:+.1f}%, "
+                       f"usually between {price[f'similar_{h}d_p25_pct']:+.1f}% and {price[f'similar_{h}d_p75_pct']:+.1f}%.")
+    if not price.get("similar_5d_n"):
+        out.append(f"Next 5 trading days and month: no base rate, {_no_history(price)}.")
     near = call.get("near_term")
     if near:
         p = k.get("near_probability_pct") or near["probability_pct"]
-        side = near["direction"]
-        lo, hi = move_range(near)
-        size = "" if side == "flat" else f", by {lo:+g}% to {hi:+g}%"
-        out.append(f"Next {near['sessions']} trading days: likely to {_VERB.get(side, side)}{size}. "
-                   f"Confidence {confidence(p)} ({p}% chance).")
-        r5 = price.get("ret_5d_pct")
-        if r5 is not None:
-            trend = "up" if r5 > 0 else "down"
-            if abs(r5) < 2:
-                out.append(f"Trend: no strong recent trend ({r5:+.1f}% over 5 days).")
-            else:
-                fate = "continue" if side == trend else "pause" if side == "flat" else "reverse"
-                out.append(f"Trend: the recent {trend}trend ({r5:+.1f}% over 5 days) is expected to {fate}.")
-    up, down = k["p_up_pct"], k["p_down_pct"]
-    flat = max(100 - up - down, 0)
-    if abs(up - down) < 10:
-        odds = f"no real lean: {up}% chance it ends higher, {down}% lower, {flat}% about flat."
-    else:
-        side = "higher" if up > down else "lower"
-        odds = (f"leans {side}: {max(up, down)}% chance it ends {side} vs {min(up, down)}% the other way "
-                f"({flat}% about flat).")
-    expected = k["expected_move_pct"]
-    if abs(up - down) >= 10 and abs(expected) >= 0.3 and (expected > 0) != (up > down):
-        bigger = "downside" if expected < 0 else "upside"
-        odds += f" But the {bigger} cases are bigger, so the average works out the other way."
-    out.append(f"Through {by}: {odds} Average expected move {expected:+.1f}%; swings of about "
-               f"±{k['expected_size_pct']}% are normal.")
-    hits = [f"{i.label.lower()} {i.points}/{i.out_of}" for i in checks if i.hit]
-    missing = [i.label.lower() for i in checks if not i.hit]
-    out.append(f"Is the story real? {story(level(verified))} ({verified}/100)"
-               + (f": backed by {', '.join(hits)}" if hits else "")
-               + (f"; missing {', '.join(missing)}" if missing else "") + ".")
-    out.append(f"Worth acting on? Lean {lean(edge)} ({edge}/100: how lopsided the odds are and how big the "
-               f"expected move is; 60+ strong, 40+ moderate, under 25 none).")
+        if p >= 60 and near["direction"] != "flat":
+            lo, hi = move_range(near)
+            out.append(f"The desk's own read for the next {near['sessions']} days: {near['direction']} {lo:+g}% to "
+                       f"{hi:+g}% ({p}%), because {near.get('why', '').rstrip('.')}.")
+    rungs = ", ".join(f"{_RUNG.get(i.label, i.label.lower())} {i.points}/{i.out_of}" for i in checks)
+    out.append(f"Story confirmed? {story(level(verified))} ({verified}/100 = {rungs}).")
     return out
+
+
+def signal(verified: int, edge: int, up: int, down: int) -> tuple[int, str]:
+    """(tier, phrase): is there a trade worth considering, and which way. Tier 3 strongest, 0 none."""
+    if abs(up - down) < 10 or edge < 25:
+        return 0, "No clear trade"
+    tier = 3 if edge >= 60 and verified >= 50 else 2 if edge >= 40 else 1
+    phrase = f"{('Weak', 'Moderate', 'Strong')[tier - 1]} {'bullish' if up > down else 'bearish'}"
+    return tier, phrase + (" (unconfirmed story)" if verified < 30 else "")
 
 
 def rating(verified: int, edge: int) -> str:
@@ -490,6 +596,8 @@ def build(result, verification=None) -> Brief | None:
     scenarios = [f"{p}% · {s['direction']} {s['move_pct']:+g}% · {s['name']} — if {s['trigger']}"
                  for s, p in sorted(zip(call.get("scenarios") or [], probs, strict=False), key=lambda x: -x[1])]
     flat = max(100 - k["p_up_pct"] - k["p_down_pct"], 0)
+    tier, phrase = signal(verified, edge, k["p_up_pct"], k["p_down_pct"])
+    by = _when(d.as_of, call.get("horizon_days"))
     return Brief(
         ticker=result.ticker, name=d.name, as_of=d.as_of,
         seen_until=datetime.now(UTC) if d.as_of == get_current_date() else None, headline=call.get("headline") or _catalyst(call),
@@ -503,5 +611,12 @@ def build(result, verification=None) -> Brief | None:
              f"(size ±{k['expected_size_pct']}%) · catalyst: {_catalyst(call)}",
         by=_when(d.as_of, call.get("horizon_days")), scenarios=scenarios, watch=call.get("watch") or [],
         wrong_if=call.get("invalidation", ""), blip=call.get("blip", ""),
-        bottom=bottom_line(call, k, price, verified, edge, checks, _when(d.as_of, call.get("horizon_days"))),
+        bottom=bottom_line(call, k, price, verified, edge, checks, _when(d.as_of, call.get("horizon_days")),
+                           result.ticker),
+        tier=tier, signal=phrase, next_week=history(price, 5),
+        cells={"price": f"${price['close']:,.2f}" if price.get("close") else "—",
+               "call": call_cell(k, by, tier), "chance": chance_cell(k), "moved": moved_cell(price),
+               "month": f"{price['ret_20d_pct']:+.1f}%" if price.get("ret_20d_pct") is not None else "—",
+               "next5": next_cell(price, 5), "next21": next_cell(price, 21)},
+        plain=plain(result.ticker, k, price, by, tier, verified, call.get("headline") or ""),
     )

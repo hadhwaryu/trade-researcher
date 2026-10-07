@@ -98,6 +98,16 @@ def price_action(ticker: str, frame: pd.DataFrame | None, benchmark: pd.DataFram
         base["last_big_move_pct"] = round(100 * float(events.iloc[-1]), 1)
         base["last_big_move_sessions_ago"] = len(moves) - 1 - list(moves.index).index(events.index[-1])
     metrics.update(base)
+    metrics.update(move_stage(close))
+    metrics.update(similar_weeks(close))
+    if metrics.get("stage_text"):
+        lines.append(f"Move so far: {metrics['stage_text']}")
+    for h, label in ((5, "5 sessions"), (21, "a month (21 sessions)")):
+        if metrics.get(f"similar_{h}d_n"):
+            lines.append(f"After the {metrics[f'similar_{h}d_n']} past weeks most like this one, over the next {label} "
+                         f"the stock rose {metrics[f'similar_{h}d_up_pct']}% of the time, median "
+                         f"{metrics[f'similar_{h}d_median_pct']:+.1f}%, middle half "
+                         f"{metrics[f'similar_{h}d_p25_pct']:+.1f}% to {metrics[f'similar_{h}d_p75_pct']:+.1f}%")
     for side in ("up", "down"):
         if base.get(f"after_big_{side}_n"):
             lines.append(f"After its {base[f'after_big_{side}_n']} big {side} days (over {100 * match:.1f}%) in "
@@ -106,6 +116,66 @@ def price_action(ticker: str, frame: pd.DataFrame | None, benchmark: pd.DataFram
                          f"{base[f'after_big_{side}_3d_avg_pct']:+.1f}% (5 sessions: "
                          f"{base[f'after_big_{side}_5d_avg_pct']:+.1f}%)")
     return Block(title, True, metrics, lines, timeline=timeline)
+
+
+def move_stage(close: pd.Series) -> dict:
+    """How far the move has gone, in this stock's own terms: quiet, just started, moving or already extended.
+
+    A move is measured against the stock's normal day, week and month (the
+    standard deviation of its returns over the last year), so 5% is a lot for a
+    utility and nothing for a small biotech.
+    """
+    daily = close.pct_change().dropna().iloc[:-5].tail(250)  # the baseline leaves out the move being measured
+    if len(daily) < 60 or len(close) < 22:
+        return {}
+    sd1 = float(daily.std())
+    sd5, sd20 = sd1 * math.sqrt(5), sd1 * math.sqrt(20)
+    r1, r5, r20 = (float(close.iloc[-1] / close.iloc[-1 - n] - 1) for n in (1, 5, 20))
+    week = abs(r5) / sd5 if sd5 else 0
+    pct = lambda r: f"{100 * r:+.1f}%"  # noqa: E731
+    if abs(r20) >= 2 * sd20 or week >= 2.5:
+        stage, text = "extended", (f"already moved: {pct(r5)} in 5 days, {pct(r20)} in 20 "
+                                   f"(about {week:.0f}x a normal week for this stock)")
+    elif abs(r1) >= 2 * sd1:
+        stage, text = "started", f"just started: {pct(r1)} in the last session ({abs(r1) / sd1:.1f}x a normal day)"
+    elif week >= 1:
+        stage, text = "moving", f"moving: {pct(r5)} in 5 days ({week:.1f}x a normal week), {pct(r20)} in 20"
+    else:
+        stage, text = "quiet", (f"nothing unusual yet: {pct(r5)} in 5 days is within a normal week for this stock "
+                                f"(±{100 * sd5:.1f}%); {pct(r20)} in 20")
+    return {"stage": stage, "stage_text": text, "normal_week_pct": round(100 * sd5, 1)}
+
+
+def similar_weeks(close: pd.Series, horizons: tuple[int, ...] = (5, 21), min_n: int = 30) -> dict:
+    """What this stock did after past weeks like this one: the base rate for the next week and month.
+
+    "Like this one" means a 5-session return within half a standard deviation of
+    the latest (widened to a full one when that gives fewer than ``min_n``). For
+    each horizon: the share of those days followed by a rise, and the median and
+    middle half (25th to 75th percentile) of the return. Overlapping days count
+    separately, so ``n`` overstates the independent cases.
+    """
+    r5 = close / close.shift(5) - 1
+    now, sd = r5.iloc[-1], r5.std()
+    if len(close) < 120:
+        return {"similar_short_history_days": len(close)}
+    if pd.isna(now) or not sd:
+        return {}
+    out: dict = {"similar_history_years": round(len(close) / 252, 1)}
+    for h in horizons:
+        fwd = close.shift(-h) / close - 1
+        for width in (0.5, 1.0):
+            sample = fwd[((r5 - now).abs() <= width * sd) & fwd.notna()]
+            if len(sample) >= min_n:
+                break
+        if len(sample) < min_n:
+            continue
+        out[f"similar_{h}d_n"] = len(sample)
+        out[f"similar_{h}d_up_pct"] = round(100 * float((sample > 0).mean()))
+        out[f"similar_{h}d_median_pct"] = round(100 * float(sample.median()), 1)
+        out[f"similar_{h}d_p25_pct"] = round(100 * float(sample.quantile(0.25)), 1)
+        out[f"similar_{h}d_p75_pct"] = round(100 * float(sample.quantile(0.75)), 1)
+    return out
 
 
 def followthrough(close: pd.Series, threshold: float, min_days: int = 4) -> dict:

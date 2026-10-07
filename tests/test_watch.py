@@ -236,9 +236,9 @@ def test_triage_sends_the_best_real_setups_deep_and_says_why_the_rest_are_not():
     penny = named("PENNY", sources=("SEC 8-K",), filing=True, last=0.4)
     out = {v.ticker: why for v, why in loop.triage([noise, priced, also, penny, confirmed, early], deep=2)}
     assert [t for t, why in out.items() if why == "deep"] == ["EARLY", "CONF"]
-    assert out["ALSO"] == "outside the top 2"
-    assert out["DONE"] == "already moved 10% or more" and out["NOISE"] == "nothing else confirms it"
-    assert out["PENNY"] == "under $1 a share"
+    assert out["ALSO"].startswith("skipped: qualified, but only the best 2")
+    assert "already moved 10%+" in out["DONE"] and "nothing else backs it" in out["NOISE"]
+    assert out["PENNY"] == "skipped: under $5 a share"
 
 
 def test_news_backed_by_yahoo_says_so():
@@ -246,3 +246,13 @@ def test_news_backed_by_yahoo_says_so():
     v.checks["news"] = Check(True, "0 articles in 24h; Yahoo: 2 headlines naming the company, e.g. Barron's: x")
     judge(v)
     assert "news (Yahoo: 2 headlines naming the company)" in v.reason and "0 articles" not in v.reason
+
+
+def test_volume_is_judged_against_the_time_of_day():
+    from catalyst_desk.watch.verify import day_share
+
+    ny = loop._NY
+    assert day_share(datetime(2026, 10, 7, 10, 0, tzinfo=ny)) == pytest.approx(0.147, abs=0.01)   # 30 minutes in
+    assert 0.55 < day_share(datetime(2026, 10, 7, 13, 0, tzinfo=ny)) < 0.7
+    assert day_share(datetime(2026, 10, 7, 17, 0, tzinfo=ny)) == 1.0                              # after the close
+    assert day_share(datetime(2026, 10, 10, 11, 0, tzinfo=ny)) == 1.0                             # a Saturday

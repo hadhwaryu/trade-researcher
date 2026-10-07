@@ -8,37 +8,40 @@ from pathlib import Path
 
 from catalyst_desk.dataflows.symbols import safe_ticker_component
 
-from .outlook import confidence, lean, move_range, story
+from .outlook import lean, story
 from .runner import CatalystResult
 
-LEGEND = ("Story real?: is the catalyst confirmed (an SEC filing or company release, independent outlets, the price reacting, the crowd), 0-100. Lean: how lopsided the odds are and how big the expected move is, 0-100 (60+ strong, 40+ moderate, under 25 none). Next few days: the direction, the move range and how sure. Into catalyst: the odds the stock ends higher or lower by the date in By.")
+LEGEND = ("Call: the desk's view of where the stock is by its catalyst date (usually earnings), and how strong "
+          "the view is. Chance: the odds it ends lower or higher by then (the rest is about flat). Last 5 days: how "
+          "much it moved, and whether that is normal for this stock. Next 5 days / next month: what this stock "
+          "usually did after past weeks like this one — the typical move, and in brackets the range it fell in half "
+          "the time. That is its own history, not a forecast. Story real?: is the news confirmed (0-100).")
+COLUMNS = ("#", "Ticker", "Price", "Call", "Chance", "Last 5 days", "Last month", "Next 5 days*", "Next month*",
+           "Story real?")
 
 
 def _pct(v) -> str:
     return "—" if v is None else f"{v:+.1f}%"
 
 
-def _next(near: dict, k: dict) -> str:
-    """The next-sessions call in words: 'rise +1 to +6%, moderate (58%)'."""
-    p = k.get("near_probability_pct") or near["probability_pct"]
-    verb = {"up": "rise", "down": "fall", "flat": "flat"}.get(near["direction"], near["direction"])
-    lo, hi = move_range(near)
-    size = "" if near["direction"] == "flat" else f" {lo:+g} to {hi:+g}%"
-    return f"{verb}{size}, {confidence(p).split(',')[0]} ({p}%)"
-
-
 def summary_rows(results: list[CatalystResult]) -> list[dict]:
+    """One row per ticker, strongest signal first (then the bigger edge, then the better-verified story)."""
+    def order(r):
+        c = r.outlook
+        return (c.tier, c.edge, c.verified) if c else (-1, 0, 0)
+
     rows = []
-    for rank, r in enumerate(results, 1):
+    for rank, r in enumerate(sorted(results, key=order, reverse=True), 1):
         d, call, k = r.dossier, r.call, r.derived
         card = r.outlook
         rows.append({
             "card": card,
+            "tier": card.tier if card else -1,
+            "signal": card.signal if card else ("Run failed" if r.error else "—"),
             "rating": card.rating if card else "—",
             "verified": f"{story(card.level)} ({card.verified})" if card else "—",
             "edge": f"{lean(card.edge)} ({card.edge})" if card else "—",
-            "next": _next(call["near_term"], k) if call and call.get("near_term") else "—",
-            "headline": (call.get("headline") or call.get("primary_catalyst", "")) if call else "",
+            "headline": (call.get("headline") or call.get("primary_catalyst", "")) if call else (r.error or ""),
             "odds": f"{k['p_down_pct']}% down / {k['p_up_pct']}% up" if k else "—",
             "by": card.by if card else "—",
             "rank": rank,
@@ -56,6 +59,12 @@ def summary_rows(results: list[CatalystResult]) -> list[dict]:
             "blip": call.get("blip", "") if call else "",
         })
     return rows
+
+
+def row_cells(r: dict) -> list[str]:
+    c = r["card"].cells if r["card"] else {}
+    return [str(r["rank"]), r["ticker"], *(c.get(key, "—") for key in ("price", "call", "chance", "moved", "month",
+                                                                       "next5", "next21")), r["verified"]]
 
 
 def _ticker_markdown(r: CatalystResult) -> str:
@@ -105,14 +114,13 @@ def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, d
     folder = Path(results_dir) / "catalyst" / f"{as_of}_{datetime.now():%H%M%S}"
     folder.mkdir(parents=True, exist_ok=True)
     rows = summary_rows(results)
-    table = ["| # | Ticker | Catalyst | Rating | Story real? | Lean | Next few days | Into catalyst | By |",
-             "|---|---|---|---|---|---|---|---|---|"]
-    table += [f"| {r['rank']} | {r['ticker']} | {r['headline']} | {r['rating']} | {r['verified']} | {r['edge']} | "
-              f"{r['next']} | {r['skew']} {r['odds']} | {r['by']} |" for r in rows]
+    table = ["| " + " | ".join(COLUMNS) + " |", "|" + "---|" * len(COLUMNS)]
+    table += ["| " + " | ".join(row_cells(r)) + " |" for r in rows]
     cards = [r["card"].markdown() for r in rows if r["card"]]
+    words = [f"- **{r['ticker']}**: {r['card'].plain}" for r in rows if r["card"]]
     found = [f"- {t}: {why}" for t, why in (discovered or {}).items()]
-    summary = [f"# Catalyst Desk — {as_of}", f"Best first. {LEGEND} Research signal, not advice.",
-               "\n".join(table), "## Catalyst briefs\n" + "\n\n---\n\n".join(cards)]
+    summary = [f"# Catalyst Desk — {as_of}", f"Strongest signal first. {LEGEND} Research signal, not advice.",
+               "\n".join(table), "## In plain words\n" + "\n".join(words), "## Catalyst briefs\n" + "\n\n---\n\n".join(cards)]
     if found:
         summary.append("## Discovered\n" + "\n".join(found))
     (folder / "summary.md").write_text("\n\n".join(summary) + "\n", encoding="utf-8")
