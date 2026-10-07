@@ -8,6 +8,7 @@
 * Trump: new posts on Truth Social (through the trumpstruth.org archive feed, since
   Truth Social blocks direct reads); a quick model names the tickers a post concerns.
 * X: new posts from followed accounts (``x_accounts.json``), with ``X_BEARER_TOKEN``.
+* Consumers: App Store climbers and Wikipedia brand spikes (``consumer.py``).
 
 Each detector returns :class:`Trigger` objects with a key; the loop alerts on a
 key once. A detector that fails returns nothing and logs why, so one dead

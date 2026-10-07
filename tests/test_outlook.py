@@ -273,3 +273,14 @@ def test_a_modest_move_on_heavy_volume_is_a_big_day():
     volume.iloc[-1] = 1e6                       # the same move on ordinary volume is not one
     quiet = flow.price_action("X", frame.assign(Volume=volume), None).metrics
     assert "last_big_move_pct" not in quiet
+
+
+def test_the_bottom_line_says_what_to_expect_in_plain_words():
+    brief = _result().outlook
+    lines = dict(brief.sections())["BOTTOM LINE"]
+    assert lines[0] == "Next 3 trading days: likely to fall, by -2% to -6%. Confidence fairly high (65% chance)."
+    assert lines[1] == "Trend: the recent uptrend (+18.0% over 5 days) is expected to reverse."
+    assert lines[2].startswith("Through Nov 3") and "leans lower" in lines[2]
+    assert lines[3].startswith("Is the story real? ") and "backed by primary source" in lines[3]
+    assert lines[4].startswith("Worth acting on? Lean ")
+    assert list(dict(brief.sections()))[0] == "BOTTOM LINE"

@@ -17,7 +17,7 @@ from catalyst_desk.dataflows.date_window import get_current_date
 from catalyst_desk.dataflows.sources import massive, social
 from catalyst_desk.default_config import build_default_config
 from catalyst_desk.desk.discover import discover
-from catalyst_desk.desk.report import summary_rows, write_reports
+from catalyst_desk.desk.report import LEGEND, summary_rows, write_reports
 from catalyst_desk.desk.runner import run_batch
 from catalyst_desk.llm_clients.model_catalog import get_model_options
 
@@ -152,7 +152,7 @@ def scan(deep: int, parallel: int, rounds: int, save: bool, provider: str | None
                   f"(quick {config['quick_think_llm']}, deep {config['deep_think_llm']})")
     x = "X followed accounts" if social.x_configured() else "X off"
     console.print(f"[dim]1/3 Fetching: StockTwits trending, Reddit hot posts, Massive movers and news, SEC 8-K feed, "
-                  f"Trump on Truth Social, {x}[/dim]")
+                  f"Trump on Truth Social, {x}; consumer: App Store climbers, Wikipedia brand spikes[/dim]")
     w = Watch(config, lambda *a: None, lambda *a: None, debate_rounds=rounds)
     triaged = w.scan(deep)
     if not triaged:
@@ -193,7 +193,7 @@ def scan(deep: int, parallel: int, rounds: int, save: bool, provider: str | None
         console.print(f"\nReports: [bold]{folder}[/bold] (summary.md, one file per ticker, run.json)")
 
 
-_VERDICT_STYLE = {"EARLY": "bold green", "CONFIRMED": "green", "UNEXPLAINED_MOVE": "yellow", "RUMOR": "magenta",
+_VERDICT_STYLE = {"EARLY": "bold green", "CONSUMER": "bold cyan", "CONFIRMED": "green", "UNEXPLAINED_MOVE": "yellow", "RUMOR": "magenta",
                   "PRICED_IN": "dim", "NO_PRICE": "dim", "NOISE": "dim"}
 
 
@@ -208,7 +208,7 @@ def watch_loop(provider: str | None, quick: str | None, deep: str | None, every:
                   f"up to {max_runs} desk runs/hour")
     x = "X followed accounts on" if social.x_configured() else "X off (set X_BEARER_TOKEN to follow accounts)"
     console.print(f"[dim]Detectors: StockTwits trending, Reddit hot posts, Massive movers and news, SEC 8-K feed, "
-                  f"Trump on Truth Social, {x}. Ctrl-C to stop.[/dim]")
+                  f"Trump on Truth Social, {x}, App Store climbers, Wikipedia brand spikes. Ctrl-C to stop.[/dim]")
     lock = threading.Lock()
 
     def on_alert(v, queued: bool) -> None:
@@ -296,15 +296,15 @@ def print_card(card, blip: str = "") -> None:
 
 def show(results) -> None:
     rows = summary_rows(results)
-    table = Table(title="Catalyst Desk — ranked by 0.4 × verified + 0.6 × edge", box=box.SIMPLE_HEAVY)
+    table = Table(title="Catalyst Desk — best first", caption=LEGEND, box=box.SIMPLE_HEAVY)
     for col, kw in (("#", {"justify": "right"}), ("Ticker", {"style": "bold"}), ("Catalyst", {"max_width": 42}),
-                    ("Rating", {}), ("Verified", {}), ("Edge", {"justify": "right"}), ("Next sessions", {}),
+                    ("Rating", {}), ("Story real?", {}), ("Lean", {}), ("Next few days", {}),
                     ("Into catalyst", {}), ("By", {})):
         table.add_column(col, **kw)
     for r in rows:
         style = _SKEW_STYLE.get(r["skew"], "magenta")
         table.add_row(str(r["rank"]), r["ticker"], r["headline"],
-                      f"[{_RATING_STYLE.get(r['rating'], 'white')}]{r['rating']}[/]", r["verified"], str(r["edge"]),
+                      f"[{_RATING_STYLE.get(r['rating'], 'white')}]{r['rating']}[/]", r["verified"], r["edge"],
                       r["next"], f"[{style}]{r['skew']}[/{style}] {r['odds']}", r["by"])
     console.print(table)
     for r in rows:

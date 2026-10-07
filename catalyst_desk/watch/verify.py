@@ -12,6 +12,8 @@ Six checks run side by side, each answering one question:
 The verdict then says what kind of catalyst it is:
 
 * EARLY: a hard source (filing, news, a primary statement) and no price reaction yet.
+* CONSUMER: consumers are noticing (an app climbing the chart, a brand's Wikipedia
+  page spiking) with nothing hard behind it yet: Camillo's early window.
 * CONFIRMED: a hard source and the price or volume is reacting.
 * PRICED_IN: a hard source and the stock has already moved 10% or more.
 * UNEXPLAINED_MOVE: the stock moves with no filing, news or statement behind it.
@@ -41,7 +43,8 @@ logger = logging.getLogger(__name__)
 
 HARD_SOURCES = ("SEC 8-K", "Massive news")
 STATEMENT_SOURCES = ("Trump (Truth Social)", "X @")
-RUN_VERDICTS = ("EARLY", "CONFIRMED", "UNEXPLAINED_MOVE")
+CONSUMER_SOURCES = ("App Store climb", "Wikipedia spike")
+RUN_VERDICTS = ("EARLY", "CONFIRMED", "UNEXPLAINED_MOVE", "CONSUMER")
 WHALE_LARGEST_USD = 250_000
 WHALE_TOTAL_USD = 1_000_000
 # Sub-dollar stocks are logged but get no desk run: their filings and spikes are mostly dilution churn.
@@ -294,6 +297,9 @@ def judge(v: Verification) -> None:
             verdict, why = "CONFIRMED", f"backed by {_backing(c, sources)}; the price is reacting ({c['price'].detail})"
         else:
             verdict, why = "EARLY", f"backed by {_backing(c, sources)}; no price reaction yet ({c['price'].detail})"
+    elif any(s in CONSUMER_SOURCES for s in sources) and abs(chg or 0) < 10:
+        lead = next(t.headline for t in v.triggers if t.source in CONSUMER_SOURCES)
+        verdict, why = "CONSUMER", f"consumers are noticing before the news: {lead} ({c['price'].detail})"
     elif reacted:
         verdict, why = "UNEXPLAINED_MOVE", f"{c['price'].detail} with no filing, news or statement behind it"
     elif crowd or whale:
@@ -308,7 +314,7 @@ def judge(v: Verification) -> None:
         extras.append(f"flagged by {len(sources)} sources")
     v.verdict = verdict
     v.reason = why + (f" · {', '.join(extras)}" if extras else "")
-    base = {"EARLY": 3, "CONFIRMED": 2, "UNEXPLAINED_MOVE": 2, "RUMOR": 1, "PRICED_IN": 0, "NO_PRICE": 0,
+    base = {"EARLY": 3, "CONSUMER": 3, "CONFIRMED": 2, "UNEXPLAINED_MOVE": 2, "RUMOR": 1, "PRICED_IN": 0, "NO_PRICE": 0,
             "NOISE": 0}[verdict]
     v.score = base + whale + (len(sources) >= 2) + bool(c["float"].hit and verdict not in ("NOISE", "NO_PRICE"))
 

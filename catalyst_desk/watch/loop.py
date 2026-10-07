@@ -39,7 +39,7 @@ from catalyst_desk.dataflows.date_window import get_current_date
 from catalyst_desk.dataflows.files import replace_file
 from catalyst_desk.llm_clients import create_tier_client
 
-from . import triggers as tr
+from . import consumer, triggers as tr
 from .verify import MIN_RUN_PRICE, Verification, verify
 
 logger = logging.getLogger(__name__)
@@ -47,7 +47,7 @@ logger = logging.getLogger(__name__)
 _NY = ZoneInfo("America/New_York")
 # Harder sources first when a pass has more tickers than it can check.
 _PRIORITY = {"SEC 8-K": 5, "Trump (Truth Social)": 5, "Massive news": 4, "Massive movers": 3,
-             "StockTwits trending": 2, "Reddit hot posts": 1}
+             consumer.APP_SOURCE: 3, consumer.WIKI_SOURCE: 3, "StockTwits trending": 2, "Reddit hot posts": 1}
 
 
 def market_open(now: datetime | None = None) -> bool:
@@ -96,6 +96,8 @@ def detect(state: WatchState, llm) -> list[tr.Trigger]:
         "sec": tr.sec_8k,
         "trump": lambda: tr.trump(llm, since),
         "x": lambda: tr.x_followed(llm, state.marks),
+        "appstore": lambda: consumer.app_store(get_current_date()),
+        "wikipedia": lambda: consumer.wikipedia(get_current_date()),
     }
     found: list[tr.Trigger] = []
     with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
