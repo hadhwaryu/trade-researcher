@@ -31,6 +31,7 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import requests
 
@@ -40,6 +41,7 @@ from catalyst_desk.desk import discover
 from .triggers import TRIGGER_ITEMS, Trigger, company_name, news_triggers
 
 logger = logging.getLogger(__name__)
+_NY = ZoneInfo("America/New_York")
 
 HARD_SOURCES = ("SEC 8-K", "Massive news")
 STATEMENT_SOURCES = ("Trump (Truth Social)", "X @")
@@ -47,8 +49,8 @@ CONSUMER_SOURCES = ("App Store climb", "Wikipedia spike")
 RUN_VERDICTS = ("EARLY", "CONFIRMED", "UNEXPLAINED_MOVE", "CONSUMER")
 WHALE_LARGEST_USD = 250_000
 WHALE_TOTAL_USD = 1_000_000
-# Sub-dollar stocks are logged but get no desk run: their filings and spikes are mostly dilution churn.
-MIN_RUN_PRICE = 1.0
+# Stocks under $5 are dropped from scans: their filings and spikes are mostly dilution churn.
+MIN_RUN_PRICE = 5.0
 
 
 @dataclass
@@ -189,6 +191,20 @@ def _move_since(ticker: str, today: str, since: datetime) -> float | None:
     return round(100 * (bars[-1]["c"] / after[0]["o"] - 1), 2)
 
 
+def day_share(now: datetime | None = None) -> float:
+    """The share of a full day's volume that has usually traded by ``now`` (New York time).
+
+    Trading is heavy at the open and the close, so the curve rises fast: about
+    15% after 30 minutes, half by early afternoon. Outside the session (and on
+    weekends) the whole day counts.
+    """
+    ny = (now or datetime.now(UTC)).astimezone(_NY)
+    minutes = (ny.hour - 9) * 60 + ny.minute - 30
+    if ny.weekday() >= 5 or minutes <= 0 or minutes >= 390:
+        return 1.0
+    return max((minutes / 390) ** 0.75, 0.05)
+
+
 def check_price(ticker: str, today: str, since: datetime) -> Check:
     if not massive.configured():
         frame = flow.prices(ticker, today)
@@ -205,10 +221,11 @@ def check_price(ticker: str, today: str, since: datetime) -> Check:
         return Check(None, f"Massive: {social.describe_failure(exc)}")
     day, prev = snap.get("day") or {}, snap.get("prevDay") or {}
     chg = snap.get("todaysChangePerc")
-    rel = round(day["v"] / prev["v"], 2) if day.get("v") and prev.get("v") else None
+    share = day_share()
+    rel = round(day["v"] / (prev["v"] * share), 2) if day.get("v") and prev.get("v") else None
     parts = [f"{chg:+.1f}% today" if chg is not None else "no change reported"]
     if rel is not None:
-        parts.append(f"{rel}x yesterday's volume so far")
+        parts.append(f"volume {rel}x normal" + (" for this time of day" if share < 1 else ""))
     if since_move is not None:
         parts.append(f"{since_move:+.1f}% since it was flagged")
     hit = abs(chg or 0) >= 3 or (rel or 0) >= 2 or abs(since_move or 0) >= 2

@@ -84,8 +84,8 @@ Python 3.11+. Only `DEEPSEEK_API_KEY` is required; everything else adds data:
 ## Usage
 
 ```bash
-catalyst                           # scan: fetch what is in play everywhere, verify it, go deep on the best 5
-catalyst --deep 3                  # the same, with 3 deep runs
+catalyst                           # scan: fetch what is in play everywhere, verify it, full analysis on up to 10
+catalyst --deep 3                  # the same, with at most 3 full analyses
 catalyst NVDA,PLTR                 # your tickers
 catalyst PLTR --discover 3         # plus the 3 stocks with the most social momentum now
 catalyst AMD --date 2026-09-30     # as of a past date (live-only sources are left out and say so)
@@ -97,7 +97,7 @@ catalyst --watch --once            # one watch pass, then exit
 
 ## Watch mode
 
-`catalyst` with no tickers is a one-shot scan. It fetches every detector (StockTwits trending, Reddit hot posts, Massive movers and news, the SEC 8-K feed, Trump on Truth Social, followed X accounts, and the consumer side: apps climbing the App Store chart and brand or company Wikipedia pages read 3x their usual), cross-verifies each ticker against social, news, filings, price, options and float, and prints the triage: every find best first, with "deep run" or the reason it was passed over (already moved 10%+, chatter only, under $1, outside the top N). A consumer find with nothing in the news or the price yet is its own verdict, CONSUMER, and can go deep: that is the early window. The top `--deep` (default 5) get the full desk (analysts, bull/bear debate, judge) and a ranked report. Each brief opens with a BOTTOM LINE in plain words: the next few days (direction, range, how confident), whether the recent trend should continue, the odds into the catalyst, whether the story is real and whether there is a lean worth acting on.
+`catalyst` with no tickers is a one-shot scan. It fetches every detector (StockTwits trending, Reddit hot posts, Massive movers and news, the SEC 8-K feed, Trump on Truth Social, followed X accounts, and the consumer side: apps climbing the App Store chart and brand or company Wikipedia pages read 3x their usual), cross-verifies each ticker against social, news, filings, price, options and float, and prints the triage: every find best first, with "deep run" or the reason it was passed over (already moved 10%+, only chatter, nothing backs it, beyond the --deep cap). Stocks under $5 are left out, and volume is compared with what normally trades by that time of day. A consumer find with nothing in the news or the price yet is its own verdict, CONSUMER, and can go deep: that is the early window. Every find that qualifies, up to `--deep` (default 10), gets the full desk (analysts, bull/bear debate, judge) and a ranked report. The results table reads: Call (rise or fall by the catalyst date, and how strong), Chance (the odds of each), Last 5 days and Last month (how far it has moved, and whether that is normal for the stock), Next 5 days and Next month (what the stock usually did after past weeks like this one: the typical move and the range it fell in half the time), and Story real?. Under it, each ticker gets a few sentences in plain words, and each brief opens with the same.
 
 `catalyst --watch` runs until stopped, every 5 minutes in US market hours and every 30 outside them (`--every N` to set it).
 

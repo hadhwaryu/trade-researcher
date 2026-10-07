@@ -2,7 +2,7 @@
 
 * StockTwits: a symbol entering the top 15 trending.
 * Reddit: a symbol named in three or more of the trading subreddits' hot posts.
-* Massive movers: today's top gainers and losers, real listed stocks over $2 with volume.
+* Massive movers: today's top gainers and losers, real listed stocks over $5 with volume.
 * Massive news: a company's own press release on a wire, or two or more articles in two hours.
 * SEC: an 8-K with a material item, from EDGAR's live feed.
 * Trump: new posts on Truth Social (through the trumpstruth.org archive feed, since
@@ -125,7 +125,7 @@ def reddit(min_posts: int = 3) -> list[Trigger]:
 
 # ------------------------------------------------------------ Massive movers
 
-def movers(min_move: float = 8.0, min_price: float = 2.0, min_volume: float = 500_000) -> list[Trigger]:
+def movers(min_move: float = 8.0, min_price: float = 5.0, min_volume: float = 500_000) -> list[Trigger]:
     if not massive.configured():
         return []
     out = []
