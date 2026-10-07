@@ -281,6 +281,18 @@ def test_the_bottom_line_says_what_to_expect_in_plain_words():
     assert lines[0] == "Next 3 trading days: likely to fall, by -2% to -6%. Confidence fairly high (65% chance)."
     assert lines[1] == "Trend: the recent uptrend (+18.0% over 5 days) is expected to reverse."
     assert lines[2].startswith("Through Nov 3") and "leans lower" in lines[2]
-    assert lines[3].startswith("Is the story real? ") and "backed by primary source" in lines[3]
+    assert lines[3].startswith("Is the story real? ") and "backed by primary source 40/40" in lines[3]
     assert lines[4].startswith("Worth acting on? Lean ")
     assert list(dict(brief.sections()))[0] == "BOTTOM LINE"
+
+
+def test_the_bottom_line_explains_a_lean_that_the_average_contradicts():
+    call = {**CALL, "scenarios": [
+        {"name": "Up", "direction": "up", "probability_pct": 55, "move_pct": 3, "trigger": "a"},
+        {"name": "Down", "direction": "down", "probability_pct": 20, "move_pct": -12, "trigger": "b"},
+        {"name": "Flat", "direction": "flat", "probability_pct": 25, "move_pct": 0, "trigger": "c"}]}
+    r = _result()
+    r.state = {"call": call}
+    r.derived = derive(call, r.dossier.coverage, 7.3)
+    line = dict(r.outlook.sections())["BOTTOM LINE"][2]
+    assert "leans higher" in line and "the downside cases are bigger" in line
