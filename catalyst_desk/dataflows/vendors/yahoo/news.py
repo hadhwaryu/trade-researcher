@@ -75,7 +75,8 @@ def _search_news(canonical: str, limit: int) -> tuple[list, bool]:
 def _format_articles(articles: list[dict]) -> str:
     out = ""
     for data in articles:
-        out += f"### {data['title']} (source: {data['publisher']})\n"
+        when = f", {data['pub_date']:%Y-%m-%d %H:%M} UTC" if data.get("pub_date") else ""
+        out += f"### {data['title']} (source: {data['publisher']}{when})\n"
         if data["summary"]:
             out += f"{data['summary']}\n"
         if data["link"]:

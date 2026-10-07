@@ -43,6 +43,8 @@ include = ["catalyst_desk*"]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers -m \"not integration\""
 markers = ["unit: fast isolated unit tests"]
+# Some tests deliberately configure models outside the catalog (gpt-4.1, deepseek-chat); the warning is expected.
+filterwarnings = ["ignore:Model '.*' is not in the known model list:RuntimeWarning"]
 
 [tool.ruff]
 line-length = 100

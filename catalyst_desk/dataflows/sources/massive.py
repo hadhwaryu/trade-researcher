@@ -1,4 +1,4 @@
-"""Massive (formerly Polygon.io): news with per-ticker sentiment, peers, and FINRA short data.
+"""Massive (formerly Polygon.io): company profile, news with per-ticker sentiment, peers, and FINRA short data.
 
 Needs ``MASSIVE_API_KEY`` (``POLYGON_API_KEY`` also works; both hosts accept the
 same keys). The key travels in the Authorization header, never in a URL.
@@ -30,6 +30,8 @@ logger = logging.getLogger(__name__)
 
 BASE = "https://api.massive.com"
 _TIMEOUT = 20
+# Press-release wires: an article from one of these is the company's own word, when the company is named.
+WIRES = ("globenewswire", "pr newswire", "business wire", "accesswire", "newsfile")
 
 
 def api_key() -> str | None:
@@ -99,7 +101,7 @@ def news(ticker: str, as_of: str, days: int = 7) -> Block:
         return Block(title, True, {"articles": 0})
 
     tones: Counter = Counter()
-    lines = []
+    lines, timeline = [], []
     for a in articles:
         insight = next((i for i in a.get("insights") or [] if i.get("ticker") == ticker.upper()), None)
         tone = (insight or {}).get("sentiment") or "unrated"
@@ -108,6 +110,10 @@ def news(ticker: str, as_of: str, days: int = 7) -> Block:
             reason = f" — {_clip(insight.get('sentiment_reasoning'), 200)}" if insight else ""
             lines.append(f"- [{(a.get('published_utc') or '')[:10]} · {(a.get('publisher') or {}).get('name', '?')}"
                          f" · {tone}] {_clip(a.get('title'), 160)}{reason}")
+        publisher = (a.get("publisher") or {}).get("name") or "?"
+        timeline.append({"at": a.get("published_utc") or "", "kind": "wire" if any(w in publisher.lower() for w in WIRES)
+                         else "media", "source": publisher, "text": _clip(a.get("title"), 140), "tone": tone,
+                         "tickers": len(a.get("tickers") or [])})
     rated = tones["positive"] + tones["negative"] + tones["neutral"]
     metrics = {
         "articles": len(articles),
@@ -117,7 +123,33 @@ def news(ticker: str, as_of: str, days: int = 7) -> Block:
         "net_tone": round((tones["positive"] - tones["negative"]) / rated, 2) if rated else None,
         "publishers": len({(a.get("publisher") or {}).get("name") for a in articles}),
     }
-    return Block(title, True, metrics, lines)
+    return Block(title, True, metrics, lines, timeline=timeline)
+
+
+# --------------------------------------------------------------------- profile
+
+def profile(ticker: str, as_of: str) -> Block:
+    """What the company does and how big it is, as Massive's reference data had it on ``as_of``.
+
+    The Trend Spotter reads it to judge whether a brand trend could move total revenue.
+    """
+    title = "Company profile (Massive)"
+    try:
+        r = get(f"/v3/reference/tickers/{ticker.upper()}", {"date": as_of}).get("results") or {}
+    except (requests.RequestException, ValueError) as exc:
+        return _unavailable(title, exc)
+    if not r:
+        return Block(title, False, note="Massive has no reference data for this symbol")
+    metrics = {
+        "market_cap_bn": round(r["market_cap"] / 1e9, 2) if r.get("market_cap") else None,
+        "employees": r.get("total_employees"),
+        "industry": (r.get("sic_description") or "").title() or None,
+        "listed_since": r.get("list_date"),
+    }
+    lines = [f"Business: {_clip(r.get('description'), 900)}"] if r.get("description") else []
+    if r.get("homepage_url"):
+        lines.append(f"Homepage: {r['homepage_url']}")
+    return Block(title, True, {k: v for k, v in metrics.items() if v is not None}, lines)
 
 
 # ----------------------------------------------------------------------- peers

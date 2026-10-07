@@ -4,7 +4,9 @@
 metrics into an attention score, an event score and a set of flags, each flag
 with the numbers that raised it. The flags are where the interesting setups
 show: an event nobody is discussing, chatter with no event behind it, a crowd
-leaning one way, options pricing more than the stock usually moves.
+leaning one way, options pricing more than the stock usually moves, and the
+social-arbitrage setup: consumers turning to a brand while the finance crowd
+has not noticed, ahead of the report that will show it.
 
 The scores are heuristics on fixed scales, stated in each flag's text, so a
 reader can see exactly why a flag fired and disagree with the threshold.
@@ -16,7 +18,7 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
-from catalyst_desk.dataflows.sources import events, flow, massive, social
+from catalyst_desk.dataflows.sources import consumer, events, flow, massive, social
 from catalyst_desk.dataflows.sources.social import log_scale
 from catalyst_desk.dataflows.symbols import crypto_base
 
@@ -41,15 +43,17 @@ class Dossier:
     sector: str = ""
     social: dict[str, social.Feed] = field(default_factory=dict)
     blocks: dict[str, events.Block] = field(default_factory=dict)
+    consumer: dict[str, social.Feed] = field(default_factory=dict)
     trending: dict | None = None
     attention: int = 0
+    consumer_score: int = 0
     event_score: int = 0
     coverage: float = 0.0
     signals: list[Signal] = field(default_factory=list)
 
     def m(self, source: str) -> dict:
         """The metrics of a source, or {} when it is missing or unavailable."""
-        item = self.social.get(source) or self.blocks.get(source)
+        item = self.social.get(source) or self.consumer.get(source) or self.blocks.get(source)
         return item.metrics if item is not None and item.available else {}
 
     def render_social(self) -> str:
@@ -61,17 +65,22 @@ class Dossier:
             head.append("StockTwits trending: not in the top 30 right now.")
         return "\n\n".join(head + [f.render() for f in self.social.values()])
 
+    def render_consumer(self) -> str:
+        return "\n\n".join(f.render() for f in self.consumer.values())
+
     def render_blocks(self, *keys: str) -> str:
         return "\n\n".join(self.blocks[k].render() for k in keys if k in self.blocks)
 
     def render_signals(self) -> str:
-        scores = (f"Attention score {self.attention}/100 · Event score {self.event_score}/100 · "
+        scores = (f"Attention score {self.attention}/100 (finance crowd) · Consumer score "
+                  f"{self.consumer_score}/100 · Event score {self.event_score}/100 · "
                   f"Data coverage {round(100 * self.coverage)}%")
         flags = "\n".join(s.render() for s in self.signals) or "- no flags raised"
         return f"{scores}\n{flags}"
 
     def gaps(self) -> list[str]:
-        out = [f"{f.platform}: {f.note}" for f in self.social.values() if not f.available]
+        out = [f"{f.platform}: {f.note}" for f in [*self.social.values(), *self.consumer.values()]
+               if not f.available]
         out += [f"{b.title}: {b.note}" for b in self.blocks.values() if not b.available]
         return out
 
@@ -100,6 +109,10 @@ def collect(ticker: str, as_of: str, benchmark: str = "SPY") -> Dossier:
         short_block, info = short_f.result()
         dossier.name = info.get("shortName") or info.get("longName") or ticker
         dossier.sector = " / ".join(x for x in (info.get("sector"), info.get("industry")) if x)
+        cons_f = pool.submit(consumer.collect, ticker, info.get("longName") or dossier.name, as_of,
+                             info.get("longBusinessSummary") or "")
+        rev_f = None if is_crypto else pool.submit(events.revenue, ticker, as_of)
+        prof_f = pool.submit(massive.profile, ticker, as_of) if use_massive else None
         pm_f = pool.submit(events.prediction_markets, _market_topic(dossier.name, ticker), as_of)
         rd_f = pool.submit(social.fetch_reddit, ticker, as_of, None, _market_topic(dossier.name, ticker))
 
@@ -111,6 +124,7 @@ def collect(ticker: str, as_of: str, benchmark: str = "SPY") -> Dossier:
         opt_f = pool.submit(flow.options, ticker, as_of, spot, next_report)
 
         dossier.social = {"stocktwits": st_f.result(), "reddit": rd_f.result(), "x": x_f.result()}
+        dossier.consumer = cons_f.result()
         blocks = {
             "price": price_block,
             "options": opt_f.result(),
@@ -120,6 +134,8 @@ def collect(ticker: str, as_of: str, benchmark: str = "SPY") -> Dossier:
             "sec": sec_f.result() if sec_f else None,
             "insiders": ins_f.result() if ins_f else None,
             "prediction": pm_f.result(),
+            "profile": prof_f.result() if prof_f else _yahoo_profile(info),
+            "revenue": rev_f.result() if rev_f else None,
             "massive_news": mnews_f.result() if mnews_f else None,
             "short_flow": mshort_f.result() if mshort_f else None,
             "peers": peers_f.result() if peers_f else None,
@@ -128,6 +144,17 @@ def collect(ticker: str, as_of: str, benchmark: str = "SPY") -> Dossier:
     dossier.trending = social.trending_entry(ticker)
     compute_signals(dossier)
     return dossier
+
+
+def _yahoo_profile(info: dict) -> events.Block:
+    """The company profile from Yahoo, when Massive is not configured."""
+    title = "Company profile (Yahoo)"
+    if not info.get("longBusinessSummary"):
+        return events.Block(title, False, note="no business summary")
+    metrics = {"market_cap_bn": round(info["marketCap"] / 1e9, 2) if info.get("marketCap") else None,
+               "employees": info.get("fullTimeEmployees"), "industry": info.get("industry")}
+    return events.Block(title, True, {k: v for k, v in metrics.items() if v is not None},
+                        [f"Business: {social._clip(info['longBusinessSummary'], 900)}"])
 
 
 def _market_topic(name: str, ticker: str) -> str:
@@ -191,7 +218,10 @@ def compute_signals(d: Dossier) -> None:
         reasons.append(f"{opt['unusual_contracts']} unusual option contracts")
     d.event_score = min(points, 100)
 
-    sources = [d.social.get("stocktwits"), d.social.get("reddit")] + [
+    wiki, apps = d.m("wikipedia"), d.m("app_store")
+    d.consumer_score = consumer_score(wiki, apps)
+
+    sources = [d.social.get("stocktwits"), d.social.get("reddit"), d.consumer.get("wikipedia")] + [
         d.blocks.get(k) for k in ("price", "news", "options", "sec", "earnings", "massive_news", "short_flow", "peers")]
     present = [s for s in sources if s is not None]
     d.coverage = round(sum(1 for s in present if s.available) / len(present), 2) if present else 0.0
@@ -289,4 +319,71 @@ def compute_signals(d: Dossier) -> None:
                             f"{trend}; short-volume ratio shift {sv_shift if sv_shift is not None else 'n/a'} pts"))
     elif (si_change or 0) <= -15 or (si_trend or 0) <= -30:
         flags.append(Signal("SHORTS_COVERING", "short sellers are closing positions", trend))
+    flags += consumer_flags(d, wiki, apps, days_to_report, price.get("ret_20d_pct"))
     d.signals = flags
+
+
+def _clamp(x: float) -> float:
+    return max(0.0, min(1.0, x))
+
+
+def consumer_score(wiki: dict, apps: dict) -> int:
+    """Consumer attention rising, 0-100: Wikipedia surge up to 40, 4-week trend up to 40, App Store up to 20.
+
+    A surge counts in full at 2.5x the 90-day median day, a trend at twice the
+    eight weeks before; a one-day spike (the busiest day over 40% of the week)
+    counts half. Pages averaging under 50 views a day are too thin to score.
+    """
+    score = 0.0
+    if (wiki.get("baseline_daily_90d") or 0) >= 50:
+        surge = 40 * _clamp(((wiki.get("surge_7d") or 1) - 1) / 1.5)
+        score += surge / 2 if (wiki.get("peak_day_share_7d") or 0) >= 0.4 else surge
+        score += 40 * _clamp(((wiki.get("trend_4w") or 1) - 1) / 1.0)
+    if apps.get("best_rank"):
+        score += 20 * (1 - (apps["best_rank"] - 1) / 100)
+    return round(min(score, 100))
+
+
+def consumer_flags(d: Dossier, wiki: dict, apps: dict, days_to_report, ret20) -> list[Signal]:
+    """The social-arbitrage flags: is the public turning to the brand, does the market know, and when will it show."""
+    flags = []
+    if wiki.get("baseline_daily_90d") is not None and wiki["baseline_daily_90d"] < 50:
+        flags.append(Signal("CONSUMER_DATA_THIN", "too few Wikipedia views to read a consumer trend",
+                            f"90d median {wiki['baseline_daily_90d']} views/day"))
+        wiki = {}
+    surge, trend, peak = wiki.get("surge_7d"), wiki.get("trend_4w"), wiki.get("peak_day_share_7d") or 0
+    views = (f"{wiki.get('avg_daily_7d', 0):,}/day last 7d vs 90d median {wiki.get('baseline_daily_90d', 0):,} "
+             f"({surge}x); 4-week trend {trend}x; top mover {wiki.get('top_mover', 'none')}")
+    rising = False
+    if surge and surge >= 1.5:
+        if peak >= 0.4:
+            flags.append(Signal("CONSUMER_ONE_DAY_SPIKE", "one day of heavy interest, usually news rather than a "
+                                "consumer trend", f"{views}; busiest day {round(100 * peak)}% of the week"))
+        else:
+            rising = True
+            flags.append(Signal("CONSUMER_SURGE", "interest in the company's brands is well above normal, "
+                                "spread over the week", views))
+    if trend and trend >= 1.25:
+        rising = True
+        flags.append(Signal("TREND_BUILDING", "brand interest has risen for a month against the two before", views))
+    fading = bool(trend and trend <= 0.75)
+    if fading:
+        flags.append(Signal("TREND_FADING", "brand interest has fallen for a month against the two before", views))
+    climb, new = apps.get("best_climb_vs_week"), apps.get("new_entries_vs_week") or 0
+    if (climb or 0) >= 15 or new:
+        rising = True
+        flags.append(Signal("APP_CLIMBING", "the company's app is climbing the App Store chart",
+                            f"best rank #{apps.get('best_rank')}; climbed {climb or 0} places, {new} new "
+                            f"entr{'y' if new == 1 else 'ies'} vs {apps.get('compared_with')}"))
+    if rising and d.attention < 35 and abs(ret20 or 0) < 15:
+        flags.append(Signal("AWARENESS_GAP", "consumers are turning to the brand while the finance crowd is quiet "
+                            "and the stock has not moved: the social-arbitrage setup",
+                            f"consumer score {d.consumer_score} vs finance attention {d.attention}; 20d return "
+                            f"{ret20 if ret20 is not None else 'n/a'}%"))
+    if rising and (d.attention >= 55 or (ret20 or 0) >= 25):
+        flags.append(Signal("TREND_PRICED", "the trend is already loud among traders or in the price; the gap "
+                            "may be closed", f"finance attention {d.attention}; 20d return {ret20}%"))
+    if (rising or fading) and days_to_report is not None and 0 <= days_to_report <= 60:
+        flags.append(Signal("TREND_INTO_EARNINGS", f"a {'rising' if rising else 'fading'} consumer trend inside "
+                            "the quarter the next report covers", f"report in {days_to_report}d; {views}"))
+    return flags

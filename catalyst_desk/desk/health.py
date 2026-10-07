@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 from catalyst_desk.dataflows.date_window import get_current_date
-from catalyst_desk.dataflows.sources import events, flow, massive, social
+from catalyst_desk.dataflows.sources import consumer, events, flow, massive, social
 from catalyst_desk.llm_clients import create_tier_client, tier_provider
 from catalyst_desk.llm_clients.api_key_env import get_api_key_env
 
@@ -64,7 +64,8 @@ def _reddit_api() -> Check:
 
 
 def _reddit_keyless() -> Check:
-    posts = social._hot_via_rss(retry=False)
+    # Reddit allows about one keyless request a minute: a 429 waits its Retry-After once, as a run does.
+    posts = social._hot_via_rss(retry=True)
     if posts is None:
         return Check("Reddit hot posts (keyless)", "failed", "listing failed or rate-limited (about 1 request a minute)")
     return Check("Reddit hot posts (keyless)", "ok", f"{len(posts)} hot posts")
@@ -81,6 +82,22 @@ def _x() -> Check:
     return Check("X API", "ok", f"read {len(data.get('data') or [])} posts for $SPY (10 counted against the plan's quota)")
 
 
+def _wikipedia() -> Check:
+    pages, source = consumer.pages_for("NKE", "Nike, Inc.")
+    if not pages:
+        return Check("Wikipedia brands + pageviews", "failed", source)
+    views = consumer.pageviews(pages[0].title, get_current_date(), days=7)
+    return Check("Wikipedia brands + pageviews", "ok",
+                 f"{len(pages)} pages for NKE; '{pages[0].title}' {sum(views):,} views in 7 days")
+
+
+def _app_store() -> Check:
+    chart = consumer.app_chart()
+    if not chart:
+        return Check("App Store chart", "failed", "chart unreachable")
+    return Check("App Store chart", "ok", f"{len(chart)} apps; #1 {chart[0]['name']}")
+
+
 def _massive() -> list[Check]:
     """One request per Massive endpoint the desk uses, so a plan's gaps show one by one."""
     if not massive.configured():
@@ -88,6 +105,7 @@ def _massive() -> list[Check]:
                                         "peers and FINRA short data")]
     today = get_current_date()
     probes = (
+        ("Massive company profile", "/v3/reference/tickers/AAPL", {}),
         ("Massive news + sentiment", "/v2/reference/news", {"ticker": "AAPL", "limit": 1}),
         ("Massive related companies", "/v1/related-companies/AAPL", {}),
         ("Massive short interest", "/stocks/v1/short-interest", {"ticker": "AAPL", "limit": 1}),
@@ -96,7 +114,8 @@ def _massive() -> list[Check]:
     out = []
     for name, path, params in probes:
         try:
-            n = len(massive.get(path, params).get("results") or [])
+            results = massive.get(path, params).get("results") or []
+            n = 1 if isinstance(results, dict) else len(results)
             out.append(Check(name, "ok", f"answered ({n} row{'s' if n != 1 else ''})"))
         except Exception as exc:  # noqa: BLE001
             out.append(Check(name, "failed", social.describe_failure(exc)))
@@ -133,18 +152,20 @@ def run_checks(config: dict) -> list[Check]:
     checks: list[Callable[[], Check]] = [
         lambda: _model(config, "quick"),
         lambda: _model(config, "deep"),
-        _stocktwits, _trending, _reddit_api, _reddit_keyless, _x,
+        _stocktwits, _trending, _reddit_api, _reddit_keyless, _x, _wikipedia, _app_store,
         _block("Prices", lambda: flow.price_action("SPY", flow.prices("SPY", today), None)),
         _options,
         _block("News", lambda: events.news("SPY", today)),
         _block("Earnings calendar", lambda: events.earnings("AAPL", today, None)),
         _block("Insider trades", lambda: events.insiders("AAPL", today)),
+        _block("Quarterly revenue (SEC)", lambda: events.revenue("AAPL", today)),
         _sec,
         _block("Prediction markets", lambda: events.prediction_markets("Fed", today)),
     ]
     names = ["LLM quick", "LLM deep", "StockTwits stream", "StockTwits trending", "Reddit API",
-             "Reddit hot posts (keyless)", "X API", "Prices", "Options chains", "News", "Earnings calendar",
-             "Insider trades", "SEC filings", "Prediction markets"]
+             "Reddit hot posts (keyless)", "X API", "Wikipedia brands + pageviews", "App Store chart", "Prices",
+             "Options chains", "News", "Earnings calendar", "Insider trades", "Quarterly revenue (SEC)",
+             "SEC filings", "Prediction markets"]
 
     def safe(name, check):
         try:
