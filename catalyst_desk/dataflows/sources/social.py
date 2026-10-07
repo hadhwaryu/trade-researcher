@@ -31,6 +31,7 @@ from datetime import UTC, datetime, timedelta
 
 import requests
 
+from catalyst_desk.dataflows.date_window import is_historical
 from catalyst_desk.dataflows.symbols import crypto_base
 from catalyst_desk.dataflows.vendors import reddit as reddit_rss
 
@@ -49,6 +50,8 @@ class Feed:
     metrics: dict = field(default_factory=dict)
     posts: list[str] = field(default_factory=list)
     note: str = ""
+    # Dated moments for the catalyst timeline: {"at": ISO time or date, "kind", "source", "text"}.
+    timeline: list[dict] = field(default_factory=list)
 
     def render(self) -> str:
         if not self.available:
@@ -208,7 +211,10 @@ def fetch_stocktwits(ticker: str, as_of: str, pages: int = 4) -> Feed:
             return Feed("StockTwits", False, note=f"fetch failed ({type(exc).__name__})")
         logger.warning("StockTwits paging for %s stopped early: %s", symbol, exc)
 
-    cutoff = datetime.strptime(as_of, "%Y-%m-%d").replace(tzinfo=UTC) + timedelta(days=1)
+    # ``as_of`` is a local date: a run for today reads up to now, not to UTC midnight.
+    cutoff = datetime.strptime(as_of, "%Y-%m-%d").astimezone(UTC) + timedelta(days=1)
+    if not is_historical(as_of):
+        cutoff = max(cutoff, datetime.now(UTC) + timedelta(minutes=1))
     messages = [m for m in messages if (t := _st_time(m)) and t < cutoff]
     if not messages:
         return Feed("StockTwits", True, {"messages": 0}, note=f"no messages for ${symbol} up to {as_of}")
@@ -253,7 +259,17 @@ def fetch_stocktwits(ticker: str, as_of: str, pages: int = 4) -> Feed:
     most_liked = sorted(messages, key=lambda m: -((m.get("likes") or {}).get("total") or 0))[:6]
     newest = [m for m in messages if m not in most_liked][:14]
     posts = ["Most-liked messages:", *map(line, most_liked), "Newest messages:", *map(line, newest)]
-    return Feed("StockTwits", True, metrics, posts)
+    hours = Counter(t.strftime("%Y-%m-%dT%H:00Z") for t in times)
+    peak, n = hours.most_common(1)[0]
+    timeline = [{"at": peak, "kind": "social", "source": "StockTwits",
+                 "text": f"busiest hour: {n} of the {len(messages)} messages read"
+                         + (f"; {round(100 * share)}% of tagged bullish" if share is not None else "")}]
+    if most_liked and ((most_liked[0].get("likes") or {}).get("total") or 0) >= 5:
+        top = most_liked[0]
+        timeline.append({"at": top.get("created_at", ""), "kind": "social", "source": "StockTwits",
+                         "text": f"most-liked post ({(top.get('likes') or {}).get('total')} likes): "
+                                 f"{_clip(top.get('body'), 140)}"})
+    return Feed("StockTwits", True, metrics, posts, timeline=timeline)
 
 
 _trending_cache: tuple[float, list[dict]] | None = None
@@ -343,7 +359,8 @@ def reddit_api_get(path: str, params: dict) -> dict | list:
 
 
 def _reddit_daily(created: list[float], as_of: str) -> list[str]:
-    days = Counter(datetime.fromtimestamp(t, tz=UTC).strftime("%m-%d") for t in created if t)
+    # Local days, like ``as_of`` itself: by UTC days, a US evening's posts land on tomorrow.
+    days = Counter(datetime.fromtimestamp(t).strftime("%m-%d") for t in created if t)
     end = datetime.strptime(as_of, "%Y-%m-%d")
     return [f"{(end - timedelta(days=d)).strftime('%m-%d')}:{days.get((end - timedelta(days=d)).strftime('%m-%d'), 0)}"
             for d in range(6, -1, -1)]
@@ -368,7 +385,10 @@ def fetch_reddit(ticker: str, as_of: str, subreddits: tuple[str, ...] | None = N
 def _in_week(created: float | None, as_of: str) -> bool:
     if not created:
         return False
-    end = datetime.strptime(as_of, "%Y-%m-%d").replace(tzinfo=UTC) + timedelta(days=1)
+    # ``as_of`` is a local date; a run for today reads up to now, not to UTC midnight.
+    end = datetime.strptime(as_of, "%Y-%m-%d").astimezone(UTC) + timedelta(days=1)
+    if not is_historical(as_of):
+        end = max(end, datetime.now(UTC))
     return end - timedelta(days=7) <= datetime.fromtimestamp(created, tz=UTC) < end
 
 
@@ -420,7 +440,10 @@ def _reddit_via_api(query: str, as_of: str, subreddits: tuple[str, ...], name: s
                  for p in others)
     metrics["themes"] = themes([f"{p.get('title')} {p.get('selftext')}" for p in posts] + comment_texts,
                                {query.lower()})
-    return Feed("Reddit (API)", True, metrics, lines, note=f"searched {label}")
+    timeline = [{"at": datetime.fromtimestamp(p["created_utc"], tz=UTC).strftime("%Y-%m-%dT%H:%MZ"), "kind": "social",
+                 "source": f"Reddit r/{p.get('subreddit')}",
+                 "text": f"{_clip(p.get('title'), 120)} ({p.get('num_comments')} comments)"} for p in busiest[:2]]
+    return Feed("Reddit (API)", True, metrics, lines, note=f"searched {label}", timeline=timeline)
 
 
 # Anonymous Reddit search returns next to nothing (a post or two a week even for
@@ -513,7 +536,10 @@ def _reddit_via_rss(query: str, as_of: str, subreddits: tuple[str, ...], name: s
         metrics["themes"] = themes([f"{p['title']} {p['selftext']}" for p in hits], {query.lower()})
     lines = [f"- [r/{p.get('subreddit')}] {_clip(p.get('title'), 160)}"
              + (f"\n    excerpt: {_clip(p.get('selftext'), 260)}" if p.get("selftext") else "") for p in hits[:12]]
-    return Feed(label, True, metrics, lines, note=note)
+    timeline = [{"at": datetime.fromtimestamp(p["created_utc"], tz=UTC).strftime("%Y-%m-%dT%H:%MZ"), "kind": "social",
+                 "source": f"Reddit r/{p.get('subreddit')}", "text": _clip(p.get("title"), 120)}
+                for p in hits[:2] if p.get("created_utc")]
+    return Feed(label, True, metrics, lines, note=note, timeline=timeline)
 
 
 # --------------------------------------------------------------------------- X
@@ -537,8 +563,8 @@ def fetch_x(ticker: str, as_of: str) -> Feed:
         "max_results": 100,
         "tweet.fields": "created_at,public_metrics,author_id",
     }
-    end = datetime.strptime(as_of, "%Y-%m-%d").replace(tzinfo=UTC) + timedelta(days=1)
-    if end < datetime.now(UTC):
+    if is_historical(as_of):
+        end = datetime.strptime(as_of, "%Y-%m-%d").replace(tzinfo=UTC) + timedelta(days=1)
         params["end_time"] = end.strftime("%Y-%m-%dT%H:%M:%SZ")
     try:
         data = _get_json(_X_SEARCH, params=params,

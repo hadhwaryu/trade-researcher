@@ -62,7 +62,7 @@ def test_the_graph_runs_analysts_debate_and_judge_in_order():
     quick, deep = _Model(), _Model()
     state = build_graph(quick, deep, debate_rounds=2).invoke(initial_state(_dossier()))
 
-    for key in ("social_report", "event_report", "flow_report", "radar_report"):
+    for key in ("trend_report", "social_report", "event_report", "flow_report", "radar_report"):
         assert state[key].startswith("reply")
     history = state["debate"]["history"]
     assert state["debate"]["count"] == 4
@@ -86,3 +86,9 @@ def test_a_model_that_cannot_fill_the_schema_falls_back_to_text():
 
     state = build_graph(_Model(), Plain(), debate_rounds=1).invoke(initial_state(_dossier()))
     assert state["call"] == {} and state["call_text"].startswith("reply")
+
+
+def test_the_judge_can_answer_more_than_once():
+    quick, deep = _Model(), _Model()
+    state = build_graph(quick, deep, debate_rounds=1, judge_samples=3).invoke(initial_state(_dossier()))
+    assert len(state["call_samples"]) == 3 and len(deep.prompts) == 3

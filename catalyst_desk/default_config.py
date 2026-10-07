@@ -22,6 +22,7 @@ _ENV_OVERRIDES = {
     "CATALYST_GOOGLE_THINKING_LEVEL":   "google_thinking_level",
     "CATALYST_OPENAI_REASONING_EFFORT": "openai_reasoning_effort",
     "CATALYST_ANTHROPIC_EFFORT":        "anthropic_effort",
+    "CATALYST_JUDGE_SAMPLES":           "judge_samples",
 }
 
 _BOOL_TRUE = ("true", "1", "yes", "on")
@@ -61,6 +62,8 @@ def build_default_config() -> dict:
     return _apply_env_overrides({
         "results_dir": os.getenv("CATALYST_RESULTS_DIR") or os.path.join(_HOME, "reports"),
         "data_cache_dir": os.getenv("CATALYST_CACHE_DIR") or os.path.join(_HOME, "cache"),
+        # {"TICKER": ["Wikipedia title", ...]}: the brand pages to read, in place of the Wikidata lookup.
+        "brands_file": os.getenv("CATALYST_BRANDS_FILE") or os.path.join(_HOME, "brands.json"),
         # Models: the quick tier serves the analysts and debaters, the deep tier the judge.
         "llm_provider": "deepseek",
         "quick_think_llm": "deepseek-flash",
@@ -76,6 +79,8 @@ def build_default_config() -> dict:
         "openai_reasoning_effort": None,
         "anthropic_effort": None,
         "temperature": None,
+        # Judge runs per ticker, averaged in code: the odds steady out, at one more deep-model call each.
+        "judge_samples": 2,
         "llm_max_retries": None,
         "max_tokens": None,
         # Seconds before a model call is abandoned, so a stalled provider cannot hang a run.

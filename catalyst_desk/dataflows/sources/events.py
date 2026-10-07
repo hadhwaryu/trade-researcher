@@ -9,6 +9,7 @@ The agents read these results; they do not recompute them.
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
@@ -30,6 +31,8 @@ class Block:
     metrics: dict = field(default_factory=dict)
     lines: list[str] = field(default_factory=list)
     note: str = ""
+    # Dated moments for the catalyst timeline: {"at": ISO time or date, "kind", "source", "text"}.
+    timeline: list[dict] = field(default_factory=list)
 
     def render(self) -> str:
         head = f"### {self.title}"
@@ -78,6 +81,13 @@ MATERIAL_ITEMS = {"1.01", "1.02", "1.03", "1.05", "2.01", "2.03", "2.04", "2.05"
 _OFFERING_FORMS = ("S-1", "S-3", "F-1", "F-3", "424B")
 _HOLDER_FORMS = ("SC 13D", "SC 13G", "SCHEDULE 13D", "SCHEDULE 13G")
 _SUBMISSIONS = "https://data.sec.gov/submissions/CIK{cik}.json"
+_FORM_MEANING = {"S-1": "registration of new shares", "S-3": "shelf registration of new shares",
+                 "F-1": "registration of new shares", "F-3": "shelf registration of new shares",
+                 "424B5": "prospectus: shares being sold now", "424B3": "prospectus: shares for resale",
+                 "424B4": "prospectus: offering priced", "424B2": "prospectus supplement",
+                 "SC 13D": "an investor crossed 5% with intent to influence", "SC 13G": "an investor crossed 5%",
+                 "SCHEDULE 13D": "an investor crossed 5% with intent to influence",
+                 "SCHEDULE 13G": "an investor crossed 5%"}
 
 
 def sec_filings(ticker: str, as_of: str, days: int = 45) -> Block:
@@ -100,11 +110,12 @@ def sec_filings(ticker: str, as_of: str, days: int = 45) -> Block:
         filed = _date(recent["filingDate"][i])
         if start <= filed <= end:
             rows.append((recent["filingDate"][i], form, recent.get("items", [""] * (i + 1))[i] or "",
-                         recent.get("primaryDocDescription", [""] * (i + 1))[i] or ""))
+                         recent.get("primaryDocDescription", [""] * (i + 1))[i] or "",
+                         (recent.get("acceptanceDateTime") or [""] * (i + 1))[i] or recent["filingDate"][i]))
 
     def count(match, within=days):
         cut = end - timedelta(days=within)
-        return sum(1 for d, f, _, _ in rows if match(f.upper()) and _date(d) >= cut)
+        return sum(1 for d, f, *_ in rows if match(f.upper()) and _date(d) >= cut)
 
     def starts(*prefixes):
         return lambda form: form.startswith(prefixes)
@@ -112,7 +123,7 @@ def sec_filings(ticker: str, as_of: str, days: int = 45) -> Block:
     def form4(form):
         return form in ("4", "4/A")
 
-    material = sorted({it.strip() for d, f, items, _ in rows if f.startswith("8-K")
+    material = sorted({it.strip() for d, f, items, *_ in rows if f.startswith("8-K")
                        for it in items.split(",") if it.strip() in MATERIAL_ITEMS})
     metrics = {
         "filings": len(rows),
@@ -125,13 +136,19 @@ def sec_filings(ticker: str, as_of: str, days: int = 45) -> Block:
         "offering_filings": count(starts(*_OFFERING_FORMS)),
         "holder_13d_13g": count(starts(*_HOLDER_FORMS)),
     }
-    lines = []
-    for d, f, items, desc in rows:
+    lines, timeline = [], []
+    for d, f, items, desc, accepted in rows:
         if f in ("4", "4/A", "144"):
             continue  # counted above; one line each would bury the rest
         meaning = "; ".join(ITEMS_8K.get(it.strip(), it.strip()) for it in items.split(",") if it.strip())
         lines.append(f"- {d} {f}" + (f": {meaning}" if meaning else "") + (f" ({desc})" if desc and not meaning else ""))
-    return Block(title, True, metrics, lines or ["- no filings beyond Forms 4/144 in the window"])
+        moving = f.startswith(("8-K", *_OFFERING_FORMS, *_HOLDER_FORMS)) and (
+            not f.startswith("8-K") or any(it.strip() in MATERIAL_ITEMS for it in items.split(",")))
+        if moving and _date(d) >= end - timedelta(days=14):
+            what = "; ".join(f"{it.strip()} {ITEMS_8K.get(it.strip(), '')}" for it in items.split(",")
+                             if it.strip() in MATERIAL_ITEMS) or _FORM_MEANING.get(f.split("/")[0], desc or "filed")
+            timeline.append({"at": accepted, "kind": "primary", "source": f"SEC {f}", "text": what})
+    return Block(title, True, metrics, lines or ["- no filings beyond Forms 4/144 in the window"], timeline=timeline)
 
 
 # --------------------------------------------------------------------- earnings
@@ -162,6 +179,11 @@ def earnings(ticker: str, as_of: str, prices: pd.DataFrame | None) -> Block:
             metrics["eps_estimate"] = round(float(est), 3)
     else:
         metrics["next_report"] = "not scheduled"
+    timeline = []
+    if not upcoming.empty:
+        timeline.append({"at": upcoming.index[0].strftime("%Y-%m-%d"), "kind": "scheduled", "source": "Earnings",
+                         "text": "next quarterly report" + (f", EPS estimate {metrics['eps_estimate']}"
+                                                            if "eps_estimate" in metrics else "")})
     last = past.head(8)
     if not last.empty:
         surprises = last["Surprise(%)"].dropna()
@@ -176,7 +198,7 @@ def earnings(ticker: str, as_of: str, prices: pd.DataFrame | None) -> Block:
     else:
         days_since = (as_of_ts - past.index[0].normalize()).days
         metrics["last_report"] = f"{past.index[0]:%Y-%m-%d} ({days_since} days ago)"
-    return Block(title, True, metrics)
+    return Block(title, True, metrics, timeline=timeline)
 
 
 def _post_report_moves(report_times, prices: pd.DataFrame | None) -> list[float]:
@@ -227,7 +249,12 @@ def insiders(ticker: str, as_of: str, days: int = 90) -> Block:
     lines = [f"- {r['Start Date']:%Y-%m-%d} {r['Insider']} ({r['Position']}): {r['Text']} "
              f"${int(r['Value'] or 0):,}" for _, r in pd.concat([buys, sells]).sort_values("Start Date",
                                                                                            ascending=False).head(8).iterrows()]
-    return Block(title, True, metrics, lines)
+    recent = table[table["Start Date"] > end - pd.Timedelta(days=14)]
+    timeline = [{"at": f"{r['Start Date']:%Y-%m-%d}", "kind": "insider", "source": "Insider",
+                 "text": f"{r['Insider']} ({r['Position']}): {r['Text'].split(' at ')[0]} ${int(r['Value'] or 0):,}"}
+                for _, r in recent.iterrows()
+                if str(r["Text"]).lower().startswith(("purchase", "sale")) and (r["Value"] or 0) >= 100_000][:4]
+    return Block(title, True, metrics, lines, timeline=timeline)
 
 
 # ------------------------------------------------------------- news and markets
@@ -240,7 +267,48 @@ def news(ticker: str, as_of: str, days: int = 7) -> Block:
         return Block("News", False, note=f"news unavailable ({type(exc).__name__})")
     if str(text).lstrip().startswith(("DATA_UNAVAILABLE", "NO_DATA_AVAILABLE")):
         return Block("News", False, note=str(text).split("\n", 1)[0])
-    return Block(f"News, {start} to {as_of}", True, lines=[str(text)])
+    timeline = [{"at": f"{m.group(3)}T{m.group(4)}:00Z", "kind": "media", "source": m.group(2), "text": m.group(1)}
+                for m in re.finditer(r"^### (.+) \(source: (.+?), (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC\)$",
+                                     str(text), re.MULTILINE)]
+    return Block(f"News, {start} to {as_of}", True, lines=[str(text)], timeline=timeline)
+
+
+def revenue(ticker: str, as_of: str) -> Block:
+    """Quarterly revenue as filed with SEC by ``as_of``, and each quarter's change on the year before.
+
+    The yardstick for a consumer trend: the report that would show it, and how
+    large the business it has to move is. Fourth quarters are filed only inside
+    the annual figure, so they are missing rather than derived.
+    """
+    title = "Quarterly revenue (SEC filings)"
+    try:
+        values, unit = sec_edgar.line_items("income_statement", ticker, "quarterly", as_of)["Revenue"]
+    except Exception as exc:  # noqa: BLE001 - a non-filer or an unreachable SEC is a gap
+        return Block(title, False, note=f"unavailable ({type(exc).__name__}: {str(exc)[:80]})")
+    quarters = sorted((end, v) for (end, span), v in values.items() if span == 0)
+    if not quarters or unit != "USD":
+        return Block(title, False, note="no quarterly revenue filed")
+    by_end = dict(quarters)
+
+    def year_before(end: str) -> float | None:
+        target = _date(end) - timedelta(days=365)
+        return next((v for e, v in by_end.items() if abs((_date(e) - target).days) <= 10), None)
+
+    rows = []
+    for end, value in quarters[-6:]:
+        prior = year_before(end)
+        change = round(100 * (value / prior - 1), 1) if prior else None
+        rows.append((end, value, change))
+    last_end, last_value, last_change = rows[-1]
+    metrics = {
+        "last_quarter_end": last_end,
+        "last_quarter_revenue_m": round(last_value / 1e6),
+        "yoy_growth_pct": last_change,
+        "growth_by_quarter_pct": [f"{e}:{c if c is not None else 'n/a'}" for e, _, c in rows],
+    }
+    lines = [f"- quarter to {e}: ${v / 1e6:,.0f}M" + (f" ({c:+.1f}% on a year earlier)" if c is not None else "")
+             for e, v, c in rows]
+    return Block(title, True, metrics, lines, note="fourth quarters sit inside the annual report and are not shown")
 
 
 def prediction_markets(topic: str, as_of: str) -> Block:

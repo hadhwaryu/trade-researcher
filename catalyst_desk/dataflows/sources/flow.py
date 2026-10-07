@@ -78,11 +78,53 @@ def price_action(ticker: str, frame: pd.DataFrame | None, benchmark: pd.DataFram
     big = daily.tail(22)
     threshold = max(2.5 * daily.tail(120).std(), 0.03)
     dates = pd.to_datetime(frame["Date"]).iloc[-len(big):]
-    lines = [f"- {d:%Y-%m-%d}: {100 * r:+.1f}% on {v / vol20.mean():.1f}x average volume"
-             for d, r, v in zip(dates, big, volume.tail(len(big)), strict=True) if abs(r) >= threshold]
+    shocks = [(d, r, v) for d, r, v in zip(dates, big, volume.tail(len(big)), strict=True) if abs(r) >= threshold]
+    lines = [f"- {d:%Y-%m-%d}: {100 * r:+.1f}% on {v / vol20.mean():.1f}x average volume" for d, r, v in shocks]
     if lines:
         lines.insert(0, f"Days in the last month moving more than {100 * threshold:.1f}% (2.5 sd):")
-    return Block(title, True, metrics, lines)
+    timeline = [{"at": f"{d:%Y-%m-%d}", "kind": "market", "source": "Price",
+                 "text": f"{100 * r:+.1f}% on {v / vol20.mean():.1f}x average volume"} for d, r, v in shocks[-4:]]
+    # The base rate is matched to the latest move: a 9% drop is compared with past drops of 7% or more,
+    # even when the stock is so volatile that 9% is not a 2.5-sd day.
+    recent = float(daily.tail(5).abs().max())
+    base = followthrough(close, max(0.03, min(threshold, 0.8 * recent)) if recent >= 0.03 else threshold)
+    metrics.update(base)
+    for side in ("up", "down"):
+        if base.get(f"after_big_{side}_n"):
+            lines.append(f"After its {base[f'after_big_{side}_n']} big {side} days (over {100 * threshold:.1f}%) in "
+                         f"the last {len(close) // 252 or 1} years, the next 3 sessions went the same way "
+                         f"{base[f'after_big_{side}_3d_same_pct']}% of the time, averaging "
+                         f"{base[f'after_big_{side}_3d_avg_pct']:+.1f}% (5 sessions: "
+                         f"{base[f'after_big_{side}_5d_avg_pct']:+.1f}%)")
+    return Block(title, True, metrics, lines, timeline=timeline)
+
+
+def followthrough(close: pd.Series, threshold: float, min_days: int = 4) -> dict:
+    """What this stock did after its own big days: the base rate for "does it keep going?".
+
+    For every day moving more than ``threshold`` (before the last five sessions,
+    so each has its full five sessions after), the 3- and 5-session return from
+    that close; reported per direction when there are at least ``min_days``.
+    ``*_same_pct`` is the share of 3-session returns in the big day's direction.
+    """
+    daily = close.pct_change()
+    out: dict = {}
+    for side, sign in (("up", 1), ("down", -1)):
+        days = [i for i in range(1, len(close) - 5) if sign * daily.iloc[i] >= threshold]
+        if len(days) < min_days:
+            continue
+        r3 = [close.iloc[i + 3] / close.iloc[i] - 1 for i in days]
+        r5 = [close.iloc[i + 5] / close.iloc[i] - 1 for i in days]
+        out[f"after_big_{side}_n"] = len(days)
+        out[f"after_big_{side}_3d_same_pct"] = round(100 * sum(sign * r > 0 for r in r3) / len(r3))
+        out[f"after_big_{side}_3d_avg_pct"] = round(100 * float(sum(r3)) / len(r3), 1)
+        out[f"after_big_{side}_5d_avg_pct"] = round(100 * float(sum(r5)) / len(r5), 1)
+    last = daily.tail(5)
+    hit = last[last.abs() >= threshold]
+    if not hit.empty:
+        out["last_big_move_pct"] = round(100 * float(hit.iloc[-1]), 1)
+        out["last_big_move_sessions_ago"] = len(last) - 1 - list(last.index).index(hit.index[-1])
+    return out
 
 
 def _mid(row) -> float | None:
@@ -149,9 +191,13 @@ def options(ticker: str, as_of: str, spot: float | None, earnings_date: str | No
                     metrics["implied_move_through_earnings_pct"] = round(move, 1)
         for kind, frame in (("C", calls), ("P", puts)):
             hot = frame[(frame["volume"] >= 500) & (frame["volume"] > 2 * frame["openInterest"])]
-            unusual.extend((int(r["volume"]), f"{expiry} {r['strike']:g}{kind}: volume {int(r['volume']):,} vs "
-                            f"open interest {int(r['openInterest']):,}, IV {100 * r['impliedVolatility']:.0f}%")
-                           for _, r in hot.iterrows())
+            for _, r in hot.iterrows():
+                # Premium paid today, at the last price: the size of the bet ("whale" when large).
+                premium = int(r["volume"] * (r.get("lastPrice") or 0) * 100)
+                unusual.append((premium, int(r["volume"]), kind,
+                                f"{expiry} {r['strike']:g}{kind}: volume {int(r['volume']):,} vs open interest "
+                                f"{int(r['openInterest']):,}, IV {100 * r['impliedVolatility']:.0f}%, about "
+                                f"${premium:,} in premium"))
 
     if call_vol + put_vol == 0 and not lines:
         return Block(title, False, note="option chains returned nothing")
@@ -162,12 +208,23 @@ def options(ticker: str, as_of: str, spot: float | None, earnings_date: str | No
         "put_call_volume_ratio": round(put_vol / call_vol, 2) if call_vol else None,
         "put_call_oi_ratio": round(put_oi / call_oi, 2) if call_oi else None,
         "unusual_contracts": len(unusual),
+        "unusual_premium_usd": sum(u[0] for u in unusual),
+        "unusual_call_premium_usd": sum(u[0] for u in unusual if u[2] == "C"),
+        "largest_unusual_premium_usd": max((u[0] for u in unusual), default=0),
     })
     unusual.sort(reverse=True)
     if unusual:
-        lines.append("Unusual contracts (volume ≥ 500 and over twice open interest, i.e. new positions):")
-        lines.extend(f"- {text}" for _, text in unusual[:8])
-    return Block(title, True, metrics, lines)
+        lines.append("Unusual contracts (volume ≥ 500 and over twice open interest, i.e. new positions), "
+                     "largest premium first:")
+        lines.extend(f"- {u[3]}" for u in unusual[:8])
+    timeline = []
+    if unusual:
+        calls = metrics["unusual_call_premium_usd"]
+        timeline.append({"at": as_of, "kind": "market", "source": "Options",
+                         "text": f"${metrics['unusual_premium_usd']:,} in new positions "
+                                 f"({round(100 * calls / max(metrics['unusual_premium_usd'], 1))}% calls); largest: "
+                                 f"{unusual[0][3].split(': volume')[0]} about ${unusual[0][0]:,}"})
+    return Block(title, True, metrics, lines, timeline=timeline)
 
 
 def short_interest(ticker: str, as_of: str) -> tuple[Block, dict]:

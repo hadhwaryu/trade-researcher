@@ -1,7 +1,7 @@
 """Running the Catalyst Desk: the graph, one ticker, and a batch in parallel.
 
 The data is collected in code first (``signals.collect``), then the graph runs:
-the four analysts side by side, the bull/bear debate in turns, and the judge.
+the five analysts side by side, the bull/bear debate in turns, and the judge.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from catalyst_desk.dataflows.sources import massive, social
 from catalyst_desk.llm_clients import create_tier_client
 
 from . import agents
-from .schemas import derive
+from .schemas import consensus
 from .signals import Dossier, collect
 
 logger = logging.getLogger(__name__)
@@ -39,30 +39,35 @@ class CatalystState(TypedDict):
     trade_date: str
     social_data: str
     social_brief: str
+    consumer_data: str
+    consumer_brief: str
     event_data: str
     flow_data: str
     signals: str
+    trend_report: str
     social_report: str
     event_report: str
     flow_report: str
     radar_report: str
     debate: Debate
     call: dict
+    call_samples: list
     call_text: str
 
 
-ANALYSTS = ("Social Pulse", "Event Scanner", "Flow Reader", "Radar")
+ANALYSTS = ("Trend Spotter", "Social Pulse", "Event Scanner", "Flow Reader", "Radar")
 
 
-def build_graph(quick, deep, debate_rounds: int = 1):
+def build_graph(quick, deep, debate_rounds: int = 1, judge_samples: int = 1):
     graph = StateGraph(CatalystState)
+    graph.add_node("Trend Spotter", agents.create_trend_spotter(quick))
     graph.add_node("Social Pulse", agents.create_social_pulse(quick))
     graph.add_node("Event Scanner", agents.create_event_scanner(quick))
     graph.add_node("Flow Reader", agents.create_flow_reader(quick))
     graph.add_node("Radar", agents.create_radar(quick))
     graph.add_node("Bull", agents.create_bull(quick))
     graph.add_node("Bear", agents.create_bear(quick))
-    graph.add_node("Catalyst Judge", agents.create_judge(deep))
+    graph.add_node("Catalyst Judge", agents.create_judge(deep, judge_samples))
     for name in ANALYSTS:
         graph.add_edge(START, name)
     graph.add_edge(list(ANALYSTS), "Bull")
@@ -88,6 +93,12 @@ def initial_state(d: Dossier) -> dict:
             brief.append(f"{feed.platform}: " + "; ".join(f"{k}={v}" for k, v in feed.metrics.items()))
         else:
             brief.append(f"{feed.platform}: unavailable ({feed.note})")
+    consumer_brief = [f"Consumer score {d.consumer_score}/100."]
+    for feed in d.consumer.values():
+        if feed.available:
+            consumer_brief.append(f"{feed.platform}: " + "; ".join(f"{k}={v}" for k, v in feed.metrics.items()))
+        else:
+            consumer_brief.append(f"{feed.platform}: unavailable ({feed.note})")
     return {
         "ticker": d.ticker,
         "name": d.name,
@@ -95,12 +106,16 @@ def initial_state(d: Dossier) -> dict:
         "trade_date": d.as_of,
         "social_data": d.render_social(),
         "social_brief": "### Social metrics\n" + "\n".join(brief),
+        "consumer_data": "## Consumer attention\n" + (d.render_consumer() or "<no consumer sources were read>")
+                         + "\n\n" + d.render_blocks("profile", "revenue"),
+        "consumer_brief": "### Consumer metrics\n" + "\n".join(consumer_brief),
         "event_data": d.render_blocks("news", "massive_news", "sec", "earnings", "insiders", "prediction"),
         "flow_data": d.render_blocks("price", "peers", "options", "short", "short_flow"),
         "signals": "### Signals computed in code\n" + d.render_signals(),
-        "social_report": "", "event_report": "", "flow_report": "", "radar_report": "",
+        "trend_report": "", "social_report": "", "event_report": "", "flow_report": "", "radar_report": "",
         "debate": {"history": "", "current": "", "count": 0},
         "call": {},
+        "call_samples": [],
         "call_text": "",
     }
 
@@ -113,17 +128,24 @@ class CatalystResult:
     derived: dict = field(default_factory=dict)
     error: str = ""
     seconds: float = 0.0
+    # The watch loop's cross-verification, when the run came from an alert.
+    verification: object = None
 
     @property
     def call(self) -> dict:
         return self.state.get("call") or {}
 
     @property
+    def outlook(self):
+        from .outlook import build
+
+        return build(self, self.verification)
+
+    @property
     def rank_score(self) -> float:
-        """Confidence-weighted expected move, by size: how much the desk expects, and how surely."""
-        if not self.derived:
-            return -1.0
-        return self.derived["confidence"] / 100 * abs(self.derived["expected_move_pct"])
+        """The outlook's strength: how one-sided the odds, how confirmed the story, how sure the judge."""
+        card = self.outlook
+        return card.strength if card is not None else -1.0
 
 
 def build_llms(config: dict, callbacks=None):
@@ -150,8 +172,10 @@ def analyze(ticker: str, as_of: str, graph, config: dict,
                     stage(ticker, f"{node} done")
         result.state = state
         implied = result.dossier.m("options").get("implied_move_nearest_pct")
-        if result.call:
-            result.derived = derive(result.call, result.dossier.coverage, implied)
+        samples = state.get("call_samples") or ([result.call] if result.call else [])
+        if samples:
+            call, result.derived = consensus(samples, result.dossier.coverage, implied)
+            state["call"], state["call_text"] = call, agents.render_call(call)
     except Exception as exc:  # noqa: BLE001 - one ticker's failure must not end the batch
         logger.exception("Catalyst run failed for %s", ticker)
         result.error = f"{type(exc).__name__}: {exc}"
@@ -164,7 +188,7 @@ def run_batch(tickers: list[str], as_of: str, config: dict, parallel: int = 3, d
     """Every ticker through the desk, ``parallel`` at a time; ranked by ``rank_score``."""
     set_config(config)
     quick, deep = build_llms(config)
-    graph = build_graph(quick, deep, debate_rounds)
+    graph = build_graph(quick, deep, debate_rounds, int(config.get("judge_samples") or 1))
     social.stocktwits_trending()  # once, shared
     social.reddit_hot_posts()
     massive.prefetch(tickers, as_of)
