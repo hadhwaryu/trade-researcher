@@ -16,7 +16,7 @@ class Scenario(BaseModel):
 
 
 class NearTerm(BaseModel):
-    sessions: int = Field(ge=1, le=10, description="Trading sessions this covers, usually 3 to 5")
+    sessions: int = Field(ge=1, le=10, description="Trading sessions this covers, usually 5 to 10 (one to two weeks)")
     direction: Literal["up", "down", "flat"]
     probability_pct: int = Field(ge=0, le=100, description="Chance the stock moves that way over those sessions")
     move_low_pct: float = Field(description="Signed % move at the small end of the likely range, e.g. 2 or -3")
@@ -38,8 +38,8 @@ class CatalystCall(BaseModel):
     horizon_days: int = Field(ge=1, le=120, description="Calendar days this call covers, chosen from the catalyst")
     horizon_reason: str = Field(description="Why this horizon")
     scenarios: list[Scenario] = Field(min_length=2, max_length=4)
-    near_term: NearTerm | None = Field(default=None, description="The next few sessions, before the horizon's "
-                                                                 "catalyst: does the move continue, fade or stall?")
+    near_term: NearTerm | None = Field(default=None, description="The next one to two weeks: higher or lower by "
+                                                                 "then, how likely, and by how much?")
     conviction: int = Field(ge=0, le=100, description="How strongly the evidence supports the skew of the scenarios")
     watch: list[str] = Field(min_length=1, max_length=5, description="Concrete things to watch, each checkable")
     invalidation: str = Field(description="What would prove this call wrong")

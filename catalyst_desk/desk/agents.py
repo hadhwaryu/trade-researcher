@@ -12,7 +12,8 @@ Five analysts read the dossier side by side, each from one angle:
   angles, and the second-order effects nobody has priced.
 
 Then a bull and a bear argue what happens next, taking turns and answering each
-other, and the Catalyst Judge writes the call: scenarios with probabilities and
+other, with equal briefs; the judge reads their final cases side by side (neither
+has the last word) and starts from the stock's own base rates. The Catalyst Judge writes the call: scenarios with probabilities and
 moves, the horizon the catalyst implies, and a short blip. The code, not the
 judge, does the arithmetic on that call (see ``schemas.derive``).
 """
@@ -112,8 +113,9 @@ def create_radar(llm):
         "Find what is NOT being talked about. Compare the crowd's themes with the filings, the calendar, "
         "the consumer data and the options: a consumer trend the traders have not noticed; an event in the filings or calendar the crowd ignores; chatter with nothing behind it; "
         "options or insiders positioned against the crowd; a co-mentioned company or sector move that "
-        "spills over. For each blind spot, say what could happen if it plays out, and how likely that is "
-        "on this evidence. If the obvious story is the whole story, say so.",
+        "spills over. Look as hard for overlooked upside as for overlooked risk. For each blind spot, say what "
+        "could happen if it plays out, and how likely that is on this evidence. If the obvious story is the "
+        "whole story, say so.",
         ("social_brief", "consumer_brief", "event_data", "flow_data", "signals"), "radar_report")
 
 
@@ -136,19 +138,20 @@ def _debater(llm, side: str, other: str, stance: str):
             f"{_RULES}{get_language_instruction()}"
         )
         argument = f"{side}: {llm.invoke(prompt).content}"
-        return {"debate": {"history": f"{debate.get('history', '')}\n\n{argument}".strip(),
-                           "current": argument, "count": debate.get("count", 0) + 1}}
+        return {"debate": {**debate, "history": f"{debate.get('history', '')}\n\n{argument}".strip(),
+                           "current": argument, "count": debate.get("count", 0) + 1,
+                           f"{side.lower()}_case": argument}}
     return node
 
 
 def create_bull(llm):
-    return _debater(llm, "Bull", "Bear", "Make the case that the next move is up and that the upside catalyst "
-                    "is underestimated.")
+    return _debater(llm, "Bull", "Bear", "Make the strongest evidence-based case that the stock is higher in "
+                    "two weeks and by its next catalyst.")
 
 
 def create_bear(llm):
-    return _debater(llm, "Bear", "Bull", "Make the case that the next move is down or that the upside is "
-                    "already priced, and name what the bulls are missing.")
+    return _debater(llm, "Bear", "Bull", "Make the strongest evidence-based case that the stock is lower in "
+                    "two weeks and by its next catalyst.")
 
 
 def create_judge(llm, samples: int = 1):
@@ -161,6 +164,10 @@ def create_judge(llm, samples: int = 1):
             "- Pick the horizon from the catalyst itself: a report in 5 days and a regulatory decision in two "
             "months call for different horizons. If nothing is scheduled, use the horizon over which the "
             "current chatter, flow or event usually plays out, and say why.\n"
+            "- Start from the base rates below: how often this stock rose after weeks like this one and after "
+            "its past reports. Stocks rise more often than they fall, so a lean away from the base rate needs "
+            "evidence you can name, and 'the options price a big move' is not by itself a reason to expect a "
+            "fall. Weigh the bull and bear cases equally; neither has the last word.\n"
             "- Give two to four mutually exclusive scenarios with probabilities summing to 100 and a signed "
             "% move for each. Size the moves against the evidence: the options' implied move, the average "
             "move after past reports, and the recent daily range.\n"
@@ -169,13 +176,16 @@ def create_judge(llm, samples: int = 1):
             "unless something sooner dominates, and weigh how material the trend is to total revenue. A trend "
             "the finance crowd and the price already reflect (TREND_PRICED) carries little edge.\n"
             "- Write the headline: the catalyst in one plain line a trader would recognise.\n"
-            "- Give the near term separately: the next 3 to 5 sessions, before the main catalyst. Say whether the "
-            "current move continues, fades or stalls, with a probability and a % range, and anchor it in the "
-            "price data's base rate (what this stock did after its past big days), the flow and the news cycle.\n"
+            "- Give the near term separately: the next one to two weeks (5 to 10 sessions). This is the main "
+            "call the reader acts on. Say whether the stock is higher or lower by then, with a probability and "
+            "a % range, anchored in the base rates, the flow and the news cycle.\n"
             "- The blip is for someone who has ten seconds: what is going on, what the crowd is not talking "
             "about, and what you think happens next and by when.\n"
             "- Conviction reflects the evidence, not the drama: thin or one-sided data means low conviction.\n\n"
-            f"{_header(state)}\n\n## Reports\n{_reports(state)}\n\n## Debate\n{state['debate'].get('history')}\n\n"
+            f"{_header(state)}\n\n## Base rates (your starting point)\n{state.get('base_rates') or '- none'}\n\n"
+            f"## Reports\n{_reports(state)}\n\n"
+            f"## Bull case\n{state['debate'].get('bull_case') or '(none)'}\n\n"
+            f"## Bear case\n{state['debate'].get('bear_case') or '(none)'}\n\n"
             f"{_RULES}{get_language_instruction()}"
         )
         with ThreadPoolExecutor(max_workers=max(1, samples)) as pool:

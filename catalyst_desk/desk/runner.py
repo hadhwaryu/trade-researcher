@@ -30,6 +30,8 @@ class Debate(TypedDict):
     history: str
     current: str
     count: int
+    bull_case: str
+    bear_case: str
 
 
 class CatalystState(TypedDict):
@@ -44,6 +46,7 @@ class CatalystState(TypedDict):
     event_data: str
     flow_data: str
     signals: str
+    base_rates: str
     trend_report: str
     social_report: str
     event_report: str
@@ -84,6 +87,22 @@ def build_graph(quick, deep, debate_rounds: int = 1, judge_samples: int = 1):
     return graph.compile()
 
 
+def base_rates(d: Dossier) -> str:
+    """The judge's starting point: what this stock did after weeks like this one and after its past reports."""
+    price, earn = d.m("price"), d.m("earnings")
+    lines = []
+    for h, label in ((5, "5 sessions"), (10, "10 sessions (two weeks)"), (21, "21 sessions (a month)")):
+        if price.get(f"similar_{h}d_n"):
+            lines.append(f"- Over the next {label}, after the {price[f'similar_{h}d_n']} past weeks most like this "
+                         f"one, it rose {price[f'similar_{h}d_up_pct']}% of the time (median "
+                         f"{price[f'similar_{h}d_median_pct']:+.1f}%).")
+    moves = earn.get("moves_after_last_reports_pct")
+    if moves:
+        lines.append(f"- It rose after {sum(m > 0 for m in moves)} of its last {len(moves)} reports "
+                     f"(moves {', '.join(f'{m:+g}%' for m in moves)}).")
+    return "\n".join(lines) or "- No base rate: too little price history."
+
+
 def initial_state(d: Dossier) -> dict:
     brief = [f"Attention score {d.attention}/100."]
     if d.trending:
@@ -112,8 +131,9 @@ def initial_state(d: Dossier) -> dict:
         "event_data": d.render_blocks("news", "massive_news", "sec", "earnings", "insiders", "prediction"),
         "flow_data": d.render_blocks("price", "peers", "options", "short", "short_flow"),
         "signals": "### Signals computed in code\n" + d.render_signals(),
+        "base_rates": base_rates(d),
         "trend_report": "", "social_report": "", "event_report": "", "flow_report": "", "radar_report": "",
-        "debate": {"history": "", "current": "", "count": 0},
+        "debate": {"history": "", "current": "", "count": 0, "bull_case": "", "bear_case": ""},
         "call": {},
         "call_samples": [],
         "call_text": "",
