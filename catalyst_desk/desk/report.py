@@ -110,7 +110,9 @@ def _ticker_markdown(r: CatalystResult) -> str:
     return "\n\n".join(parts) + "\n"
 
 
-def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, discovered: dict | None = None) -> Path:
+def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, discovered: dict | None = None,
+                  screened: list[tuple[str, str, str]] | None = None) -> Path:
+    """summary.md, report.html (the page to read), one Markdown file per ticker and run.json, in a new folder."""
     folder = Path(results_dir) / "catalyst" / f"{as_of}_{datetime.now():%H%M%S}"
     folder.mkdir(parents=True, exist_ok=True)
     rows = summary_rows(results)
@@ -124,6 +126,9 @@ def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, d
     if found:
         summary.append("## Discovered\n" + "\n".join(found))
     (folder / "summary.md").write_text("\n\n".join(summary) + "\n", encoding="utf-8")
+    from .html_report import render
+
+    (folder / "report.html").write_text(render(results, as_of, screened), encoding="utf-8")
     for r in results:
         (folder / f"{safe_ticker_component(r.ticker)}.md").write_text(_ticker_markdown(r), encoding="utf-8")
     payload = [{"ticker": r.ticker, "error": r.error, "seconds": r.seconds, "call": r.call, "derived": r.derived,

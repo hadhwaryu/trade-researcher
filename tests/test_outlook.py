@@ -371,3 +371,28 @@ def test_a_lean_too_weak_to_call_says_so():
 
     assert call_cell({"p_up_pct": 35, "p_down_pct": 52}, "Nov 17 (41 days)", 0) == "→ Leans down, too weak to call"
     assert call_cell({"p_up_pct": 40, "p_down_pct": 45}, "Nov 17 (41 days)", 0) == "→ No clear call"
+
+
+def test_the_report_page_tells_the_story_card_by_card():
+    from catalyst_desk.desk.html_report import render
+
+    r = _result(similar_5d_n=40, similar_5d_up_pct=45, similar_5d_median_pct=-0.8, similar_5d_p25_pct=-5.0,
+                similar_5d_p75_pct=3.1)
+    r.dossier.history = [(f"2026-09-{i + 1:02d}", 60.0 + i, 1e6) for i in range(25)] + [("2026-10-05", 74.0, 4e6),
+                                                                                          ("2026-10-06", 66.7, 4.6e6)]
+    page = render([r], "2026-10-06", [("XYZ", "Chatter only", "skipped: only chatter <b>")])
+    for part in ("Where it's showing up", "When it showed up", "Is the story real?", "What the price has done",
+                 "What to expect", "Vaxcyte raises $1B", "Fall 60%", "<svg", "Also checked, not analysed"):
+        assert part in page, part
+    assert "only chatter &lt;b&gt;" in page                    # text is escaped
+    assert '"ev": ["GlobeNewswire Inc.: Vaxcyte Announces Positive Phase 3 Results' in page.replace("&quot;", '"')
+
+
+def test_another_companys_release_naming_it_is_not_its_own():
+    r = _result()
+    r.dossier.blocks["sec"].timeline.clear()
+    news = r.dossier.blocks["massive_news"].timeline
+    news[0] = {**news[0], "text": "Partner Corp Signs Supply Deal With Vaxcyte"}
+    assert {i.label: i for i in r.outlook.verification}["Primary source"].points == 0
+    news[0] = {**news[0], "text": "Vaxcyte Announces Positive Phase 3 Results"}
+    assert {i.label: i for i in r.outlook.verification}["Primary source"].points == 35
