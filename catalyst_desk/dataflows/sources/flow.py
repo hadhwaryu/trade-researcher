@@ -84,14 +84,23 @@ def price_action(ticker: str, frame: pd.DataFrame | None, benchmark: pd.DataFram
         lines.insert(0, f"Days in the last month moving more than {100 * threshold:.1f}% (2.5 sd):")
     timeline = [{"at": f"{d:%Y-%m-%d}", "kind": "market", "source": "Price",
                  "text": f"{100 * r:+.1f}% on {v / vol20.mean():.1f}x average volume"} for d, r, v in shocks[-4:]]
-    # The base rate is matched to the latest move: a 9% drop is compared with past drops of 7% or more,
-    # even when the stock is so volatile that 9% is not a 2.5-sd day.
-    recent = float(daily.tail(5).abs().max())
-    base = followthrough(close, max(0.03, min(threshold, 0.8 * recent)) if recent >= 0.03 else threshold)
+    # A big day in the last five sessions: a 3% move, or a 1.5% move on twice the usual volume (the
+    # market reacting to news). The base rate is matched to its size: a 9% drop is compared with past
+    # drops of 7% or more, even when the stock is so volatile that 9% is not a 2.5-sd day.
+    moves = daily.tail(5)
+    heavy = (volume / volume.shift(1).rolling(20).mean()).reindex(moves.index)
+    events = moves[(moves.abs() >= 0.03) | ((moves.abs() >= 0.015) & (heavy >= 2))]
+    match = max(0.015, min(threshold, 0.8 * float(events.abs().max()))) if not events.empty else threshold
+    base = followthrough(close, match)
+    for key in ("last_big_move_pct", "last_big_move_sessions_ago"):
+        base.pop(key, None)
+    if not events.empty:
+        base["last_big_move_pct"] = round(100 * float(events.iloc[-1]), 1)
+        base["last_big_move_sessions_ago"] = len(moves) - 1 - list(moves.index).index(events.index[-1])
     metrics.update(base)
     for side in ("up", "down"):
         if base.get(f"after_big_{side}_n"):
-            lines.append(f"After its {base[f'after_big_{side}_n']} big {side} days (over {100 * threshold:.1f}%) in "
+            lines.append(f"After its {base[f'after_big_{side}_n']} big {side} days (over {100 * match:.1f}%) in "
                          f"the last {len(close) // 252 or 1} years, the next 3 sessions went the same way "
                          f"{base[f'after_big_{side}_3d_same_pct']}% of the time, averaging "
                          f"{base[f'after_big_{side}_3d_avg_pct']:+.1f}% (5 sessions: "

@@ -84,6 +84,8 @@ Python 3.11+. Only `DEEPSEEK_API_KEY` is required; everything else adds data:
 ## Usage
 
 ```bash
+catalyst                           # scan: fetch what is in play everywhere, verify it, go deep on the best 5
+catalyst --deep 3                  # the same, with 3 deep runs
 catalyst NVDA,PLTR                 # your tickers
 catalyst PLTR --discover 3         # plus the 3 stocks with the most social momentum now
 catalyst AMD --date 2026-09-30     # as of a past date (live-only sources are left out and say so)
@@ -94,6 +96,8 @@ catalyst --watch --once            # one watch pass, then exit
 ```
 
 ## Watch mode
+
+`catalyst` with no tickers is a one-shot scan. It fetches every detector (StockTwits trending, Reddit hot posts, Massive movers and news, the SEC 8-K feed, Trump on Truth Social, followed X accounts), cross-verifies each ticker against social, news, filings, price, options and float, and prints the triage: every find best first, with "deep run" or the reason it was passed over (already moved 10%+, chatter only, under $1, outside the top N). The top `--deep` (default 5) get the full desk (analysts, bull/bear debate, judge) and a ranked report.
 
 `catalyst --watch` runs until stopped, every 5 minutes in US market hours and every 30 outside them (`--every N` to set it).
 
