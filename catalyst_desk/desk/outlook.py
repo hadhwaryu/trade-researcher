@@ -94,6 +94,8 @@ class Brief:
     verification: list[Item] = field(default_factory=list)
     edge_items: list[Item] = field(default_factory=list)
     edge_notes: list[str] = field(default_factory=list)
+    # The plain-words summary that opens the brief.
+    bottom: list[str] = field(default_factory=list)
     market: list[str] = field(default_factory=list)
     near: str = ""
     near_why: str = ""
@@ -120,6 +122,7 @@ class Brief:
         day = datetime.strptime(self.as_of, "%Y-%m-%d")
         timeline = [f"{m.when(day, self.seen_until):<18} {m.source}: {m.text}" for m in self.timeline]
         out = [
+            ("BOTTOM LINE", self.bottom),
             ("THE CATALYST", [self.headline]),
             ("WHAT'S HAPPENING", [self.happening] + ([f"Under the radar: {self.radar}"] if self.radar else [])),
             ("WHERE IT SHOWED UP (New York time, oldest first)", timeline or ["no dated mentions in the data"]),
@@ -334,6 +337,72 @@ def _base_rate_item(near: dict, price: dict) -> Item:
                 f"{'continue' if continues else 'reverse' if near.get('direction') != 'flat' else 'stall'}")
 
 
+# ------------------------------------------------------------ plain words
+
+def confidence(p: int) -> str:
+    """How sure a probability is, in words."""
+    return ("low, close to a coin flip" if p < 55 else "moderate" if p < 65 else "fairly high" if p < 75
+            else "high")
+
+
+_STORY = {"VERIFIED": "Yes", "CORROBORATED": "Probably", "REPORTED": "Partly", "CHATTER": "Mostly chatter",
+          "UNCONFIRMED": "Not confirmed"}
+_VERB = {"up": "rise", "down": "fall", "flat": "stay roughly flat"}
+
+
+def story(level_: str) -> str:
+    return _STORY.get(level_, level_)
+
+
+def move_range(near: dict) -> tuple[float, float]:
+    """The next-sessions range, smaller move first, whichever order the judge gave it in."""
+    return tuple(sorted((near["move_low_pct"], near["move_high_pct"]), key=abs))
+
+
+def lean(edge: int) -> str:
+    return "none" if edge < 25 else "weak" if edge < 40 else "moderate" if edge < 60 else "strong"
+
+
+def bottom_line(call: dict, k: dict, price: dict, verified: int, edge: int, checks: list[Item], by: str) -> list[str]:
+    """What to expect, in plain words: the next few days, the trend, the odds into the catalyst, and how
+    far to trust it. Every number comes from the call and the scores; only the wording is added."""
+    out = []
+    near = call.get("near_term")
+    if near:
+        p = k.get("near_probability_pct") or near["probability_pct"]
+        side = near["direction"]
+        lo, hi = move_range(near)
+        size = "" if side == "flat" else f", by {lo:+g}% to {hi:+g}%"
+        out.append(f"Next {near['sessions']} trading days: likely to {_VERB.get(side, side)}{size}. "
+                   f"Confidence {confidence(p)} ({p}% chance).")
+        r5 = price.get("ret_5d_pct")
+        if r5 is not None:
+            trend = "up" if r5 > 0 else "down"
+            if abs(r5) < 2:
+                out.append(f"Trend: no strong recent trend ({r5:+.1f}% over 5 days).")
+            else:
+                fate = "continue" if side == trend else "pause" if side == "flat" else "reverse"
+                out.append(f"Trend: the recent {trend}trend ({r5:+.1f}% over 5 days) is expected to {fate}.")
+    up, down = k["p_up_pct"], k["p_down_pct"]
+    flat = max(100 - up - down, 0)
+    if abs(up - down) < 10:
+        odds = f"no real lean: {up}% chance it ends higher, {down}% lower, {flat}% about flat."
+    else:
+        side = "higher" if up > down else "lower"
+        odds = (f"leans {side}: {max(up, down)}% chance it ends {side} vs {min(up, down)}% the other way "
+                f"({flat}% about flat).")
+    out.append(f"Through {by}: {odds} Average expected move {k['expected_move_pct']:+.1f}%; swings of about "
+               f"±{k['expected_size_pct']}% are normal.")
+    hits = [i.label.lower() for i in checks if i.hit]
+    missing = [i.label.lower() for i in checks if not i.hit]
+    out.append(f"Is the story real? {story(level(verified))} ({verified}/100)"
+               + (f": backed by {', '.join(hits)}" if hits else "")
+               + (f"; missing {', '.join(missing)}" if missing else "") + ".")
+    out.append(f"Worth acting on? Lean {lean(edge)} ({edge}/100: how lopsided the odds are and how big the "
+               f"expected move is; 60+ strong, 40+ moderate, under 25 none).")
+    return out
+
+
 def rating(verified: int, edge: int) -> str:
     if verified >= 50 and edge >= 60:
         return "Strong setup"
@@ -430,4 +499,5 @@ def build(result, verification=None) -> Brief | None:
              f"(size ±{k['expected_size_pct']}%) · catalyst: {_catalyst(call)}",
         by=_when(d.as_of, call.get("horizon_days")), scenarios=scenarios, watch=call.get("watch") or [],
         wrong_if=call.get("invalidation", ""), blip=call.get("blip", ""),
+        bottom=bottom_line(call, k, price, verified, edge, checks, _when(d.as_of, call.get("horizon_days"))),
     )
