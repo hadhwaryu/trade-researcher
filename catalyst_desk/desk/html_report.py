@@ -341,7 +341,10 @@ def _paths_and_base_rate(r, card, k, price: dict, dec=None) -> str:
 
 # ---------------------------------------------------------------- the card's parts
 
-_SETUP_CLASS = {"Bullish setup": "up", "Bearish setup": "down"}
+_SETUP_CLASS = {
+    "Up · Setup": "up", "Up · Wait": "up", "Up · Crowded": "up",
+    "Down · Setup": "down", "Down · Wait": "down", "Down · Crowded": "down",
+}
 _HYPE_CLASS = {
     "Building": "up", "Emerging": "up", "Peaking": "down", "Fading": "down",
     "Thin": "none", "Pump": "down", "Quiet": "none", "Real": "up",
@@ -429,7 +432,8 @@ def _judge_hype(dec) -> str:
     """✓ real/building hype behind a directional setup; ✗ pump/peak risk; ~ quiet/thin."""
     verdict = (getattr(dec, "hype_verdict", "") or "").lower()
     short = getattr(dec, "hype_short", "Quiet")
-    lean = _call_lean(getattr(dec, "setup", "") or "", getattr(dec, "p_up", None))
+    lean = _call_lean(getattr(dec, "setup", "") or "", getattr(dec, "p_up", None),
+                      getattr(dec, "bias", "") or "")
     if "pump" in verdict or short == "Peaking":
         return "fight"
     if short in ("Quiet", "Thin") or "no hype" in verdict or "thin hype" in verdict:
@@ -570,7 +574,8 @@ def _leans_the_call(dec, verification=None) -> str:
     """Judgment board: ✓/✗/~ vs setup. No Street; no loudness-only sources."""
     from catalyst_desk.desk.decision import WEIGHTS
     skip = {"Street", "Reddit", "ApeWisdom", "X", "YouTube"}
-    lean = _call_lean(getattr(dec, "setup", "") or "", getattr(dec, "p_up", None))
+    lean = _call_lean(getattr(dec, "setup", "") or "", getattr(dec, "p_up", None),
+                      getattr(dec, "bias", "") or "")
     rows = [r for r in (getattr(dec, "board", None) or [])
             if WEIGHTS.get(r.source, 0) > 0 and r.source not in skip]
     if not rows and not (verification and getattr(verification, "triggers", None)):
@@ -605,7 +610,8 @@ def _statements_block(dec) -> str:
     rows = getattr(dec, "statements", None) or []
     if not rows:
         return ""
-    lean = _call_lean(getattr(dec, "setup", "") or "", getattr(dec, "p_up", None))
+    lean = _call_lean(getattr(dec, "setup", "") or "", getattr(dec, "p_up", None),
+                      getattr(dec, "bias", "") or "")
     items = []
     for s in rows:
         d = s.get("direction")
@@ -789,8 +795,13 @@ def _fmt_si(n) -> str:
     return f"{v:.0f}"
 
 
-def _call_lean(setup: str = "", p_up: int | None = None) -> int:
+def _call_lean(setup: str = "", p_up: int | None = None, bias: str = "") -> int:
     """+1 bullish lean, −1 bearish, 0 flat — used to judge whether tape supports the call."""
+    if bias == "Up" or setup.startswith("Up"):
+        return 1
+    if bias == "Down" or setup.startswith("Down"):
+        return -1
+    # Legacy labels from older reports / tests
     if setup == "Bullish setup":
         return 1
     if setup == "Bearish setup":
@@ -925,7 +936,7 @@ def _overall_tick(kinds: list[str]) -> tuple[str, str]:
     return "mixed", "mixed with the call"
 
 
-def _massive_rail(dossier, setup: str = "", p_up: int | None = None) -> str:
+def _massive_rail(dossier, setup: str = "", p_up: int | None = None, bias: str = "") -> str:
     """Wire & tape with ✓/~ /✗ judgment vs the catalyst setup."""
     from catalyst_desk.dataflows.sources import massive
 
@@ -937,7 +948,7 @@ def _massive_rail(dossier, setup: str = "", p_up: int | None = None) -> str:
         if news_m.get(k) is not None:
             rail[k] = news_m[k]
 
-    lean = _call_lean(setup, p_up)
+    lean = _call_lean(setup, p_up, bias)
     days = rail.get("days") or 14
     n = rail.get("articles") or 0
     wire_n, media_n = rail.get("wire_count") or 0, rail.get("media_count") or 0
@@ -1029,10 +1040,12 @@ def _massive_rail(dossier, setup: str = "", p_up: int | None = None) -> str:
 
 
 def decision_box(dec, card) -> str:
-    """Setup, two-week call / hype / Street / evidence; recipe + short invalidation under stats."""
+    """Bias · Action, two-week call / hype / Street / evidence; recipe + invalidation under stats."""
     cls = _SETUP_CLASS.get(dec.setup, "none")
-    arrow = "↑" if dec.p_up >= 55 else "↓" if dec.p_up <= 45 else "→"
-    lean = _call_lean(dec.setup, dec.p_up)
+    bias = getattr(dec, "bias", "") or ""
+    arrow = ("↑" if bias == "Up" or dec.side == "up"
+             else "↓" if bias == "Down" or dec.side == "down" else "→")
+    lean = _call_lean(dec.setup, dec.p_up, bias)
     if dec.target is not None:
         band = (f"${dec.target_low:,.2f}–${dec.target_high:,.2f}"
                 if dec.target_low is not None and dec.target_high is not None else "—")
@@ -1143,7 +1156,8 @@ def card_html(r, rank: int) -> str:
   {decision_box(dec, card)}
   {_street_block(dec)}
   {_sources_and_talk(dec, r.verification, r.ticker)}
-  {_massive_rail(d, setup=getattr(dec, "setup", "") or "", p_up=getattr(dec, "p_up", None))}
+  {_massive_rail(d, setup=getattr(dec, "setup", "") or "", p_up=getattr(dec, "p_up", None),
+                 bias=getattr(dec, "bias", "") or "")}
   {_statements_block(dec)}
   {_why_against(dec)}
   <div class="grid2">
@@ -1270,6 +1284,7 @@ def render(results, as_of: str, screened: list[tuple[str, str, str]] | None = No
 <style>{_CSS}</style></head><body><main>
 <h1>As of {escape(as_of)}</h1>
 <p class="muted">Strongest catalyst call first. Click a row for the full card (Board / Prev / Next).
+Decision = Bias · Action (stance from ~2w/~2m horizons; Action is tradability now — Setup / Wait / Crowded / No edge).
 ~2w / ~2m / ~6m targets = where similar weeks usually landed (not the Street target).
 Times are Mountain. Research signal, not advice.</p>
 <div id="board-view">{_board_table_html(board_rows)}</div>

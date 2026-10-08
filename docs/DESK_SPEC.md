@@ -11,11 +11,10 @@ Update this when decision math, board weights, or report sections change.
 | Board | Weighted average of sources with data → sentiment **−100…+100** |
 | Chance | `logit(prior) + 1.0·sentiment/100 + 0.5·(logit(judge_up) − logit(50))` → probability, then clip **25–80** |
 | Recipe | Plain line: history → sources nudge → desk near-term read → final % (+ “Held inside 25–80%” if clipped) |
-| Bullish | `p_up ≥ 60`, evidence ≥ 50, ≥ 2 sources up |
-| Bearish | `p_up ≤ 40`, evidence ≥ 50, ≥ 2 sources down |
-| No edge | `45 < p_up < 55` |
-| Wait | Anything else |
-| Hype | Second read only — does **not** change `p_up` or setup |
+| Bias | From ~2w + ~2m chance leans: **Up** / **Down** / **Mixed** (horizons fight) / **Flat** (both coin-flip) |
+| Action | **Setup** if bias directional + 2w chance (≥60 up / ≤40 down) + evidence ≥ 50 + ≥2 agreeing sources; **Crowded** if hype verdict is Pump risk; **No edge** if Flat; else **Wait** |
+| Display | `setup` = `"{bias} · {action}"` (e.g. `Up · Setup`) |
+| Hype | Does **not** change Bias or `p_up`; Pump risk brakes Action → Crowded (Peaking stays in the Hype column) |
 
 Horizons (same blend as two-week; 10-session row **equals** decision `p_up`):
 
@@ -97,6 +96,7 @@ Paid pacing: `MASSIVE_CALLS_PER_MINUTE=100` in `.env.example` (free tier: 5).
 
 ## Intentionally not done
 
-- Street / social do not own the setup label
+- Street / social do not own Bias (board inputs only)
+- Hype does not flip Bias (Pump risk → Crowded only)
 - Separate “Trump product” UI (Statements only)
 - Recoloring body copy red (would collide with bearish semantics)

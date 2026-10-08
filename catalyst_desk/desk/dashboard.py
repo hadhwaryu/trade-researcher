@@ -33,9 +33,22 @@ _SHELL_PATHS = frozenset({
 })
 _RUN_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{6}$")
 _PILL_RE = re.compile(
-    r'class="pill[^"]*"[^>]*>(Bullish setup|Bearish setup|Wait for confirmation|No edge)</',
+    r'class="pill[^"]*"[^>]*>('
+    r'Up · Setup|Down · Setup|Up · Wait|Down · Wait|Mixed · Wait|'
+    r'Up · Crowded|Down · Crowded|Flat · No edge|'
+    r'Bullish setup|Bearish setup|Wait for confirmation|No edge'
+    r')</',
 )
 _SETUP_SHORT = {
+    "Up · Setup": "Up·Setup",
+    "Down · Setup": "Down·Setup",
+    "Up · Wait": "Up·Wait",
+    "Down · Wait": "Down·Wait",
+    "Mixed · Wait": "Mixed·Wait",
+    "Up · Crowded": "Up·Crowded",
+    "Down · Crowded": "Down·Crowded",
+    "Flat · No edge": "No edge",
+    # Legacy
     "Bullish setup": "Bullish",
     "Bearish setup": "Bearish",
     "Wait for confirmation": "Wait",
@@ -64,8 +77,12 @@ def human_when(run_id: str) -> str:
 
 
 def setup_mix_label(counts: dict[str, int]) -> str:
-    """Compact mix for an archive row, e.g. ``3 Bullish · 2 Wait · 1 No edge``."""
-    order = ("Bullish setup", "Bearish setup", "Wait for confirmation", "No edge")
+    """Compact mix for an archive row, e.g. ``3 Up·Setup · 2 Up·Wait · 1 No edge``."""
+    order = (
+        "Up · Setup", "Down · Setup", "Up · Wait", "Down · Wait", "Mixed · Wait",
+        "Up · Crowded", "Down · Crowded", "Flat · No edge",
+        "Bullish setup", "Bearish setup", "Wait for confirmation", "No edge",
+    )
     bits = []
     for key in order:
         n = counts.get(key) or 0
@@ -73,7 +90,7 @@ def setup_mix_label(counts: dict[str, int]) -> str:
             bits.append(f"{n} {_SETUP_SHORT.get(key, key)}")
     extras = sorted(k for k in counts if k not in order and counts[k])
     for key in extras:
-        bits.append(f"{counts[key]} {key}")
+        bits.append(f"{counts[key]} {_SETUP_SHORT.get(key, key)}")
     return " · ".join(bits)
 
 

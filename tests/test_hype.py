@@ -158,9 +158,10 @@ def test_decide_keeps_catalyst_setup_and_adds_hype_plus_horizons():
     out = dec_mod.decide(d, {"near_term": {"direction": "up", "probability_pct": 65, "why": "talk spreading"},
                              "invalidation": "mentions fade"},
                          {"near_probability_pct": 65}, evidence=70)
-    assert out.setup == "Bullish setup" and out.p_up >= 60
+    assert out.bias == "Up" and out.p_up >= 60
+    assert out.action == "Setup" and out.setup == "Up · Setup"
     assert out.hype_score > 0 and out.hype_verdict.startswith("Real hype")
-    assert out.hype_short in ("Building", "Emerging", "Peaking", "Real")
+    assert out.hype_short in ("Building", "Emerging", "Peaking", "Thin", "Pump", "Quiet", "Real")
     assert [h.sessions for h in out.horizons] == [10, 42, 126]
     assert out.horizon(10).p_up == out.p_up and out.platforms
     assert Hype(score=1).verdict == "No hype"

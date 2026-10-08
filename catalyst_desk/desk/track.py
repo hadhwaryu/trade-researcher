@@ -56,7 +56,9 @@ def record(results, as_of: str, results_dir: str) -> int:
         }
         rows.append({
             "ticker": r.ticker, "as_of": as_of, "close": price.get("close"),
-            "setup": dec.setup, "phase": getattr(dec, "phase", ""),
+            "setup": dec.setup, "bias": getattr(dec, "bias", ""),
+            "action": getattr(dec, "action", ""),
+            "phase": getattr(dec, "phase", ""),
             "hype_verdict": getattr(dec, "hype_verdict", ""),
             "hype_score": getattr(dec, "hype_score", 0),
             "velocity": getattr(dec, "velocity", None),
