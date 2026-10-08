@@ -42,7 +42,7 @@ def test_list_runs_newest_first(tmp_path):
     runs = dashboard.list_runs(root)
     assert [r["id"] for r in runs] == ["2026-10-07_174511", "2026-10-07_100000", "2026-10-06_120000"]
     assert runs[0]["tickers"] == ["NVDA", "META", "AMZN"]
-    assert runs[0]["label"] == "7 Oct · 17:45"
+    assert runs[0]["label"] == "7 Oct · 5:45 PM MDT"
     assert runs[0]["setups"] == {"Bullish setup": 2, "No edge": 1}
     assert runs[0]["has_report"] is True and runs[2]["has_report"] is False
 
@@ -71,11 +71,11 @@ def test_dashboard_page_embeds_latest_and_lists_others(tmp_path):
     page = dashboard._shell(dashboard.list_runs(root), None, host="127.0.0.1", port=8787)
     assert "Catalyst" in page and "Desk" in page
     assert "runs-pane" in page and 'class="desk"' in page
-    assert "7 Oct · 17:45" in page
+    assert "7 Oct · 5:45 PM MDT" in page
     assert "2 tickers · latest" in page
     assert "1 Bullish · 1 Wait" in page
     # Header shows the human label; folder ids only appear in links / iframe src.
-    assert '<div class="meta">7 Oct · 17:45 · 2 tickers · latest · 1 Bullish · 1 Wait</div>' in page
+    assert '<div class="meta">7 Oct · 5:45 PM MDT · 2 tickers · latest · 1 Bullish · 1 Wait</div>' in page
     assert 'href="/catalyst-desk?run=2026-10-07_174511"' in page
     assert 'href="/catalyst-desk?run=2026-10-07_100000"' in page
     assert 'src="/run/2026-10-07_174511/report.html"' in page
@@ -93,4 +93,6 @@ def test_home_url():
 
 
 def test_human_when():
-    assert dashboard.human_when("2026-10-07_174511") == "7 Oct · 17:45"
+    assert dashboard.human_when("2026-10-07_174511") == "7 Oct · 5:45 PM MDT"
+    # January is standard time.
+    assert dashboard.human_when("2026-01-15_093000") == "15 Jan · 9:30 AM MST"

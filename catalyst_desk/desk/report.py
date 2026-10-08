@@ -119,7 +119,8 @@ def _ticker_markdown(r: CatalystResult) -> str:
 def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, discovered: dict | None = None,
                   screened: list[tuple[str, str, str]] | None = None) -> Path:
     """summary.md, report.html (the page to read), one Markdown file per ticker and run.json, in a new folder."""
-    folder = Path(results_dir) / "catalyst" / f"{as_of}_{datetime.now():%H%M%S}"
+    from zoneinfo import ZoneInfo
+    folder = Path(results_dir) / "catalyst" / f"{as_of}_{datetime.now(ZoneInfo('America/Denver')):%H%M%S}"
     folder.mkdir(parents=True, exist_ok=True)
     rows = summary_rows(results)
     table = ["| " + " | ".join(COLUMNS) + " |", "|" + "---|" * len(COLUMNS)]

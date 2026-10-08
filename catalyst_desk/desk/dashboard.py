@@ -19,12 +19,14 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
+from zoneinfo import ZoneInfo
 
 from catalyst_desk.default_config import build_default_config
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8787
 DASHBOARD_PATH = "/catalyst-desk"
+_MT = ZoneInfo("America/Denver")
 _SHELL_PATHS = frozenset({
     "/", "/datalish", "/datalish/",
     DASHBOARD_PATH, f"{DASHBOARD_PATH}/",
@@ -52,12 +54,13 @@ def home_url(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> str:
 
 
 def human_when(run_id: str) -> str:
-    """Folder id ``YYYY-MM-DD_HHMMSS`` → ``7 Oct · 17:45``."""
+    """Folder id ``YYYY-MM-DD_HHMMSS`` (Mountain wall clock) → ``7 Oct · 5:45 PM MDT``."""
     try:
-        when = datetime.strptime(run_id, "%Y-%m-%d_%H%M%S")
+        when = datetime.strptime(run_id, "%Y-%m-%d_%H%M%S").replace(tzinfo=_MT)
     except ValueError:
         return run_id
-    return f"{when.day} {when.strftime('%b')} · {when.strftime('%H:%M')}"
+    hour = when.strftime("%I").lstrip("0") or "12"
+    return f"{when.day} {when.strftime('%b')} · {hour}:{when.strftime('%M %p')} {when.tzname()}"
 
 
 def setup_mix_label(counts: dict[str, int]) -> str:
@@ -122,8 +125,8 @@ def list_runs(root: Path) -> list[dict]:
             setups = _setups_from_report(report)
         day, _, _clock = folder.name.partition("_")
         try:
-            when = datetime.strptime(folder.name, "%Y-%m-%d_%H%M%S")
-            saved = when.strftime("%Y-%m-%d %H:%M")
+            when = datetime.strptime(folder.name, "%Y-%m-%d_%H%M%S").replace(tzinfo=_MT)
+            saved = f"{when.strftime('%Y-%m-%d %H:%M')} {when.tzname()}"
         except ValueError:
             saved = folder.name
         out.append({
@@ -207,27 +210,27 @@ header .brand {{
 header .brand span {{ color: var(--brand); }}
 header .meta {{ color: var(--muted); font-size: .92rem; }}
 .desk {{
-  flex: 1; min-height: 0; display: grid; grid-template-columns: 280px 1fr;
+  flex: 1; min-height: 0; display: grid; grid-template-columns: 196px 1fr;
 }}
 aside.runs-pane {{
   border-right: 1px solid var(--line); overflow: auto; background: #fafafa;
-  padding: 12px 10px 24px;
+  padding: 8px 6px 16px;
 }}
 aside.runs-pane h2 {{
-  font-size: .78rem; letter-spacing: .06em; text-transform: uppercase;
-  color: var(--muted); margin: 4px 8px 10px; font-weight: 600;
+  font-size: .68rem; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); margin: 2px 6px 6px; font-weight: 600;
 }}
-.runs {{ display: grid; gap: 6px; }}
+.runs {{ display: grid; gap: 4px; }}
 a.run {{
-  display: grid; gap: 2px; text-decoration: none; color: inherit;
-  padding: 10px 12px; background: var(--card); border: 1px solid var(--line);
-  border-radius: 8px;
+  display: grid; gap: 1px; text-decoration: none; color: inherit;
+  padding: 6px 8px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 6px;
 }}
 a.run:hover {{ border-color: #b9c9ef; background: #fff; }}
 a.run.active {{ border-color: var(--accent); background: var(--accent-soft); }}
-a.run .when {{ font-variant-numeric: tabular-nums; font-weight: 650; font-size: .95rem; }}
-a.run .mix {{ font-size: .82rem; color: var(--muted); line-height: 1.35; }}
-a.run .meta {{ font-size: .75rem; color: var(--ink3, #8a8984); }}
+a.run .when {{ font-variant-numeric: tabular-nums; font-weight: 650; font-size: .78rem; }}
+a.run .mix {{ font-size: .7rem; color: var(--muted); line-height: 1.3; }}
+a.run .meta {{ font-size: .65rem; color: var(--ink3, #8a8984); }}
 .frame {{
   min-width: 0; min-height: 0; background: #fff; display: flex; flex-direction: column;
 }}
