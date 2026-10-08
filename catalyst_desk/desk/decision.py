@@ -433,14 +433,14 @@ def chance_recipe_text(parts: dict, confidence: str = "") -> str:
     bits = [f"After similar weeks, this stock was higher {prior}% of the time"]
     if board:
         direction = "up" if board > 0 else "down"
-        bits.append(f"sources leaning {direction} nudged that to {after_board}%")
+        bits.append(f"Sources leaning {direction} nudged that to {after_board}%")
     else:
-        bits.append("sources did not move that read")
+        bits.append("Sources did not move that read")
     if judge:
         verb = "pushed" if judge > 0 else "pulled"
-        bits.append(f"the desk's near-term read {verb} it to {p_up}%")
+        bits.append(f"The desk's near-term read {verb} it to {p_up}%")
     else:
-        bits.append(f"landing at {p_up}%")
+        bits.append(f"Landing at {p_up}%")
     text = ". ".join(bits) + "."
     if parts.get("clipped"):
         text += f" Held inside {P_MIN}–{P_MAX}%."

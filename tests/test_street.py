@@ -57,7 +57,7 @@ def test_chance_recipe_shows_prior_board_judge():
     assert parts["prior"] == 56 and parts["board_delta"] > 0 and parts["p_up"] > 56
     text = dec_mod.chance_recipe_text(parts, "Medium")
     assert "higher 56% of the time" in text
-    assert "sources leaning" in text and "Medium confidence" in text
+    assert "Sources leaning" in text and "Medium confidence" in text
     assert "Prior 56%" not in text and "board +" not in text
 
 
