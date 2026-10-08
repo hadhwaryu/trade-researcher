@@ -1,5 +1,7 @@
 """Where a catalyst first shows: each detector polls one source and names the tickers it points at.
 
+* Hype spike: ApeWisdom tickers whose Reddit/4chan mentions are at least 3× their
+  own baseline (with a floor count), ranked by hype score not raw volume.
 * StockTwits: a symbol entering the top 15 trending.
 * Reddit: a symbol named in three or more of the trading subreddits' hot posts.
 * Massive movers: today's top gainers and losers, real listed stocks over $5 with volume.
@@ -52,6 +54,8 @@ class Trigger:
     url: str = ""
     # A post's claimed effect, when a model read it: "up", "down" or "unclear".
     direction: str = ""
+    # Optional ranking weight (e.g. a hype score); higher goes first in the shortlist.
+    weight: int = 0
 
 
 # --------------------------------------------------------------- symbol lists
@@ -97,6 +101,49 @@ def ticker_for_cik(cik: str) -> str | None:
 
 ETFS = set("""SPY QQQ IWM DIA XLK XLF XLE XLV XLI XLY XLP XLU XLB XLRE XLC SMH SOXX XBI IBB KRE KBE XRT XHB ITB
 GDX GDXJ SLV GLD USO UNG TLT HYG LQD EEM FXI KWEB EWJ EWZ EWW INDA ARKK JETS TAN ICLN LIT URA COPX""".split())  # noqa: SIM905 - a symbol list reads best as text
+
+
+# --------------------------------------------------------------- Hype spikes
+
+HYPE_SOURCE = "Hype spike"
+# Mentions at least this multiple of the stock's own baseline, with a floor count.
+HYPE_MIN_X = 3.0
+HYPE_MIN_MENTIONS = 8
+
+
+def hype_spikes(min_x: float = HYPE_MIN_X, min_mentions: int = HYPE_MIN_MENTIONS) -> list[Trigger]:
+    """Tickers whose Reddit/4chan talk is unusual for them, from ApeWisdom.
+
+    Ranked by how large the multiple is (and the absolute count), not by raw
+    volume, so a small cap at 35× outranks a mega-cap at 1.1×.
+    """
+    from catalyst_desk.dataflows.sources import hype as hype_src
+
+    board = hype_src.fetch_apewisdom()
+    if not board.available:
+        return []
+    today = datetime.now(UTC).strftime("%Y-%m-%d")
+    valid = valid_tickers()
+    out = []
+    for ticker, row in board.rows.items():
+        if ticker not in valid or row.mentions < min_mentions:
+            continue
+        reading = hype_src.baseline(ticker, board)
+        multiple = reading.get("multiple") or 0
+        if multiple < min_x:
+            continue
+        # Velocity-led weight: a 35× name beats a 3× name even with fewer raw mentions.
+        breadth = min(len(reading.get("communities") or []), 3)
+        weight = min(100, int(50 * min(multiple, 20) / 20) + min(row.mentions, 40) + breadth * 5)
+        communities = ", ".join(reading.get("communities") or []) or "Reddit/4chan"
+        out.append(Trigger(
+            ticker, HYPE_SOURCE,
+            f"{multiple}× its usual talk ({row.mentions} mentions vs {reading['baseline']} "
+            f"{reading['baseline_source']}; {communities})",
+            f"hy:{ticker}:{today}", weight=weight,
+        ))
+    out.sort(key=lambda t: (-t.weight, t.ticker))
+    return out[:40]
 
 
 # --------------------------------------------------------------- StockTwits

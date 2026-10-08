@@ -46,7 +46,7 @@ logger = logging.getLogger(__name__)
 
 _NY = ZoneInfo("America/New_York")
 # Harder sources first when a pass has more tickers than it can check.
-_PRIORITY = {"SEC 8-K": 5, "Trump (Truth Social)": 5, "Massive news": 4, "Massive movers": 3,
+_PRIORITY = {"SEC 8-K": 5, "Trump (Truth Social)": 5, "Massive news": 4, "Hype spike": 4, "Massive movers": 3,
              consumer.APP_SOURCE: 3, consumer.WIKI_SOURCE: 3, "StockTwits trending": 2, "Reddit hot posts": 1}
 
 
@@ -89,6 +89,7 @@ def detect(state: WatchState, llm) -> list[tr.Trigger]:
                                    (datetime.now(UTC) - timedelta(hours=3)).isoformat())
     started = datetime.now(UTC)
     jobs = {
+        "hype": tr.hype_spikes,
         "stocktwits": tr.stocktwits,
         "reddit": tr.reddit,
         "movers": tr.movers,
@@ -131,7 +132,8 @@ def pick(new: list[tr.Trigger], state: WatchState, cooldown_hours: float, max_ch
 
     def rank(item):
         sources = {t.source.split(" @")[0] for t in item[1]}
-        return (len(sources), max(_PRIORITY.get(t.source, 4) for t in item[1]))
+        weight = max((t.weight for t in item[1]), default=0)
+        return (weight, len(sources), max(_PRIORITY.get(t.source, 4) for t in item[1]))
 
     chosen, taken = [], defaultdict(int)
     for ticker, items in sorted(by_ticker.items(), key=rank, reverse=True):
@@ -155,8 +157,8 @@ _PASSED_OVER = {"PRICED_IN": "skipped: already moved 10%+ today, the move has ha
 # What each verdict means, in words.
 PLAIN = {"EARLY": "News or filing, price not moved yet", "CONFIRMED": "News or filing, and the price is moving",
          "UNEXPLAINED_MOVE": "Price moving, no news behind it", "CONSUMER": "Consumers noticing, no news yet",
-         "RUMOR": "Chatter only", "PRICED_IN": "Already moved 10%+", "NOISE": "Nothing confirms it",
-         "NO_PRICE": "No price data"}
+         "HYPE": "Talk unusual for this stock", "RUMOR": "Chatter only", "PRICED_IN": "Already moved 10%+",
+         "NOISE": "Nothing confirms it", "NO_PRICE": "No price data"}
 
 
 def triage(results: list[Verification], deep: int) -> list[tuple[Verification, str]]:

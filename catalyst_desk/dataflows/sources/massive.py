@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import threading
 import time
 from collections import Counter, deque
@@ -84,8 +85,36 @@ def _unavailable(title: str, exc: Exception) -> Block:
 
 # ------------------------------------------------------------------------ news
 
-def news(ticker: str, as_of: str, days: int = 7) -> Block:
-    """A week of articles naming ``ticker``, with Massive's sentiment for this ticker in each."""
+# Deal / catalyst-shaped headline tags for the Massive wire & tape rail.
+_DEAL_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("M&A", re.compile(
+        r"\b(acquir(?:e|es|ed|ing)|acquisition|merger|merge with|buyout|take[- ]private|"
+        r"all[- ]stock deal|tender offer)\b", re.I)),
+    ("Offering", re.compile(
+        r"\b(offering|secondary|atm offering|at[- ]the[- ]market|dilution|prospectus|"
+        r"public offering|raised \$?\d|prices (?:an? )?offering|convertible notes?)\b", re.I)),
+    ("Contract", re.compile(
+        r"\b(contract|awarded|award|partnership|supply (?:deal|agreement)|multi[- ]year deal|"
+        r"purchase order|mou)\b", re.I)),
+    ("Guidance", re.compile(
+        r"\b(guidance|outlook|forecast|raises? (?:full[- ]year |fy )?guidance|"
+        r"cuts? (?:full[- ]year |fy )?guidance|reaffirm)\b", re.I)),
+    ("FDA", re.compile(r"\b(fda|pdufa|approval|cleared|clearance|phase [123]|bla|nda)\b", re.I)),
+    ("Rating", re.compile(
+        r"\b(upgrad(?:e|es|ed)|downgrad(?:e|es|ed)|initiat(?:e|es|ed)|price[- ]target|"
+        r"pt (?:raise|cut)|overweight|underweight|outperform|underperform)\b", re.I)),
+)
+
+_RATING_WORDS = _DEAL_PATTERNS[-1][1]
+
+
+def deal_tags(text: str) -> list[str]:
+    """Which deal/catalyst buckets a headline falls into (may be empty)."""
+    return [name for name, pat in _DEAL_PATTERNS if pat.search(text or "")]
+
+
+def news(ticker: str, as_of: str, days: int = 14) -> Block:
+    """Recent articles naming ``ticker``, with Massive sentiment and deal tags for the rail."""
     title = f"Massive news with sentiment, last {days} days"
     end = datetime.strptime(as_of, "%Y-%m-%d") + timedelta(days=1)
     try:
@@ -98,23 +127,44 @@ def news(ticker: str, as_of: str, days: int = 7) -> Block:
         return _unavailable(title, exc)
     articles = data.get("results") or []
     if not articles:
-        return Block(title, True, {"articles": 0})
+        return Block(title, True, {"articles": 0, "stories": [], "deals": []})
 
     tones: Counter = Counter()
-    lines, timeline = [], []
+    lines, timeline, stories = [], [], []
     for a in articles:
         insight = next((i for i in a.get("insights") or [] if i.get("ticker") == ticker.upper()), None)
         tone = (insight or {}).get("sentiment") or "unrated"
         tones[tone] += 1
-        if len(lines) < 15:
-            reason = f" — {_clip(insight.get('sentiment_reasoning'), 200)}" if insight else ""
-            lines.append(f"- [{(a.get('published_utc') or '')[:10]} · {(a.get('publisher') or {}).get('name', '?')}"
-                         f" · {tone}] {_clip(a.get('title'), 160)}{reason}")
+        url = a.get("article_url") or a.get("url") or ""
         publisher = (a.get("publisher") or {}).get("name") or "?"
-        timeline.append({"at": a.get("published_utc") or "", "kind": "wire" if any(w in publisher.lower() for w in WIRES)
-                         else "media", "source": publisher, "text": _clip(a.get("title"), 140), "tone": tone,
-                         "tickers": len(a.get("tickers") or [])})
+        title_text = a.get("title") or ""
+        tags = deal_tags(f"{title_text} {a.get('description') or ''}")
+        kind = "wire" if any(w in publisher.lower() for w in WIRES) else "media"
+        reason = (insight or {}).get("sentiment_reasoning") or ""
+        story = {
+            "date": (a.get("published_utc") or "")[:10],
+            "publisher": publisher,
+            "title": _clip(title_text, 160),
+            "description": _clip(a.get("description") or "", 220),
+            "tone": tone,
+            "reason": _clip(reason, 180) if reason else "",
+            "url": url,
+            "kind": kind,
+            "tickers": len(a.get("tickers") or []),
+            "tags": tags,
+        }
+        stories.append(story)
+        if len(lines) < 15:
+            tag_bit = f" [{', '.join(tags)}]" if tags else ""
+            reason_bit = f" — {_clip(reason, 200)}" if reason else ""
+            link = f" ({url})" if url else ""
+            lines.append(f"- [{story['date']} · {publisher} · {tone}] {_clip(title_text, 160)}"
+                         f"{tag_bit}{reason_bit}{link}")
+        timeline.append({"at": a.get("published_utc") or "", "kind": kind, "source": publisher,
+                         "text": _clip(title_text, 140), "tone": tone,
+                         "tickers": len(a.get("tickers") or []), "url": url, "tags": tags})
     rated = tones["positive"] + tones["negative"] + tones["neutral"]
+    deals = [s for s in stories if s["tags"]]
     metrics = {
         "articles": len(articles),
         "positive": tones["positive"],
@@ -122,8 +172,32 @@ def news(ticker: str, as_of: str, days: int = 7) -> Block:
         "neutral": tones["neutral"],
         "net_tone": round((tones["positive"] - tones["negative"]) / rated, 2) if rated else None,
         "publishers": len({(a.get("publisher") or {}).get("name") for a in articles}),
+        "rating_actions": _rating_action_headlines(articles),
+        "stories": stories[:20],
+        "deals": deals[:12],
+        "wire_count": sum(1 for s in stories if s["kind"] == "wire"),
+        "media_count": sum(1 for s in stories if s["kind"] == "media"),
+        "days": days,
     }
     return Block(title, True, metrics, lines, timeline=timeline)
+
+
+def _rating_action_headlines(articles: list) -> list[dict]:
+    """Massive headlines that look like Street rating actions, with links when present."""
+    out = []
+    for a in articles:
+        title = a.get("title") or ""
+        if not _RATING_WORDS.search(title):
+            continue
+        out.append({
+            "date": (a.get("published_utc") or "")[:10],
+            "publisher": (a.get("publisher") or {}).get("name") or "?",
+            "title": _clip(title, 140),
+            "url": a.get("article_url") or a.get("url") or "",
+        })
+        if len(out) >= 5:
+            break
+    return out
 
 
 # --------------------------------------------------------------------- profile
@@ -190,12 +264,16 @@ def peer_moves(ticker: str, as_of: str, frame, limit: int = 6) -> Block:
     r20 = sorted(r for _, _, r in rows if r is not None)
     median5 = r5[len(r5) // 2] if r5 else None
     median20 = r20[len(r20) // 2] if r20 else None
+    peer_rows = [{"ticker": p, "ret_5d_pct": r5_, "ret_20d_pct": r20_} for p, r5_, r20_ in rows]
     metrics = {
         "peers": names,
+        "peer_rows": peer_rows,
         "peer_median_5d_pct": median5,
         "peer_median_20d_pct": median20,
         "vs_peers_5d_pts": round(mine5 - median5, 1) if mine5 is not None and median5 is not None else None,
         "vs_peers_20d_pts": round(mine20 - median20, 1) if mine20 is not None and median20 is not None else None,
+        "ret_5d_pct": mine5,
+        "ret_20d_pct": mine20,
     }
     lines = [f"- {p}: 5d {r5_:+.1f}%, 20d {r20_:+.1f}%" if r5_ is not None and r20_ is not None
              else f"- {p}: no price history" for p, r5_, r20_ in rows]
@@ -281,3 +359,59 @@ def short_flow(ticker: str, as_of: str) -> Block:
     return Block(title, True, metrics, lines,
                  note="short-volume ratio counts off-exchange short sales, market makers' included; "
                       "read its change, not its level")
+
+
+# --------------------------------------------------------- wire & tape rail
+
+def rail_from_dossier(d) -> dict:
+    """Structured Massive panel for the HTML card: news, deals, peers, short structure.
+
+    Reads blocks the desk already collected — no extra API calls.
+    """
+    news_m = d.m("massive_news") if hasattr(d, "m") else {}
+    peers_m = d.m("peers") if hasattr(d, "m") else {}
+    short_m = d.m("short_flow") if hasattr(d, "m") else {}
+    yahoo_short = d.m("short") if hasattr(d, "m") else {}
+    price_m = d.m("price") if hasattr(d, "m") else {}
+    sec_m = d.m("sec") if hasattr(d, "m") else {}
+    profile_m = d.m("profile") if hasattr(d, "m") else {}
+
+    stories = list(news_m.get("stories") or [])
+    deals = list(news_m.get("deals") or [])
+    # SEC offering filings reinforce dilution / offering deals even without a headline hit.
+    offering_n = int(sec_m.get("offering_filings") or 0)
+    if offering_n and not any("Offering" in (s.get("tags") or []) for s in deals):
+        deals = [{
+            "date": "", "publisher": "SEC", "title": f"{offering_n} offering-related filing(s) in window",
+            "description": "Registration / prospectus activity on EDGAR", "tone": "unrated",
+            "reason": "", "url": "", "kind": "wire", "tickers": 1, "tags": ["Offering"],
+        }, *deals][:12]
+
+    available = bool(news_m.get("articles") or peers_m.get("peers") or short_m or offering_n)
+    return {
+        "available": available,
+        "articles": news_m.get("articles") or 0,
+        "net_tone": news_m.get("net_tone"),
+        "wire_count": news_m.get("wire_count") or 0,
+        "media_count": news_m.get("media_count") or 0,
+        "days": news_m.get("days") or 14,
+        "stories": stories[:12],
+        "deals": deals[:8],
+        "peers": peers_m.get("peer_rows") or [
+            {"ticker": t, "ret_5d_pct": None, "ret_20d_pct": None} for t in (peers_m.get("peers") or [])
+        ],
+        "vs_peers_5d_pts": peers_m.get("vs_peers_5d_pts"),
+        "vs_peers_20d_pts": peers_m.get("vs_peers_20d_pts"),
+        "peer_median_5d_pct": peers_m.get("peer_median_5d_pct"),
+        "short_interest": short_m.get("short_interest"),
+        "days_to_cover": short_m.get("days_to_cover") or yahoo_short.get("days_to_cover"),
+        "si_change_vs_prior_report_pct": short_m.get("si_change_vs_prior_report_pct"),
+        "short_vol_ratio_5d_pct": short_m.get("short_vol_ratio_5d_pct"),
+        "short_vol_ratio_shift_pts": short_m.get("short_vol_ratio_shift_pts"),
+        "short_pct_float": yahoo_short.get("short_pct_float"),
+        "float_shares": profile_m.get("float") or yahoo_short.get("float"),
+        "ret_1d_pct": price_m.get("ret_1d_pct"),
+        "ret_5d_pct": price_m.get("ret_5d_pct"),
+        "volume_vs_20d_avg": price_m.get("volume_vs_20d_avg"),
+        "offering_filings": offering_n,
+    }

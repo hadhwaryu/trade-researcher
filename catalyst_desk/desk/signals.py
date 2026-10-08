@@ -20,8 +20,16 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 
-from catalyst_desk.dataflows.sources import consumer, events, flow, massive, social
-from catalyst_desk.dataflows.sources.social import log_scale
+from catalyst_desk.dataflows.sources import (
+    consumer,
+    events,
+    flow,
+    hype as hype_src,
+    massive,
+    social,
+    street,
+)
+from catalyst_desk.dataflows.sources.social import Feed, log_scale
 from catalyst_desk.dataflows.symbols import crypto_base
 
 logger = logging.getLogger(__name__)
@@ -132,7 +140,19 @@ def collect(ticker: str, as_of: str, benchmark: str = "SPY") -> Dossier:
         opt_f = pool.submit(flow.options, ticker, as_of, spot, next_report)
 
         dossier.social = {"stocktwits": st_f.result(), "reddit": rd_f.result(), "x": x_f.result()}
+        # ApeWisdom is free and fast; YouTube only when a key is set (quota-limited).
+        ape = hype_src.apewisdom_for(ticker, as_of)
+        dossier.social["apewisdom"] = Feed("ApeWisdom", ape.get("available", False), ape,
+                                          note=ape.get("note") or "")
+        yt = hype_src.fetch_youtube(ticker, as_of) if hype_src.youtube_configured() else {
+            "available": False, "note": "set YOUTUBE_API_KEY (free YouTube Data API v3 key)"}
+        dossier.social["youtube"] = Feed("YouTube", yt.get("available", False), yt, note=yt.get("note") or "")
         dossier.consumer = cons_f.result()
+        mnews = mnews_f.result() if mnews_f else None
+        street_view = street.fetch(ticker, price_block.metrics.get("close") if price_block.available else None)
+        if mnews and mnews.available:
+            street_view["rating_news"] = (mnews.metrics or {}).get("rating_actions") or []
+        street_view["related"] = street.related_links(ticker)
         blocks = {
             "price": price_block,
             "options": opt_f.result(),
@@ -144,9 +164,11 @@ def collect(ticker: str, as_of: str, benchmark: str = "SPY") -> Dossier:
             "prediction": pm_f.result(),
             "profile": prof_f.result() if prof_f else _yahoo_profile(info),
             "revenue": rev_f.result() if rev_f else None,
-            "massive_news": mnews_f.result() if mnews_f else None,
+            "massive_news": mnews,
             "short_flow": mshort_f.result() if mshort_f else None,
             "peers": peers_f.result() if peers_f else None,
+            "street": events.Block("Street / analyst (Yahoo)", bool(street_view.get("available")),
+                                   street_view, note=street_view.get("note") or ""),
         }
         dossier.blocks = {k: v for k, v in blocks.items() if v is not None}
     dossier.trending = social.trending_entry(ticker)

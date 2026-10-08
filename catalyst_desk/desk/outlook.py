@@ -58,6 +58,7 @@ class Moment:
     kind: str
     source: str
     text: str
+    url: str = ""
 
     def when(self, as_of: datetime, seen_until: datetime | None = None) -> str:
         """The New York time, marked "(ahead)" when it is after the analysis date.
@@ -126,7 +127,8 @@ class Brief:
     def title(self) -> str:
         name = f" · {self.name}" if self.name and self.name != self.ticker else ""
         dec = self.decision
-        call = f"{dec.setup} · {dec.chance_text()} in 2 weeks" if dec else self.signal
+        call = (f"{dec.setup} · {dec.chance_text()}"
+                + (f" · target {dec.target_text()}" if getattr(dec, "target", None) else "")) if dec else self.signal
         return f"{self.ticker}{name} · {call} · evidence {_REAL[self.level].lower()} ({self.verified})"
 
     def sections(self) -> list[tuple[str, list[str]]]:
@@ -185,7 +187,7 @@ def timeline(d, verification=None, days_back: int = 10, days_ahead: int = 60, me
     raw = [e for s in sources if s is not None and s.available for e in getattr(s, "timeline", [])]
     if verification is not None:
         raw += [{"at": t.at.isoformat(), "kind": "flag", "source": f"Flagged by {t.source}",
-                 "text": t.headline} for t in verification.triggers]
+                 "text": t.headline, "url": getattr(t, "url", "") or ""} for t in verification.triggers]
     moments = []
     for e in raw:
         parsed = _parse(e.get("at", ""))
@@ -198,7 +200,8 @@ def timeline(d, verification=None, days_back: int = 10, days_ahead: int = 60, me
         naive = at.astimezone(_NY).replace(tzinfo=None) if timed else at
         if not start <= naive <= end:
             continue
-        moments.append(Moment(at, timed, e.get("kind", ""), e.get("source", ""), e.get("text", "")))
+        moments.append(Moment(at, timed, e.get("kind", ""), e.get("source", ""), e.get("text", ""),
+                              url=e.get("url") or ""))
     unique = {}
     for m in moments:  # the same headline from two feeds, or two copies of one filing, show once
         unique.setdefault((m.source.lower()[:12], m.text.lower()[:60], _key(m).date()), m)
@@ -560,10 +563,22 @@ _REAL = {"VERIFIED": "Solid", "CORROBORATED": "Fairly solid", "REPORTED": "Parti
 def plain(ticker: str, price: dict, dec, verified: int, kind: str, why: str) -> str:
     """The whole call in a few sentences anyone can read."""
     close = f" (${price['close']:,.2f})" if price.get("close") else ""
-    parts = [f"{ticker}{close}: {dec.setup.lower()}. {dec.chance_text().capitalize()} two weeks from now is the "
-             f"likelier outcome ({dec.p_up}% chance it is higher; its history alone says {dec.prior}%)."]
-    if dec.low is not None:
+    parts = [f"{ticker}{close}: {dec.setup.lower()}. {dec.odds_line()} "
+             f"(its history alone says {dec.prior}% of the time it was higher)."]
+    if getattr(dec, "target", None) is not None:
+        parts.append(f"About-two-week target {dec.target_band_text()}.")
+    elif dec.low is not None:
         parts.append(f"Over two weeks it usually lands between {dec.low:+.1f}% and {dec.high:+.1f}%.")
+    if getattr(dec, "hype_score", None) is not None:
+        vel = f", {dec.velocity}× usual" if getattr(dec, "velocity", None) else ""
+        parts.append(f"Hype: {dec.hype_short.lower()} ({dec.hype_verdict.lower()}, score {dec.hype_score}/100"
+                     f"{vel}, {dec.breadth} platform(s) elevated).")
+    for h in getattr(dec, "horizons", []) or []:
+        if h.sessions == 10:
+            continue  # already covered by the two-week line
+        parts.append(f"Next {h.label}: {h.chance_text()}"
+                     + (f", target {h.target_text()}" if h.target is not None else "")
+                     + f" — {h.hype_outlook}.")
     lean = "leans up" if dec.sentiment >= 15 else "leans down" if dec.sentiment <= -15 else "is mixed"
     parts.append(f"Sentiment {lean} ({dec.agree_up} source(s) up, {dec.agree_down} down); the evidence for this "
                  f"{CATALYST_TYPES.get(kind, 'catalyst').lower()} is {_REAL[level(verified)].lower()} ({verified}/100).")
@@ -666,7 +681,7 @@ def build(result, verification=None) -> Brief | None:
     flat = max(100 - k["p_up_pct"] - k["p_down_pct"], 0)
     tier, phrase = signal(verified, edge, k["p_up_pct"], k["p_down_pct"])
     by = _when(d.as_of, call.get("horizon_days"))
-    dec = decide(d, call, k, verified)
+    dec = decide(d, call, k, verified, verification)
     return Brief(
         ticker=result.ticker, name=d.name, as_of=d.as_of,
         seen_until=datetime.now(UTC) if d.as_of == get_current_date() else None, headline=call.get("headline") or _catalyst(call),

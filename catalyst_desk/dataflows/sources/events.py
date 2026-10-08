@@ -83,6 +83,21 @@ _PRIMARY_ITEMS = MATERIAL_ITEMS | {"2.02"}
 _OFFERING_FORMS = ("S-1", "S-3", "F-1", "F-3", "424B")
 _HOLDER_FORMS = ("SC 13D", "SC 13G", "SCHEDULE 13D", "SCHEDULE 13G")
 _SUBMISSIONS = "https://data.sec.gov/submissions/CIK{cik}.json"
+_ARCHIVES = "https://www.sec.gov/Archives/edgar/data"
+
+
+def _filing_url(cik: str, accession: str, primary_doc: str = "") -> str:
+    """Clickable EDGAR document (or index) URL when accession is present."""
+    if not cik or not accession:
+        return ""
+    try:
+        cik_n = str(int(str(cik).lstrip("0") or "0"))
+    except ValueError:
+        cik_n = str(cik).lstrip("0") or cik
+    acc_nodash = accession.replace("-", "")
+    if primary_doc:
+        return f"{_ARCHIVES}/{cik_n}/{acc_nodash}/{primary_doc}"
+    return f"{_ARCHIVES}/{cik_n}/{acc_nodash}/{accession}-index.html"
 _FORM_MEANING = {"S-1": "registration of new shares", "S-3": "shelf registration of new shares",
                  "F-1": "registration of new shares", "F-3": "shelf registration of new shares",
                  "424B5": "prospectus: shares being sold now", "424B3": "prospectus: shares for resale",
@@ -107,17 +122,29 @@ def sec_filings(ticker: str, as_of: str, days: int = 45) -> Block:
         return Block(title, False, note=f"SEC submissions unavailable ({type(exc).__name__})")
 
     end, start = _date(as_of), _date(as_of) - timedelta(days=days)
+
+    def _at(key, i, default=""):
+        vals = recent.get(key) or []
+        return vals[i] if i < len(vals) and vals[i] else default
+
     rows = []
     for i, form in enumerate(recent["form"]):
         filed = _date(recent["filingDate"][i])
         if start <= filed <= end:
-            rows.append((recent["filingDate"][i], form, recent.get("items", [""] * (i + 1))[i] or "",
-                         recent.get("primaryDocDescription", [""] * (i + 1))[i] or "",
-                         (recent.get("acceptanceDateTime") or [""] * (i + 1))[i] or recent["filingDate"][i]))
+            rows.append({
+                "date": recent["filingDate"][i],
+                "form": form,
+                "items": _at("items", i),
+                "desc": _at("primaryDocDescription", i),
+                "accepted": _at("acceptanceDateTime", i, recent["filingDate"][i]),
+                "accession": _at("accessionNumber", i),
+                "primary_doc": _at("primaryDocument", i),
+                "url": _filing_url(cik, _at("accessionNumber", i), _at("primaryDocument", i)),
+            })
 
     def count(match, within=days):
         cut = end - timedelta(days=within)
-        return sum(1 for d, f, *_ in rows if match(f.upper()) and _date(d) >= cut)
+        return sum(1 for r in rows if match(r["form"].upper()) and _date(r["date"]) >= cut)
 
     def starts(*prefixes):
         return lambda form: form.startswith(prefixes)
@@ -125,8 +152,8 @@ def sec_filings(ticker: str, as_of: str, days: int = 45) -> Block:
     def form4(form):
         return form in ("4", "4/A")
 
-    material = sorted({it.strip() for d, f, items, *_ in rows if f.startswith("8-K")
-                       for it in items.split(",") if it.strip() in MATERIAL_ITEMS})
+    material = sorted({it.strip() for r in rows if r["form"].startswith("8-K")
+                       for it in r["items"].split(",") if it.strip() in MATERIAL_ITEMS})
     metrics = {
         "filings": len(rows),
         "8k_last_10d": count(starts("8-K"), 10),
@@ -139,17 +166,21 @@ def sec_filings(ticker: str, as_of: str, days: int = 45) -> Block:
         "holder_13d_13g": count(starts(*_HOLDER_FORMS)),
     }
     lines, timeline = [], []
-    for d, f, items, desc, accepted in rows:
+    for r in rows:
+        f, items, desc = r["form"], r["items"], r["desc"]
         if f in ("4", "4/A", "144"):
             continue  # counted above; one line each would bury the rest
         meaning = "; ".join(ITEMS_8K.get(it.strip(), it.strip()) for it in items.split(",") if it.strip())
-        lines.append(f"- {d} {f}" + (f": {meaning}" if meaning else "") + (f" ({desc})" if desc and not meaning else ""))
+        link = f" {r['url']}" if r["url"] else ""
+        lines.append(f"- {r['date']} {f}" + (f": {meaning}" if meaning else "")
+                     + (f" ({desc})" if desc and not meaning else "") + link)
         moving = f.startswith(("8-K", *_OFFERING_FORMS, *_HOLDER_FORMS)) and (
             not f.startswith("8-K") or any(it.strip() in _PRIMARY_ITEMS for it in items.split(",")))
-        if moving and _date(d) >= end - timedelta(days=14):
+        if moving and _date(r["date"]) >= end - timedelta(days=14):
             what = "; ".join(f"{it.strip()} {ITEMS_8K.get(it.strip(), '')}" for it in items.split(",")
                              if it.strip() in _PRIMARY_ITEMS) or _FORM_MEANING.get(f.split("/")[0], desc or "filed")
-            timeline.append({"at": accepted, "kind": "primary", "source": f"SEC {f}", "text": what})
+            timeline.append({"at": r["accepted"], "kind": "primary", "source": f"SEC {f}", "text": what,
+                             "url": r["url"]})
     return Block(title, True, metrics, lines or ["- no filings beyond Forms 4/144 in the window"], timeline=timeline)
 
 
