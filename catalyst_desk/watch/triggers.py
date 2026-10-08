@@ -24,13 +24,13 @@ import json
 import logging
 import os
 import re
-import xml.etree.ElementTree as ET
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
+import defusedxml.ElementTree as ET
 import requests
 from pydantic import BaseModel, Field
 
