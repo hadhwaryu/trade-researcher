@@ -11,14 +11,15 @@ from catalyst_desk.dataflows.symbols import safe_ticker_component
 from .outlook import lean, story
 from .runner import CatalystResult
 
-LEGEND = ("Decision: Bias · Action — Bias (Up/Down/Mixed/Flat) from ~2w/~2m horizons; "
-          "Action Setup when 2w chance, evidence and ≥2 sources agree; Crowded on Pump risk; "
-          "Wait otherwise; No edge when Flat. "
-          "Chance up (~2 wks): probability the price is higher about 10 trading days from now — not a % return. "
+LEGEND = ("Decision: Bias · Action (n/3) — Bias from ~2w/~2m horizons; "
+          "Action from Chance / Evidence / Sources: 3/3 Setup, 2/3 Wait, 0–1/3 No edge; "
+          "Crowded on Pump risk; Mixed horizons → Wait; Flat → No edge. "
+          "Usable ~2w: act-on chance (raw pulled toward 50% when gates/evidence/tape/pump are weak). "
+          "Raw is directional math only. Conviction 0–100 = trust in pressing the usable lean. "
           "Target: typical price after past weeks like this one (from today's close). Hype: Building / Peaking / "
           "Thin / Pump / Quiet. Talk vs usual: loudest platform vs this stock's own baseline. "
           "Hot platforms: how many platforms are elevated (≥2× their normal).")
-COLUMNS = ("#", "Ticker", "Price", "Decision", "Chance up (~2 wks)", "Target", "Hype", "Talk vs usual",
+COLUMNS = ("#", "Ticker", "Price", "Decision", "Usable ~2w", "Raw ~2w", "Target", "Hype", "Talk vs usual",
            "Hot platforms")
 
 
@@ -66,9 +67,12 @@ def summary_rows(results: list[CatalystResult]) -> list[dict]:
 def row_cells(r: dict) -> list[str]:
     c = r["card"]
     if not c or not c.decision:
-        return [str(r["rank"]), r["ticker"], "—", r["signal"], "—", "—", "—", "—", "—"]
+        return [str(r["rank"]), r["ticker"], "—", r["signal"], "—", "—", "—", "—", "—", "—"]
     dec = c.decision
-    return [str(r["rank"]), r["ticker"], c.cells.get("price", "—"), dec.setup, dec.chance_text(),
+    return [str(r["rank"]), r["ticker"], c.cells.get("price", "—"),
+            getattr(dec, "display_setup", None) or dec.setup,
+            getattr(dec, "usable_text", lambda: dec.chance_text())(),
+            dec.chance_text(),
             dec.target_text(), dec.hype_short,
             f"{dec.velocity}×" if dec.velocity is not None else "—",
             str(dec.breadth)]

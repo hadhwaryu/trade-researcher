@@ -35,7 +35,7 @@ _RUN_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{6}$")
 _PILL_RE = re.compile(
     r'class="pill[^"]*"[^>]*>('
     r'Up · Setup|Down · Setup|Up · Wait|Down · Wait|Mixed · Wait|'
-    r'Up · Crowded|Down · Crowded|Flat · No edge|'
+    r'Up · Crowded|Down · Crowded|Up · No edge|Down · No edge|Flat · No edge|'
     r'Bullish setup|Bearish setup|Wait for confirmation|No edge'
     r')</',
 )
@@ -47,6 +47,8 @@ _SETUP_SHORT = {
     "Mixed · Wait": "Mixed·Wait",
     "Up · Crowded": "Up·Crowded",
     "Down · Crowded": "Down·Crowded",
+    "Up · No edge": "Up·No edge",
+    "Down · No edge": "Down·No edge",
     "Flat · No edge": "No edge",
     # Legacy
     "Bullish setup": "Bullish",
@@ -80,7 +82,7 @@ def setup_mix_label(counts: dict[str, int]) -> str:
     """Compact mix for an archive row, e.g. ``3 Up·Setup · 2 Up·Wait · 1 No edge``."""
     order = (
         "Up · Setup", "Down · Setup", "Up · Wait", "Down · Wait", "Mixed · Wait",
-        "Up · Crowded", "Down · Crowded", "Flat · No edge",
+        "Up · Crowded", "Down · Crowded", "Up · No edge", "Down · No edge", "Flat · No edge",
         "Bullish setup", "Bearish setup", "Wait for confirmation", "No edge",
     )
     bits = []
