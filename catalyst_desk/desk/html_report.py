@@ -93,7 +93,13 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--ink2)}
 .decision{border:1px solid var(--line);border-left:6px solid var(--ink3);border-radius:12px;padding:14px 16px;
 margin:12px 0}.decision.up{border-left-color:var(--blue)}.decision.down{border-left-color:var(--red)}
 .decision .setup{font-size:24px;font-weight:700;margin-bottom:8px}.decision.up .setup{color:var(--blue)}
-.decision.down .setup{color:var(--red)}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+.decision.down .setup{color:var(--red)}
+.gates{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px;font-size:13px}
+.gate{background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.gate.ok{border-color:color-mix(in srgb,var(--good) 45%,var(--line))}
+.gate.bad{border-color:color-mix(in srgb,var(--red) 45%,var(--line));opacity:.92}
+.gate .mark{font-weight:700;margin-right:4px}.gate.ok .mark{color:var(--good)}.gate.bad .mark{color:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
 gap:10px;margin-bottom:10px}.stat .k{font-size:12px;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em}
 .stat .v{font-size:20px;font-weight:650}.stat .s{font-size:12px;color:var(--ink2)}
 table.board{width:100%;border-collapse:collapse}table.board td{padding:6px 8px;border-bottom:1px solid var(--line);
@@ -342,8 +348,8 @@ def _paths_and_base_rate(r, card, k, price: dict, dec=None) -> str:
 # ---------------------------------------------------------------- the card's parts
 
 _SETUP_CLASS = {
-    "Up · Setup": "up", "Up · Wait": "up", "Up · Crowded": "up",
-    "Down · Setup": "down", "Down · Wait": "down", "Down · Crowded": "down",
+    "Up · Setup": "up", "Up · Wait": "up", "Up · Crowded": "up", "Up · No edge": "up",
+    "Down · Setup": "down", "Down · Wait": "down", "Down · Crowded": "down", "Down · No edge": "down",
 }
 _HYPE_CLASS = {
     "Building": "up", "Emerging": "up", "Peaking": "down", "Fading": "down",
@@ -1039,35 +1045,69 @@ def _massive_rail(dossier, setup: str = "", p_up: int | None = None, bias: str =
             f'{overall}{tape}{deals_html}{stories_html}{peers_html}</div>')
 
 
+def _gates_html(dec) -> str:
+    """Chance / Evidence / Sources checklist under the Bias · Action headline."""
+    gates = getattr(dec, "gates", None) or []
+    if not gates:
+        return ""
+    chips = []
+    for g in gates:
+        cls = "ok" if g.passed else "bad"
+        chips.append(
+            f'<span class="gate {cls}"><span class="mark">{g.mark}</span>'
+            f'<b>{escape(g.name)}</b> {escape(g.detail)}</span>')
+    score = getattr(dec, "gate_score", None)
+    label = f"{score}/3" if score is not None else ""
+    return (f'<div class="gates" title="Tradability: 3/3 Setup · 2/3 Wait · 0–1/3 No edge">'
+            f'<span class="muted small" style="align-self:center">{escape(label)}</span>'
+            f'{"".join(chips)}</div>')
+
+
 def decision_box(dec, card) -> str:
-    """Bias · Action, two-week call / hype / Street / evidence; recipe + invalidation under stats."""
+    """Bias · Action + gates; usable chance (act-on) + raw; hype / Street / evidence; recipes."""
     cls = _SETUP_CLASS.get(dec.setup, "none")
     bias = getattr(dec, "bias", "") or ""
     arrow = ("↑" if bias == "Up" or dec.side == "up"
              else "↓" if bias == "Down" or dec.side == "down" else "→")
     lean = _call_lean(dec.setup, dec.p_up, bias)
+    label = getattr(dec, "display_setup", None) or dec.setup
+    usable = getattr(dec, "act_up", None)
+    if usable is None:
+        usable = dec.p_up
+    raw = dec.p_up
+    conv = getattr(dec, "conviction", 0) or 0
+    tape = getattr(dec, "tape_vs_lean", "mixed") or "mixed"
     if dec.target is not None:
         band = (f"${dec.target_low:,.2f}–${dec.target_high:,.2f}"
                 if dec.target_low is not None and dec.target_high is not None else "—")
         typ = f" · typical {dec.typical:+.1f}%" if dec.typical is not None else ""
-        call_v = f'{escape(dec.chance_text())} · {escape(dec.target_text())}'
-        call_s = f'~10 trading days · usual band {escape(band)}{typ} · {escape(dec.confidence)} confidence'
+        call_v = f'{usable}% usable · {escape(dec.target_text())}'
+        call_s = (f'raw {raw}% · conviction {conv}/100 · tape {escape(tape)} · '
+                  f'~10d · usual {escape(band)}{typ} · {escape(dec.confidence)} confidence')
     else:
-        call_v = escape(dec.chance_text())
-        call_s = f'~10 trading days · {escape(dec.confidence)} confidence · no dollar landing yet'
-    call = (f'<div class="stat"><div class="k">In ~2 weeks</div>'
+        call_v = f'{usable}% usable up'
+        call_s = (f'raw {raw}% · conviction {conv}/100 · tape {escape(tape)} · '
+                  f'~10d · {escape(dec.confidence)} confidence')
+    call = (f'<div class="stat"><div class="k">Act on (~2 weeks)</div>'
             f'<div class="v">{call_v}</div><div class="s">{call_s}</div></div>')
+    usable_line = getattr(dec, "usable_recipe", "") or ""
     recipe = getattr(dec, "chance_recipe", "") or ""
     inval = _invalidation_line(card, dec)
-    if recipe or inval:
-        recipe_html = f'<div class="recipe">{escape(recipe)}{inval}</div>'
-    else:
-        recipe_html = ""
+    recipe_bits = []
+    if usable_line:
+        recipe_bits.append(escape(usable_line))
+    if recipe:
+        recipe_bits.append(escape(recipe))
+    if inval:
+        recipe_bits.append(inval)
+    recipe_html = (f'<div class="recipe">{"<br>".join(recipe_bits)}</div>'
+                   if recipe_bits else "")
     street_pill = _street_chip(getattr(dec, "street", None) or {}, lean)
     ev_kind = _judge_evidence(card)
     return f"""
   <div class="decision {cls}">
-    <div class="setup">{arrow} {escape(dec.setup)}</div>
+    <div class="setup">{arrow} {escape(label)}</div>
+    {_gates_html(dec)}
     <div class="stats">
       {call}
       {_hype_box(dec)}
@@ -1225,7 +1265,7 @@ def _board_table_html(rows_data: list[tuple]) -> str:
             f'<td>{escape(price)}</td>'
             f'<td>{escape(analyst)}</td>'
             f'<td class="small muted">{escape(today)}</td>'
-            f'<td>{escape(dec.setup)}</td>'
+            f'<td>{escape(getattr(dec, "display_setup", None) or dec.setup)}</td>'
             f'<td>{escape(hype)}{escape(vel)}</td>'
             f'<td>{escape(tgt_2w)}</td>'
             f'<td>{escape(tgt_2m)}</td>'

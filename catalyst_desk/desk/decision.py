@@ -5,25 +5,23 @@ The sentiment board reads every source the desk collected and says which way it
 points (up, down or neither), how strongly, and why, in one line each. The board
 nets out to a sentiment score from -100 to +100.
 
-The two-week chance that the stock is higher starts from its own base rate (how
-often it rose over 10 sessions after past weeks like this one), then moves in
-log-odds for the sentiment board and for the judge's one-to-two-week call, each
-as one input among several. It is held between 25% and 80% until the track record
-can calibrate it.
+**Raw** two-week chance (``p_up``) starts from this stock's similar-week base rate,
+then moves in log-odds for the sentiment board and the judge's near-term call,
+clipped 25–80%. That number is directional math only — evidence / gates / tape /
+hype do not enter it.
+
+**Usable** chance (``usable_up``) is the number to act on: raw pulled toward 50%
+when quality is weak (missing gates, thin evidence, tape fighting the lean, pump
+risk). Strong tape can shave a little off the haircut. Conviction (0–100) is how
+hard to press that usable lean.
 
 The label splits stance from tradability:
 
 * **Bias** (Up / Down / Mixed / Flat) — lean from ~2w and ~2m horizon chances.
-  Conflicting horizons → Mixed; both near a coin flip → Flat.
-* **Action** (Setup / Wait / No edge / Crowded) — whether to press now.
-  Setup needs 2w chance + evidence (≥50) + ≥2 agreeing sources in the bias direction.
-  Pump-risk hype blocks Setup → Crowded (timing brake, does not flip Bias).
-  Flat bias → No edge; otherwise Wait.
+* **Action** — Chance / Evidence / Sources gates: 3/3 Setup, 2/3 Wait, 0–1/3 No edge.
+  Pump → Crowded; Flat → No edge; Mixed → Wait.
 
-Display string ``setup`` is ``"{bias} · {action}"`` (e.g. ``Up · Setup``).
-
-Alongside that call, the desk also measures cross-platform hype (phase, score,
-velocity, breadth) and price chances at three horizons (2 weeks, 2 months, 6 months).
+Display ``setup`` is ``"{bias} · {action}"``; UI appends ``(n/3)`` via ``display_setup``.
 """
 
 from __future__ import annotations
@@ -48,6 +46,18 @@ HORIZONS = ((10, "2 weeks", "similar_10d"), (42, "2 months", "similar_42d"), (12
 # Bias · Action vocabulary (``Decision.setup`` is ``f"{bias} · {action}"``).
 BIAS_UP, BIAS_DOWN, BIAS_MIXED, BIAS_FLAT = "Up", "Down", "Mixed", "Flat"
 ACTION_SETUP, ACTION_WAIT, ACTION_NO_EDGE, ACTION_CROWDED = "Setup", "Wait", "No edge", "Crowded"
+
+
+@dataclass
+class Gate:
+    """One tradability check: Chance, Evidence, or Sources."""
+    name: str
+    passed: bool
+    detail: str
+
+    @property
+    def mark(self) -> str:
+        return "✓" if self.passed else "✗"
 
 
 @dataclass
@@ -113,8 +123,8 @@ class Horizon:
 
 @dataclass
 class Decision:
-    setup: str  # display: "{bias} · {action}" (e.g. "Up · Setup")
-    p_up: int  # chance (%) the stock is higher ~10 sessions later; drives Action=Setup rules
+    setup: str  # "{bias} · {action}" (e.g. "Up · Setup"); use display_setup for (n/3)
+    p_up: int  # chance (%) the stock is higher ~10 sessions later; one of three Action gates
     prior: int
     prior_source: str
     sentiment: int
@@ -154,6 +164,16 @@ class Decision:
     top_threads: list[dict] = field(default_factory=list)
     # Trump Truth / X statement triggers for the card rail.
     statements: list[dict] = field(default_factory=list)
+    # Tradability checklist: Chance / Evidence / Sources (empty when Flat).
+    gates: list[Gate] = field(default_factory=list)
+    gate_score: int | None = None  # 0–3 when gates scored; None when Flat
+    # Act-on probability: raw p_up haircut toward 50 when quality is weak.
+    usable_up: int | None = None
+    usable_penalty: int = 0
+    usable_reasons: list[str] = field(default_factory=list)
+    usable_recipe: str = ""
+    tape_vs_lean: str = "mixed"  # support | fight | mixed
+    conviction: int = 0  # 0–100 trust in pressing the usable lean
 
     @property
     def side(self) -> str:
@@ -164,10 +184,26 @@ class Decision:
         return "up" if self.p_up >= 55 else "down" if self.p_up <= 45 else "none"
 
     @property
+    def display_setup(self) -> str:
+        """Bias · Action with (n/3) when the tradability gates were scored."""
+        if self.gate_score is None:
+            return self.setup
+        return f"{self.setup} ({self.gate_score}/3)"
+
+    @property
+    def act_up(self) -> int:
+        """Chance-up to act on (usable when set, else raw)."""
+        return self.p_up if self.usable_up is None else self.usable_up
+
+    def usable_text(self) -> str:
+        """Short table label for the act-on chance."""
+        return f"{self.act_up}% usable up"
+
+    @property
     def strength(self) -> int:
-        """For sorting: Setup first, then Crowded, Wait, No edge; then |p_up−50|, then hype."""
+        """For sorting: Setup first, then Crowded, Wait, No edge; then usable extremity + conviction."""
         rank = {ACTION_SETUP: 3, ACTION_CROWDED: 2, ACTION_WAIT: 1, ACTION_NO_EDGE: 0}.get(self.action, 0)
-        return rank * 1000 + abs(self.p_up - 50) * 10 + min(self.hype_score, 99)
+        return rank * 1000 + abs(self.act_up - 50) * 10 + min(self.conviction, 99)
 
     @property
     def hype_short(self) -> str:
@@ -495,9 +531,30 @@ def classify_bias(p_2w: int, p_2m: int | None) -> str:
     return BIAS_FLAT
 
 
+def tradability_gates(bias: str, p_up: int, evidence: int, agree_up: int, agree_down: int) -> list[Gate]:
+    """Chance / Evidence / Sources for a directional (or Mixed) lean. Empty when Flat."""
+    if bias == BIAS_FLAT:
+        return []
+    if bias == BIAS_DOWN or (bias == BIAS_MIXED and p_up < 50):
+        chance_ok = p_up <= 40
+        chance_detail = f"{p_up}% ≤ 40" if chance_ok else f"{p_up}% (need ≤40)"
+        n_src = agree_down
+    else:
+        chance_ok = p_up >= 60
+        chance_detail = f"{p_up}% ≥ 60" if chance_ok else f"{p_up}% (need ≥60)"
+        n_src = agree_up
+    ev_ok = evidence >= 50
+    src_ok = n_src >= 2
+    return [
+        Gate("Chance", chance_ok, chance_detail),
+        Gate("Evidence", ev_ok, f"{evidence}/100" + (" ≥ 50" if ev_ok else " (need ≥50)")),
+        Gate("Sources", src_ok, f"{n_src} agreeing" + ("" if src_ok else " (need ≥2)")),
+    ]
+
+
 def classify_action(bias: str, p_up: int, evidence: int, agree_up: int, agree_down: int,
                     phase: str, hype_verdict: str) -> str:
-    """Tradability now. Pump-risk hype → Crowded; never flips Bias.
+    """Tradability from the 2-of-3 gate score. Pump-risk → Crowded; never flips Bias.
 
     ``phase`` is accepted for call-site symmetry with hype measure; Peaking stays in the
     Hype column and does not by itself block Setup.
@@ -509,16 +566,148 @@ def classify_action(bias: str, p_up: int, evidence: int, agree_up: int, agree_do
         return ACTION_CROWDED
     if bias == BIAS_MIXED:
         return ACTION_WAIT
-    if bias == BIAS_UP and p_up >= 60 and evidence >= 50 and agree_up >= 2:
+    n = sum(1 for g in tradability_gates(bias, p_up, evidence, agree_up, agree_down) if g.passed)
+    if n >= 3:
         return ACTION_SETUP
-    if bias == BIAS_DOWN and p_up <= 40 and evidence >= 50 and agree_down >= 2:
-        return ACTION_SETUP
-    return ACTION_WAIT
+    if n >= 2:
+        return ACTION_WAIT
+    return ACTION_NO_EDGE
 
 
 def label_setup(bias: str, action: str) -> str:
-    """Board / card display string."""
+    """Board / card base string (append (n/3) via Decision.display_setup)."""
     return f"{bias} · {action}"
+
+
+def _lean_from_bias(bias: str, p_up: int) -> int:
+    """+1 up / -1 down / 0 none — for tape-vs-call votes."""
+    if bias == BIAS_UP:
+        return 1
+    if bias == BIAS_DOWN:
+        return -1
+    if p_up >= 55:
+        return 1
+    if p_up <= 45:
+        return -1
+    return 0
+
+
+def tape_vs_lean(d, lean: int) -> str:
+    """Massive wire/shorts/peers vs the call lean → support | fight | mixed.
+
+    Uses blocks already on the dossier (no extra API). Empty tape → mixed.
+    """
+    if lean == 0 or d is None:
+        return "mixed"
+    try:
+        from catalyst_desk.dataflows.sources.massive import rail_from_dossier
+        rail = rail_from_dossier(d)
+    except Exception:
+        return "mixed"
+    if not rail.get("available"):
+        return "mixed"
+    score = 0  # +support / -fight vs lean
+    tone = rail.get("net_tone")
+    if tone is not None:
+        if tone >= 0.15:
+            score += 1 if lean > 0 else -1
+        elif tone <= -0.15:
+            score += 1 if lean < 0 else -1
+    chg = rail.get("si_change_vs_prior_report_pct")
+    if chg is not None:
+        if chg >= 10:
+            score += -1 if lean > 0 else 1
+        elif chg <= -10:
+            score += 1 if lean > 0 else -1
+    vs5 = rail.get("vs_peers_5d_pts")
+    if vs5 is not None:
+        if vs5 >= 2:
+            score += 1 if lean > 0 else -1
+        elif vs5 <= -2:
+            score += -1 if lean > 0 else 1
+    if score >= 2:
+        return "support"
+    if score <= -2:
+        return "fight"
+    return "mixed"
+
+
+def usable_chance(p_up: int, evidence: int, gate_score: int | None, hype_verdict: str,
+                  tape_kind: str, phase: str = "") -> tuple[int, int, list[str]]:
+    """Haircut raw ``p_up`` toward 50 when quality is weak.
+
+    Returns ``(usable_up, penalty_points, reason bits)``. Does not change raw ``p_up``.
+    """
+    penalty = 0
+    reasons: list[str] = []
+    if gate_score is None:
+        penalty += 8
+        reasons.append("no gates (flat)")
+    elif gate_score <= 0:
+        penalty += 14
+        reasons.append("gates 0/3")
+    elif gate_score == 1:
+        penalty += 10
+        reasons.append("gates 1/3")
+    elif gate_score == 2:
+        penalty += 6
+        reasons.append("gates 2/3")
+    if evidence < 30:
+        penalty += 12
+        reasons.append(f"thin evidence {evidence}")
+    elif evidence < 50:
+        penalty += 8
+        reasons.append(f"soft evidence {evidence}")
+    elif evidence < 70:
+        penalty += 3
+        reasons.append(f"fair evidence {evidence}")
+    if hype_verdict == "Pump risk":
+        penalty += 10
+        reasons.append("pump risk")
+    elif phase == "Peaking":
+        penalty += 4
+        reasons.append("hype peaking")
+    if tape_kind == "fight":
+        penalty += 8
+        reasons.append("tape fights lean")
+    elif tape_kind == "support" and penalty:
+        shave = min(2, penalty)
+        penalty -= shave
+        reasons.append("tape confirms (−2)")
+    pull = 1 if p_up >= 50 else -1
+    usable = int(round(p_up - pull * penalty))
+    usable = max(P_MIN, min(P_MAX, usable))
+    return usable, penalty, reasons
+
+
+def usable_recipe_text(p_up: int, usable_up: int, penalty: int, reasons: list[str]) -> str:
+    """Plain line: raw → haircut → usable."""
+    if usable_up == p_up and not penalty:
+        return f"Usable chance equals raw {p_up}% — quality did not haircut the lean."
+    why = "; ".join(reasons) if reasons else "quality haircut"
+    return (f"Raw {p_up}% chance up → usable {usable_up}% "
+            f"(pulled {penalty} pts toward a coin flip: {why}).")
+
+
+def conviction_score(usable_up: int, gate_score: int | None, evidence: int,
+                     tape_kind: str, hype_verdict: str) -> int:
+    """0–100 trust in pressing the usable lean (extremity × quality)."""
+    extremity = abs(usable_up - 50)  # 0–30 inside the clip band
+    q = 20
+    if gate_score == 3:
+        q += 30
+    elif gate_score == 2:
+        q += 14
+    elif gate_score == 1:
+        q += 4
+    q += min(30, max(0, evidence) // 3)  # 0–30-ish from evidence
+    if tape_kind == "support":
+        q += 10
+    elif tape_kind == "fight":
+        q -= 12
+    if hype_verdict == "Pump risk":
+        q -= 18
+    return max(0, min(100, round(extremity * 1.4 + q * 0.55)))
 
 
 def _judge_up(call: dict, k: dict) -> float | None:
@@ -607,8 +796,16 @@ def decide(d, call: dict, k: dict, evidence: int, verification=None) -> Decision
 
     p_2m = next((h.p_up for h in horizons if h.sessions == 42), None)
     bias = classify_bias(p_up, p_2m)
+    gates = tradability_gates(bias, p_up, evidence, len(up), len(down))
+    gate_score = sum(1 for g in gates if g.passed) if gates else None
     action = classify_action(bias, p_up, evidence, len(up), len(down), hype.phase, hype.verdict)
     setup = label_setup(bias, action)
+    lean = _lean_from_bias(bias, p_up)
+    tape_kind = tape_vs_lean(d, lean)
+    usable_up, usable_penalty, usable_reasons = usable_chance(
+        p_up, evidence, gate_score, hype.verdict, tape_kind, hype.phase)
+    usable_line = usable_recipe_text(p_up, usable_up, usable_penalty, usable_reasons)
+    conviction = conviction_score(usable_up, gate_score, evidence, tape_kind, hype.verdict)
     agreeing = up if bias == BIAS_UP else down if bias == BIAS_DOWN else (up if p_up >= 50 else down)
     confidence = ("High" if action == ACTION_SETUP and len(agreeing) >= 3 and evidence >= 70
                   else "Medium" if action == ACTION_SETUP or (len(agreeing) >= 2 and evidence >= 50)
@@ -667,12 +864,21 @@ def decide(d, call: dict, k: dict, evidence: int, verification=None) -> Decision
         target_high=_at_move(close, high_pct), chance_recipe=recipe,
         street=street_summary, related=related, reddit_subs=reddit_subs,
         top_threads=top_threads, statements=statements,
+        gates=gates, gate_score=gate_score,
+        usable_up=usable_up, usable_penalty=usable_penalty, usable_reasons=usable_reasons,
+        usable_recipe=usable_line, tape_vs_lean=tape_kind, conviction=conviction,
     )
 
 
 def lines(dec: Decision) -> list[str]:
     """The decision in a few plain lines: the call, target, hype, horizons, why, against."""
-    out = [f"{dec.setup}: {dec.odds_line()} ({dec.confidence.lower()} confidence)."]
+    out = [f"{dec.display_setup}: {dec.usable_text()} · raw {dec.p_up}% · conviction {dec.conviction}/100 "
+           f"({dec.confidence.lower()} confidence)."]
+    if dec.usable_recipe:
+        out.append(f"Usable: {dec.usable_recipe.rstrip('.')}.")
+    if dec.gates:
+        bits = " · ".join(f"{g.mark} {g.name} {g.detail}" for g in dec.gates)
+        out.append(f"Gates ({dec.gate_score}/3): {bits}.")
     if dec.chance_recipe:
         out.append(f"Chance recipe: {dec.chance_recipe.rstrip('.')}.")
     if dec.target is not None:

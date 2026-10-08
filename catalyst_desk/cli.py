@@ -343,7 +343,11 @@ def print_card(card, blip: str = "") -> None:
     if dec:
         hype = f"hype {dec.hype_short}" + (f" {dec.velocity}×" if dec.velocity is not None else "")
         tgt = f" · target {dec.target_text()}" if dec.target is not None else ""
-        call = f"{dec.setup} · {dec.chance_text()}{tgt} · {hype}"
+        usable = getattr(dec, "usable_text", None)
+        chance = usable() if callable(usable) else dec.chance_text()
+        raw = f" · raw {dec.p_up}%" if getattr(dec, "usable_up", None) is not None and dec.usable_up != dec.p_up else ""
+        conv = f" · conv {dec.conviction}" if getattr(dec, "conviction", None) else ""
+        call = f"{getattr(dec, 'display_setup', None) or dec.setup} · {chance}{raw}{conv}{tgt} · {hype}"
     else:
         call = card.signal
     title = (f"[bold]{card.ticker}[/bold]" + (f" · {card.name}" if card.name and card.name != card.ticker else "")
@@ -369,6 +373,7 @@ _SETUP_STYLE = {
     "Up · Setup": "bold green", "Down · Setup": "bold red",
     "Up · Wait": "yellow", "Down · Wait": "yellow", "Mixed · Wait": "yellow",
     "Up · Crowded": "bold yellow", "Down · Crowded": "bold yellow",
+    "Up · No edge": "dim", "Down · No edge": "dim",
     "Flat · No edge": "dim",
     # Legacy labels (older track / pasted text)
     "Bullish setup": "bold green", "Bearish setup": "bold red",
@@ -380,7 +385,8 @@ def show(results) -> None:
     rows = summary_rows(results)
     table = Table(title="Catalyst Desk — strongest decision first", caption=LEGEND, box=box.SIMPLE_HEAVY)
     widths = {"#": {"justify": "right"}, "Ticker": {"style": "bold"}, "Price": {"justify": "right"},
-              "Decision": {"max_width": 22}, "Chance up (~2 wks)": {}, "Target": {"justify": "right"},
+              "Decision": {"max_width": 28}, "Usable ~2w": {}, "Raw ~2w": {},
+              "Target": {"justify": "right"},
               "Hype": {}, "Talk vs usual": {}, "Hot platforms": {"justify": "right"}}
     for col in COLUMNS:
         table.add_column(col, **widths.get(col, {}))

@@ -129,7 +129,12 @@ class Brief:
     def title(self) -> str:
         name = f" · {self.name}" if self.name and self.name != self.ticker else ""
         dec = self.decision
-        call = (f"{dec.setup} · {dec.chance_text()}"
+        label = getattr(dec, "display_setup", None) or dec.setup
+        usable = getattr(dec, "usable_text", None)
+        chance = usable() if callable(usable) else dec.chance_text()
+        call = (f"{label} · {chance}"
+                + (f" · raw {dec.p_up}%" if getattr(dec, "usable_up", None) is not None else "")
+                + (f" · conv {dec.conviction}" if getattr(dec, "conviction", None) else "")
                 + (f" · target {dec.target_text()}" if getattr(dec, "target", None) else "")) if dec else self.signal
         return f"{self.ticker}{name} · {call} · evidence {_REAL[self.level].lower()} ({self.verified})"
 
@@ -565,8 +570,15 @@ _REAL = {"VERIFIED": "Solid", "CORROBORATED": "Fairly solid", "REPORTED": "Parti
 def plain(ticker: str, price: dict, dec, verified: int, kind: str, why: str) -> str:
     """The whole call in a few sentences anyone can read."""
     close = f" (${price['close']:,.2f})" if price.get("close") else ""
-    parts = [f"{ticker}{close}: {dec.setup.lower()}. {dec.odds_line()} "
-             f"(its history alone says {dec.prior}% of the time it was higher)."]
+    label = (getattr(dec, "display_setup", None) or dec.setup).lower()
+    usable = getattr(dec, "usable_text", None)
+    chance = usable() if callable(usable) else dec.odds_line()
+    parts = [f"{ticker}{close}: {label}. {chance}"
+             + (f" (raw {dec.p_up}%, conviction {getattr(dec, 'conviction', 0)}/100)"
+                if getattr(dec, "usable_up", None) is not None else "")
+             + f". Its history alone says {dec.prior}% of the time it was higher."]
+    if getattr(dec, "usable_recipe", None):
+        parts.append(dec.usable_recipe.rstrip(".") + ".")
     if getattr(dec, "target", None) is not None:
         parts.append(f"About-two-week target {dec.target_band_text()}.")
     elif dec.low is not None:

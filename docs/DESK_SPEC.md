@@ -9,12 +9,16 @@ Update this when decision math, board weights, or report sections change.
 |---|---|
 | Prior | `similar_10d_up_pct` from this stock’s past similar weeks; else market fallback **54%** |
 | Board | Weighted average of sources with data → sentiment **−100…+100** |
-| Chance | `logit(prior) + 1.0·sentiment/100 + 0.5·(logit(judge_up) − logit(50))` → probability, then clip **25–80** |
+| Raw chance (`p_up`) | `logit(prior) + 1.0·sentiment/100 + 0.5·(logit(judge_up) − logit(50))` → clip **25–80**. Directional math only — evidence / gates / tape / hype do **not** enter |
 | Recipe | Plain line: history → sources nudge → desk near-term read → final % (+ “Held inside 25–80%” if clipped) |
 | Bias | From ~2w + ~2m chance leans: **Up** / **Down** / **Mixed** (horizons fight) / **Flat** (both coin-flip) |
-| Action | **Setup** if bias directional + 2w chance (≥60 up / ≤40 down) + evidence ≥ 50 + ≥2 agreeing sources; **Crowded** if hype verdict is Pump risk; **No edge** if Flat; else **Wait** |
-| Display | `setup` = `"{bias} · {action}"` (e.g. `Up · Setup`) |
-| Hype | Does **not** change Bias or `p_up`; Pump risk brakes Action → Crowded (Peaking stays in the Hype column) |
+| Gates | Three equal checks when Bias is directional (or Mixed, scored on the 2w lean): **Chance** (≥60 up / ≤40 down), **Evidence** (≥50), **Sources** (≥2 agreeing) |
+| Action | Gate score: **3/3 → Setup**, **2/3 → Wait**, **0–1/3 → No edge**. **Crowded** if hype is Pump risk (does not flip Bias). **Mixed** horizons → Wait. **Flat** → No edge (no gates). |
+| Tape vs lean | Massive tone / SI change / vs-peers → **support** / **fight** / **mixed** (no extra API) |
+| Usable chance (`usable_up`) | **Act-on number.** Pull raw toward 50 by penalties: gates 2/3 (−6), 1/3 (−10), 0/3 (−14), flat/no gates (−8); evidence <30 (−12), <50 (−8), <70 (−3); Pump (−10); Peaking (−4); tape fight (−8). Tape support shaves up to 2 pts off the haircut. Clip 25–80 |
+| Conviction | 0–100 trust in pressing the usable lean (extremity × gate/evidence/tape quality; Pump and fighting tape cut it) |
+| Display | `setup` + `(n/3)`; headline chance is **usable**; raw + conviction + usable recipe on the card |
+| Hype | Does **not** change Bias or raw `p_up`; Pump → Crowded Action + usable haircut; Peaking haircuts usable only |
 
 Horizons (same blend as two-week; 10-session row **equals** decision `p_up`):
 
@@ -46,7 +50,7 @@ Sources with `has_data` and strength 0 still dilute the average (we looked; noth
 
 Order of major blocks per ticker:
 
-1. Decision box — setup, chance, target, hype, Street pill, sentiment, evidence, **chance recipe**, platforms, horizons, why/against
+1. Decision box — setup `(n/3)`, **gate checklist**, **usable chance** (act-on) + raw + conviction, target, hype, Street pill, evidence, **usable recipe** + chance recipe, platforms, horizons, why/against
 2. Related tickers / Statements / Street detail
 3. **Massive wire & tape** (if Massive blocks present) — coverage / tone / shorts / peers with ✓/~ /✗ vs setup; catalyst headlines (deal tags); recent wire; peer table
 4. Reddit-by-sub + top threads

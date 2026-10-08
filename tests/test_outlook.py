@@ -64,7 +64,7 @@ def test_the_timeline_runs_oldest_first_and_includes_what_is_ahead():
     assert sources[0] == "GlobeNewswire Inc." and sources[-1] == "Earnings"
     assert sources.index("SEC 424B5") < sources.index("StockTwits")
     lines = dict(brief.sections())["WHEN IT SHOWED UP (Mountain Time, oldest first)"]
-    assert lines[0].startswith("Oct 5 05:05") and lines[-1].startswith("Nov 3 (ahead)")
+    assert lines[0].startswith("Oct 5 5:05 AM") and lines[-1].startswith("Nov 3 (ahead)")
 
 
 def test_verification_ladder_scores_each_rung():
@@ -132,7 +132,7 @@ def test_late_evening_posts_are_not_ahead_and_duplicates_show_once():
                                             "text": "evening post"})        # Oct 6 18:39 Mountain
     d.blocks["sec"].timeline.append(dict(d.blocks["sec"].timeline[0]))      # the same filing twice
     lines = dict(r.outlook.sections())["WHEN IT SHOWED UP (Mountain Time, oldest first)"]
-    assert any(line.startswith("Oct 6 18:39 ") and "(ahead)" not in line for line in lines)
+    assert any(line.startswith("Oct 6 6:39 PM") and "(ahead)" not in line for line in lines)
     assert sum("SEC 424B5" in line for line in lines) == 1
 
 
@@ -287,8 +287,10 @@ def test_the_decision_opens_the_brief_in_plain_words():
     brief = _result(**history).outlook
     dec = brief.decision
     lines = dict(brief.sections())["DECISION"]
-    assert lines[0] == f"{dec.setup}: {dec.odds_line()} ({dec.confidence.lower()} confidence)."
-    assert lines[1].startswith("Chance recipe: After similar weeks") and "confidence" in lines[1]
+    assert lines[0].startswith(f"{dec.display_setup}:") and "usable up" in lines[0] and "conviction" in lines[0]
+    assert any(line.startswith("Usable:") for line in lines)
+    assert any(line.startswith("Gates (") for line in lines)
+    assert any(line.startswith("Chance recipe: After similar weeks") for line in lines)
     assert any(x.startswith("About-two-week target:") and "$" in x for x in lines)
     assert any(x.startswith("Starting point: rose 45% of the time over two weeks") for x in lines)
     assert any(x.startswith("Hype:") for x in lines)
@@ -297,10 +299,11 @@ def test_the_decision_opens_the_brief_in_plain_words():
     assert not any(x.startswith("Next 2 days:") for x in lines)
     assert any(x.startswith("Would change it: close above $72") for x in lines)
     assert dec.p_up < 45                                   # history 45%, judge down 65%
+    assert dec.usable_up is not None and dec.conviction >= 0
     assert dec.target == round(66.7 * (1 - 1.2 / 100), 2)
     assert [h.sessions for h in dec.horizons] == [10, 42, 126]
-    assert brief.plain.startswith(f"PCVX ($66.70): {dec.setup.lower()}.")
-    assert "chance the price is" in brief.plain and "About-two-week target" in brief.plain
+    assert brief.plain.startswith(f"PCVX ($66.70): {dec.display_setup.lower()}.")
+    assert "usable up" in brief.plain and "About-two-week target" in brief.plain
     assert "Hype:" in brief.plain
     assert brief.cells["moved"] == "+18.0% (very big for it)" and brief.cells["next5"] == "-0.8% (-5.0 to +3.1)"
     assert _result(similar_short_history_days=60).outlook.next_week == "too new to tell (60 days listed)"
@@ -342,11 +345,12 @@ def test_the_summary_puts_the_strongest_decision_first():
     rows = summary_rows([flat, bull])
     assert [r["ticker"] for r in rows] == ["PCVX", "FLAT"]
     cells = row_cells(rows[0])
-    assert cells[:4] == ["1", "PCVX", "$66.70", "Up · Setup"]
-    assert cells[4].endswith("% chance up")
-    assert cells[5].startswith("$")
-    assert cells[6] in ("Building", "Emerging", "Peaking", "Thin", "Pump", "Quiet", "Real")
-    assert cells[7].endswith("×") or cells[7] == "—"
+    assert cells[:4] == ["1", "PCVX", "$66.70", "Up · Setup (3/3)"]
+    assert cells[4].endswith("% usable up")
+    assert cells[5].endswith("% chance up")  # raw
+    assert cells[6].startswith("$")
+    assert cells[7] in ("Building", "Emerging", "Peaking", "Thin", "Pump", "Quiet", "Real")
+    assert cells[8].endswith("×") or cells[8] == "—"
     assert row_cells(rows[1])[3] == "Flat · No edge"
 
 
@@ -426,7 +430,8 @@ def test_the_report_page_tells_the_story_card_by_card():
     page = render([r], "2026-10-06", [("XYZ", "Chatter only", "skipped: only chatter <b>")],
                   record="<p>track body</p>", lookback="<p>lookback body</p>")
     for part in ("When it showed up", "How solid is the evidence?",
-                 "What the price has done", "Paths &amp; base rate", "In ~2 weeks",
+                 "What the price has done", "Paths &amp; base rate", "Act on (~2 weeks)",
+                 "usable", "conviction",
                  "Hype", "Vaxcyte raises $1B", "callboard", "data-nav=\"board\"",
                  "<svg", "Also checked, not analysed", "Strongest catalyst call first",
                  "Invalidated if", "Were our last Catalyst calls right?", "Track record",
@@ -441,7 +446,7 @@ def test_the_report_page_tells_the_story_card_by_card():
                  "Wire &amp; tape (Massive)", "Overall", "class=\"tick", "Longer range",
                  ">Analyst</th>", ">Kill</th>", ">Today</th>",
                  ">~2w target</th>", ">~2m target</th>", ">~6m target</th>",
-                 "Bias · Action"):
+                 "class=\"gates\"", "Tradability: 3/3 Setup"):
         assert part in page, part
     # Landing: Ticker → Price → Analyst → Today → Decision → Hype → targets
     head = page[page.index("class=\"callboard\""):page.index("</thead>")]
@@ -450,6 +455,7 @@ def test_the_report_page_tells_the_story_card_by_card():
     assert head.index(">Decision</th>") < head.index(">Hype</th>") < head.index(">~2w target</th>")
     assert head.index(">~2w target</th>") < head.index(">~2m target</th>") < head.index(">~6m target</th>")
     assert " · " in page  # Bias · Action compound in the Decision cell
+    assert "(3/3)" in page or "(2/3)" in page or "(1/3)" in page or "(0/3)" in page
     assert "Bullish setup" not in page
     assert "Wait for confirmation" not in page
     assert ">~2w up</th>" not in page
@@ -550,7 +556,7 @@ def test_the_board_reads_each_source_in_words():
 
 
 def test_setups_need_odds_evidence_and_agreeing_sources():
-    from catalyst_desk.desk.decision import Reading, classify_bias, classify_action, decide
+    from catalyst_desk.desk.decision import Reading, classify_bias, classify_action, decide, tradability_gates
 
     r = _result(similar_10d_n=200, similar_10d_up_pct=58, similar_10d_median_pct=1.0, similar_10d_p25_pct=-3.0,
                 similar_10d_p75_pct=5.0, ret_20d_pct=25.0, above_50d_avg=True, normal_week_pct=6.0,
@@ -561,21 +567,52 @@ def test_setups_need_odds_evidence_and_agreeing_sources():
     up_call = {**CALL, "near_term": {**CALL["near_term"], "direction": "up", "probability_pct": 65}}
     strong = decide(d, up_call, r.derived, evidence=70)
     assert strong.bias == "Up" and strong.action == "Setup" and strong.setup == "Up · Setup"
+    assert strong.display_setup == "Up · Setup (3/3)" and strong.gate_score == 3
+    assert all(g.passed for g in strong.gates)
     assert strong.p_up >= 60 and strong.agree_up >= 2
+    assert strong.usable_up is not None and strong.usable_up <= strong.p_up
+    assert strong.conviction > 0 and "usable" in strong.usable_recipe.lower()
     assert strong.range_text() == "-3.0% to +5.0%" and strong.reasons_for[0].startswith(("News", "Option", "Price", "Elevated"))
     assert [h.sessions for h in strong.horizons] == [10, 42, 126]
     assert strong.horizon(10).p_up == strong.p_up          # primary horizon matches the setup chance
     thin = decide(d, up_call, r.derived, evidence=30)
-    assert thin.bias == "Up" and thin.action == "Wait" and thin.setup == "Up · Wait"  # lean, evidence thin
+    assert thin.bias == "Up" and thin.action == "Wait" and thin.setup == "Up · Wait"  # 2/3: evidence thin
+    assert thin.gate_score == 2 and thin.display_setup == "Up · Wait (2/3)"
+    assert [g.passed for g in thin.gates] == [True, False, True]  # Chance, Evidence, Sources
+    assert thin.usable_up < thin.p_up                      # soft evidence + 2/3 haircuts usable
+    assert thin.usable_penalty >= 6
+    # One gate only → No edge (not Wait)
+    lonely_gates = tradability_gates("Up", 70, 20, 0, 0)
+    assert sum(1 for g in lonely_gates if g.passed) == 1
+    assert classify_action("Up", 70, 20, 0, 0, "Building", "Thin hype") == "No edge"
     flat = _result()
     flat_dec = decide(flat.dossier, {}, flat.derived, evidence=80)
     assert flat_dec.bias == "Flat" and flat_dec.action == "No edge" and flat_dec.setup == "Flat · No edge"
+    assert flat_dec.gate_score is None and flat_dec.gates == []
     assert Reading("News", 1, 0.1, "x").counts is False                               # too faint to count
     assert classify_bias(70, 40) == "Mixed"
     assert classify_bias(50, 52) == "Flat"
     assert classify_action("Up", 70, 70, 3, 0, "Peaking", "Real hype, peaking") == "Setup"
     assert classify_action("Up", 70, 70, 3, 0, "Peaking", "Pump risk") == "Crowded"
     assert classify_action("Mixed", 70, 70, 3, 0, "Building", "Real hype") == "Wait"
+    assert classify_action("Up", 55, 70, 3, 0, "Building", "Thin hype") == "Wait"  # 2/3: chance soft
+    assert classify_action("Up", 55, 30, 3, 0, "Building", "Thin hype") == "No edge"  # 1/3
+
+
+def test_usable_chance_haircuts_raw_toward_a_coin_flip():
+    from catalyst_desk.desk.decision import conviction_score, usable_chance, usable_recipe_text
+
+    clean, pen, why = usable_chance(70, 80, 3, "Thin hype", "support")
+    assert clean == 70 and pen == 0 and not why
+    soft, pen2, why2 = usable_chance(70, 30, 2, "Thin hype", "mixed")
+    assert soft == 70 - pen2 and pen2 == 6 + 8  # gates 2/3 + soft evidence
+    assert "gates 2/3" in why2 and "soft evidence" in "; ".join(why2)
+    pump, pen3, _ = usable_chance(70, 80, 3, "Pump risk", "fight")
+    assert pen3 == 10 + 8 and pump == 70 - pen3
+    down, pen4, _ = usable_chance(35, 20, 1, "Thin hype", "mixed")
+    assert down == 35 + pen4  # pulled up toward 50
+    assert "Raw 70%" in usable_recipe_text(70, soft, pen2, why2)
+    assert conviction_score(70, 3, 80, "support", "Thin hype") > conviction_score(55, 1, 30, "fight", "Pump risk")
 
 
 def test_each_catalyst_type_gets_its_own_checklist():
