@@ -1143,8 +1143,18 @@ def card_html(r, rank: int) -> str:
 </article>"""
 
 
+def _horizon_target(dec, sessions: int) -> str:
+    """Dollar landing for a horizon row, or — when none."""
+    h = dec.horizon(sessions) if hasattr(dec, "horizon") else None
+    if h is not None and getattr(h, "target", None) is not None:
+        return f"${h.target:,.2f}"
+    if sessions == 10 and getattr(dec, "target", None) is not None:
+        return f"${dec.target:,.2f}"
+    return "—"
+
+
 def _board_table_html(rows_data: list[tuple]) -> str:
-    """Landing table: # Ticker Price Today Decision ~2w target Analyst Hype Evidence Kill."""
+    """Landing table: # Ticker Decision Today Price ~2w/~2m/~6m target Analyst Hype Evidence Kill."""
     body = []
     for rank, r, card, dec in rows_data:
         street = getattr(dec, "street", None) or {}
@@ -1157,7 +1167,9 @@ def _board_table_html(rows_data: list[tuple]) -> str:
             kill = kill[:39].rstrip() + "…"
         hype = getattr(dec, "hype_short", "Quiet")
         vel = f" {dec.velocity}×" if getattr(dec, "velocity", None) else ""
-        tgt = f"${dec.target:,.2f}" if getattr(dec, "target", None) is not None else "—"
+        tgt_2w = _horizon_target(dec, 10)
+        tgt_2m = _horizon_target(dec, 42)
+        tgt_6m = _horizon_target(dec, 126)
         evidence = _REAL.get(card.level, card.level or "—")
         price, today = "—", "—"
         if r.dossier:
@@ -1169,10 +1181,12 @@ def _board_table_html(rows_data: list[tuple]) -> str:
         body.append(
             f'<tr class="pick" data-ticker="{escape(r.ticker)}">'
             f'<td>{rank}</td><td class="t">{escape(r.ticker)}</td>'
-            f'<td>{escape(price)}</td>'
-            f'<td class="small muted">{escape(today)}</td>'
             f'<td>{escape(dec.setup)}</td>'
-            f'<td>{escape(tgt)}</td>'
+            f'<td class="small muted">{escape(today)}</td>'
+            f'<td>{escape(price)}</td>'
+            f'<td>{escape(tgt_2w)}</td>'
+            f'<td>{escape(tgt_2m)}</td>'
+            f'<td>{escape(tgt_6m)}</td>'
             f'<td>{escape(analyst)}</td>'
             f'<td>{escape(hype)}{escape(vel)}</td>'
             f'<td>{escape(evidence)}</td>'
@@ -1181,8 +1195,9 @@ def _board_table_html(rows_data: list[tuple]) -> str:
         return '<p class="muted">No catalyst cards in this run.</p>'
     return (
         '<table class="callboard"><thead><tr>'
-        '<th>#</th><th>Ticker</th><th>Price</th><th>Today</th><th>Decision</th>'
-        '<th>~2w target</th><th>Analyst</th><th>Hype</th>'
+        '<th>#</th><th>Ticker</th><th>Decision</th><th>Today</th><th>Price</th>'
+        '<th>~2w target</th><th>~2m target</th><th>~6m target</th>'
+        '<th>Analyst</th><th>Hype</th>'
         '<th>Evidence</th><th>Kill</th></tr></thead>'
         f'<tbody>{"".join(body)}</tbody></table>')
 
@@ -1224,8 +1239,8 @@ def render(results, as_of: str, screened: list[tuple[str, str, str]] | None = No
 <style>{_CSS}</style></head><body><main>
 <h1>As of {escape(as_of)}</h1>
 <p class="muted">Strongest catalyst call first. Click a row for the full card (Board / Prev / Next).
-In ~2 weeks = chance the price is higher, plus where similar weeks usually landed (not the Street target).
-Longer ranges are history bands only. Times are Mountain. Research signal, not advice.</p>
+~2w / ~2m / ~6m targets = where similar weeks usually landed (not the Street target).
+Times are Mountain. Research signal, not advice.</p>
 <div id="board-view">{_board_table_html(board_rows)}</div>
 <div id="detail-view">{"".join(cards)}</div>
 <div id="desk-foot">

@@ -437,8 +437,15 @@ def test_the_report_page_tells_the_story_card_by_card():
                  "Show the ranges", "Dilution breaks $62", "→ about -12% (40%)",
                  "paths (not a second call)", "Base rate", "usually", "Mountain Time",
                  "Wire &amp; tape (Massive)", "Overall", "class=\"tick", "Longer range",
-                 ">Analyst</th>", ">Kill</th>", ">Today</th>", ">~2w target</th>"):
+                 ">Analyst</th>", ">Kill</th>", ">Today</th>",
+                 ">~2w target</th>", ">~2m target</th>", ">~6m target</th>"):
         assert part in page, part
+    # Landing table column order: Ticker → Decision → Today → Price → targets → Analyst → Hype
+    head = page[page.index("class=\"callboard\""):page.index("</thead>")]
+    assert head.index(">Ticker</th>") < head.index(">Decision</th>") < head.index(">Today</th>")
+    assert head.index(">Today</th>") < head.index(">Price</th>") < head.index(">~2w target</th>")
+    assert head.index(">~2w target</th>") < head.index(">~2m target</th>") < head.index(">~6m target</th>")
+    assert head.index(">~6m target</th>") < head.index(">Analyst</th>") < head.index(">Hype</th>")
     assert ">~2w up</th>" not in page
     assert ">Street</th>" not in page
     assert "Sentiment, source by source" not in page
