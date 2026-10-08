@@ -18,7 +18,7 @@ The decision reads the chance, the evidence and how many sources agree:
 * Wait for confirmation: anything else, a lean the evidence does not yet back.
 
 Alongside that call, the desk also measures cross-platform hype (phase, score,
-velocity, breadth) and price chances at three horizons (2 days, 2 weeks, 2 months).
+velocity, breadth) and price chances at three horizons (2 weeks, 2 months, 6 months).
 Hype does not change the setup label; it is a second read for crowding and timing.
 """
 
@@ -38,8 +38,8 @@ WEIGHTS = {"News": 0.18, "Option bets": 0.18, "Insiders": 0.14, "Price trend": 0
 P_MIN, P_MAX = 25, 80
 MARKET_UP_PCT = 54  # share of two-week windows a typical stock ends higher, when its own history is missing
 
-# (sessions, short label, price metric key prefix)
-HORIZONS = ((2, "2 days", "similar_2d"), (10, "2 weeks", "similar_10d"), (42, "2 months", "similar_42d"))
+# (sessions, short label, price metric key prefix) — ~2 weeks / ~2 months / ~6 months
+HORIZONS = ((10, "2 weeks", "similar_10d"), (42, "2 months", "similar_42d"), (126, "6 months", "similar_126d"))
 
 
 @dataclass
@@ -424,16 +424,29 @@ def chance_parts(prior: float, sentiment: int, judge_up: float | None) -> dict:
 
 
 def chance_recipe_text(parts: dict, confidence: str = "") -> str:
-    """Plain recipe: Prior 58% · board +6 · judge −2 → 62% · Medium confidence."""
-    bits = [f"Prior {parts['prior']}%",
-            f"board {parts['board_delta']:+d}",
-            f"judge {parts['judge_delta']:+d}",
-            f"→ {parts['p_up']}%"]
+    """Plain sentence: history → sources → desk near-term read → final chance."""
+    prior = parts["prior"]
+    board = parts["board_delta"]
+    judge = parts["judge_delta"]
+    p_up = parts["p_up"]
+    after_board = prior + board
+    bits = [f"After similar weeks, this stock was higher {prior}% of the time"]
+    if board:
+        direction = "up" if board > 0 else "down"
+        bits.append(f"sources leaning {direction} nudged that to {after_board}%")
+    else:
+        bits.append("sources did not move that read")
+    if judge:
+        verb = "pushed" if judge > 0 else "pulled"
+        bits.append(f"the desk's near-term read {verb} it to {p_up}%")
+    else:
+        bits.append(f"landing at {p_up}%")
+    text = ". ".join(bits) + "."
     if parts.get("clipped"):
-        bits.append(f"(held in {P_MIN}–{P_MAX})")
+        text += f" Held inside {P_MIN}–{P_MAX}%."
     if confidence:
-        bits.append(f"{confidence} confidence")
-    return " · ".join(bits)
+        text += f" {confidence} confidence."
+    return text
 
 
 def two_week_chance(prior: float, sentiment: int, judge_up: float | None) -> int:
@@ -593,7 +606,7 @@ def lines(dec: Decision) -> list[str]:
     """The decision in a few plain lines: the call, target, hype, horizons, why, against."""
     out = [f"{dec.setup}: {dec.odds_line()} ({dec.confidence.lower()} confidence)."]
     if dec.chance_recipe:
-        out.append(f"Chance recipe: {dec.chance_recipe}.")
+        out.append(f"Chance recipe: {dec.chance_recipe.rstrip('.')}.")
     if dec.target is not None:
         move = f", typical {dec.typical:+.1f}%" if dec.typical is not None else ""
         out.append(f"About-two-week target: {dec.target_band_text()}{move}.")

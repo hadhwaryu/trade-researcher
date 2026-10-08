@@ -65,8 +65,8 @@ def test_numpy_numbers_from_the_metrics_are_saved(tmp_path):
         decision = Decision(
             "No edge", np.int64(52), np.int64(54), "history", np.int64(3), 1, 0, "Low",
             phase="Quiet", hype_verdict="No hype", hype_score=10, horizons=[
-                Horizon(2, "2 days", 51, 50, "h"), Horizon(10, "2 weeks", 52, 54, "h"),
-                Horizon(42, "2 months", 55, 54, "h")])
+                Horizon(10, "2 weeks", 52, 54, "h"), Horizon(42, "2 months", 55, 54, "h"),
+                Horizon(126, "6 months", 53, 52, "h")])
 
     class Dossier:
         def m(self, key):
@@ -134,13 +134,13 @@ def test_review_scores_each_horizon_when_bars_exist(tmp_path):
         **_call("UP", 70, "Bullish setup"),
         "phase": "Building", "hype_verdict": "Real hype, still building",
         "mentions": 80, "mentions_baseline": 10,
-        "horizons": {"2": {"p_up": 65, "prior": 52, "hype_outlook": "building"},
-                     "10": {"p_up": 70, "prior": 54, "hype_outlook": "building"},
-                     "42": {"p_up": 55, "prior": 54, "hype_outlook": "may cool"}},
+        "horizons": {"10": {"p_up": 70, "prior": 54, "hype_outlook": "building"},
+                     "42": {"p_up": 55, "prior": 54, "hype_outlook": "may cool"},
+                     "126": {"p_up": 53, "prior": 52, "hype_outlook": "aged"}},
     }])
-    rising = [100.0 + i for i in range(50)]
+    rising = [100.0 + i for i in range(160)]
     review = track.review(str(tmp_path), "2026-11-20", _prices({"UP": rising}))
     assert len(review.scored) == 1 and review.scored[0]["hit"] is True
-    assert len(review.by_horizon[2]) == 1 and len(review.by_horizon[42]) == 1
+    assert len(review.by_horizon[10]) == 1 and len(review.by_horizon[42]) == 1
     assert {g: rate for g, _, rate in review.by("setup")} == {"Bullish setup": 100}
     assert "By decision" in review.html() and "By hype verdict" in review.html()

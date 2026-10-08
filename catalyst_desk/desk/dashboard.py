@@ -186,8 +186,8 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int) -> s
 <title>Catalyst Desk</title>
 <style>
 :root {{
-  --bg: #f6f5f2; --ink: #0b0b0b; --muted: #52514e; --line: #e4e2dc;
-  --card: #fcfcfb; --accent: #2a78d6; --accent-soft: #e8f0ff;
+  --bg: #ffffff; --ink: #0b0b0b; --muted: #4a4a4a; --line: #e8e8e8;
+  --card: #ffffff; --brand: #c62828; --accent: #2a78d6; --accent-soft: #e8f0ff;
 }}
 * {{ box-sizing: border-box; }}
 html, body {{ height: 100%; }}
@@ -199,18 +199,18 @@ body {{
 header {{
   flex: 0 0 auto; padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 8px 18px;
   align-items: baseline; border-bottom: 1px solid var(--line);
-  background: rgba(252,252,251,.96);
+  background: #fff;
 }}
 header .brand {{
-  font-size: 1.35rem; font-weight: 700; letter-spacing: -.02em; margin: 0;
+  font-size: 1.35rem; font-weight: 700; letter-spacing: -.02em; margin: 0; color: var(--brand);
 }}
-header .brand span {{ color: var(--accent); }}
+header .brand span {{ color: var(--brand); }}
 header .meta {{ color: var(--muted); font-size: .92rem; }}
 .desk {{
   flex: 1; min-height: 0; display: grid; grid-template-columns: 280px 1fr;
 }}
 aside.runs-pane {{
-  border-right: 1px solid var(--line); overflow: auto; background: var(--bg);
+  border-right: 1px solid var(--line); overflow: auto; background: #fafafa;
   padding: 12px 10px 24px;
 }}
 aside.runs-pane h2 {{

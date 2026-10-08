@@ -56,7 +56,9 @@ def test_chance_recipe_shows_prior_board_judge():
     parts = dec_mod.chance_parts(56, 60, None)
     assert parts["prior"] == 56 and parts["board_delta"] > 0 and parts["p_up"] > 56
     text = dec_mod.chance_recipe_text(parts, "Medium")
-    assert "Prior 56%" in text and "board +" in text and "Medium confidence" in text
+    assert "higher 56% of the time" in text
+    assert "sources leaning" in text and "Medium confidence" in text
+    assert "Prior 56%" not in text and "board +" not in text
 
 
 def test_statements_reading_from_trump_trigger():
@@ -75,7 +77,7 @@ def test_statements_reading_from_trump_trigger():
     dec = dec_mod.decide(d, {}, {"near_probability_pct": 50}, evidence=40, verification=v)
     assert len(dec.statements) == 1
     assert dec.statements[0]["url"] == "https://example.com/trump"
-    assert "Prior" in dec.chance_recipe
+    assert "higher" in dec.chance_recipe and "of the time" in dec.chance_recipe
 
 
 def test_no_statements_without_trigger():

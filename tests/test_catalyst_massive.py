@@ -116,9 +116,12 @@ def test_rail_from_dossier_and_html_section():
     rail = massive.rail_from_dossier(d)
     assert rail["available"] and rail["articles"] == 2
     assert rail["deals"][0]["tags"] == ["M&A"]
-    html = _massive_rail(d)
-    assert "Massive wire" in html and "Acquires rival" in html and "https://ex/a" in html
+    html = _massive_rail(d, setup="Bullish setup", p_up=62)
+    assert "Wire &amp; tape" in html and "Acquires rival" in html and "https://ex/a" in html
+    assert "Overall" in html and "Coverage bias" in html
+    assert 'class="tick' in html
     assert "P1" in html and "M&amp;A" in html
+    assert "lagging" in html.lower() or "fights the call" in html or "mixed with the call" in html
 
 
 def test_a_plan_without_an_endpoint_is_reported_for_that_section_only(monkeypatch):
