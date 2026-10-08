@@ -169,6 +169,14 @@ def _upgrades(yt, *, limit: int = 8) -> list[dict]:
         to_grade = str(row.get("ToGrade") or row.get("toGrade") or row.get("To Grade") or "")
         from_grade = str(row.get("FromGrade") or row.get("fromGrade") or row.get("From Grade") or "")
         direction = _direction_from_action(f"{action} {to_grade}")
+        pt_raw = (row.get("CurrentPriceTarget") or row.get("PriceTarget")
+                  or row.get("priceTarget") or row.get("TargetPrice") or row.get("targetPrice"))
+        price_target = None
+        try:
+            if pt_raw is not None and str(pt_raw).strip() not in ("", "nan", "None"):
+                price_target = round(float(pt_raw), 2)
+        except (TypeError, ValueError):
+            price_target = None
         out.append({
             "date": when.strftime("%Y-%m-%d") if when else str(idx)[:10],
             "firm": firm,
@@ -176,6 +184,7 @@ def _upgrades(yt, *, limit: int = 8) -> list[dict]:
             "to": to_grade,
             "from": from_grade,
             "direction": direction,
+            "price_target": price_target,
             "url": "",  # Yahoo frame usually has no article URL
             "text": _clip(f"{firm}: {action} {to_grade}".strip(), 120),
         })

@@ -255,7 +255,8 @@ class Lookback:
 
     def summary(self) -> str:
         if not self.rows:
-            return "No earlier Catalyst calls for these tickers yet."
+            return ("No prior-day Catalyst calls for these tickers yet. "
+                    "Same-day runs are not graded here — check back after the next session.")
         right = sum(1 for r in self.rows if r["verdict"] == "right")
         wrong = sum(1 for r in self.rows if r["verdict"] == "wrong")
         soon = sum(1 for r in self.rows if r["verdict"] == "too_soon")
