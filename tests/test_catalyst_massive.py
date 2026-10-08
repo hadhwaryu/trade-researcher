@@ -53,12 +53,13 @@ def test_polygon_key_name_also_works(monkeypatch):
 
 
 def test_news_counts_this_tickers_sentiment_only(monkeypatch):
-    def article(day, tones):
-        return {"published_utc": f"2026-10-0{day}T12:00:00Z", "title": "t", "publisher": {"name": f"P{day}"},
+    def article(day, tones, title="t"):
+        return {"published_utc": f"2026-10-0{day}T12:00:00Z", "title": title, "publisher": {"name": f"P{day}"},
+                "description": "", "article_url": f"https://example.com/{day}",
                 "insights": [{"ticker": t, "sentiment": s, "sentiment_reasoning": "why"} for t, s in tones]}
 
     monkeypatch.setattr(massive, "get", lambda path, params=None: {"results": [
-        article(5, [("NVDA", "positive"), ("AMD", "negative")]),
+        article(5, [("NVDA", "positive"), ("AMD", "negative")], "NVDA acquires startup"),
         article(4, [("NVDA", "negative")]),
         article(3, [("NVDA", "positive")]),
         article(2, [("AMD", "positive")]),          # no insight for NVDA: unrated
@@ -68,6 +69,56 @@ def test_news_counts_this_tickers_sentiment_only(monkeypatch):
     assert (m["articles"], m["positive"], m["negative"], m["neutral"]) == (4, 2, 1, 0)
     assert m["net_tone"] == 0.33
     assert any("unrated" in line for line in block.lines)
+    assert m["stories"] and m["deals"]
+    assert "M&A" in m["deals"][0]["tags"]
+    assert m["days"] == 14
+
+
+def test_deal_tags_buckets():
+    assert "Offering" in massive.deal_tags("Company prices $200M secondary offering")
+    assert "Guidance" in massive.deal_tags("Raises full-year guidance")
+    assert "FDA" in massive.deal_tags("FDA clears new device")
+    assert massive.deal_tags("Market opens higher") == []
+
+
+def test_rail_from_dossier_and_html_section():
+    from catalyst_desk.desk.html_report import _massive_rail
+
+    d = Dossier("TEST", "2026-10-06")
+    d.blocks = {
+        "massive_news": Block("n", True, {
+            "articles": 2, "net_tone": 0.5, "wire_count": 1, "media_count": 1, "days": 14,
+            "stories": [
+                {"date": "2026-10-05", "publisher": "Reuters", "title": "Acquires rival",
+                 "description": "All-cash deal", "tone": "positive", "reason": "", "url": "https://ex/a",
+                 "kind": "wire", "tickers": 1, "tags": ["M&A"]},
+                {"date": "2026-10-04", "publisher": "Blog", "title": "Quiet day",
+                 "description": "", "tone": "neutral", "reason": "", "url": "",
+                 "kind": "media", "tickers": 1, "tags": []},
+            ],
+            "deals": [{"date": "2026-10-05", "publisher": "Reuters", "title": "Acquires rival",
+                      "description": "All-cash deal", "tone": "positive", "reason": "", "url": "https://ex/a",
+                      "kind": "wire", "tickers": 1, "tags": ["M&A"]}],
+        }),
+        "peers": Block("p", True, {
+            "peers": ["P1"], "peer_rows": [{"ticker": "P1", "ret_5d_pct": 3.0, "ret_20d_pct": 5.0}],
+            "vs_peers_5d_pts": -2.0, "peer_median_5d_pct": 3.0,
+        }),
+        "short_flow": Block("s", True, {
+            "short_interest": 1_500_000, "days_to_cover": 2.5,
+            "si_change_vs_prior_report_pct": 12.0, "short_vol_ratio_5d_pct": 45.0,
+            "short_vol_ratio_shift_pts": 3.0,
+        }),
+        "short": Block("ys", True, {"short_pct_float": 8.2}),
+        "price": Block("pr", True, {"ret_1d_pct": 1.2, "ret_5d_pct": -1.0}),
+        "sec": Block("sec", True, {"offering_filings": 0}),
+    }
+    rail = massive.rail_from_dossier(d)
+    assert rail["available"] and rail["articles"] == 2
+    assert rail["deals"][0]["tags"] == ["M&A"]
+    html = _massive_rail(d)
+    assert "Massive wire" in html and "Acquires rival" in html and "https://ex/a" in html
+    assert "P1" in html and "M&amp;A" in html
 
 
 def test_a_plan_without_an_endpoint_is_reported_for_that_section_only(monkeypatch):

@@ -15,7 +15,14 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 from catalyst_desk.dataflows.date_window import get_current_date
-from catalyst_desk.dataflows.sources import consumer, events, flow, massive, social
+from catalyst_desk.dataflows.sources import (
+    consumer,
+    events,
+    flow,
+    hype as hype_src,
+    massive,
+    social,
+)
 from catalyst_desk.llm_clients import create_tier_client, tier_provider
 from catalyst_desk.llm_clients.api_key_env import get_api_key_env
 
@@ -98,6 +105,24 @@ def _app_store() -> Check:
     return Check("App Store chart", "ok", f"{len(chart)} apps; #1 {chart[0]['name']}")
 
 
+def _apewisdom() -> Check:
+    board = hype_src.fetch_apewisdom(use_cache=False)
+    if not board.available:
+        return Check("ApeWisdom mentions", "failed", board.note or "no answer")
+    top = max(board.rows.values(), key=lambda r: r.mentions)
+    return Check("ApeWisdom mentions", "ok",
+                 f"{len(board.rows)} tickers; top {top.ticker} with {top.mentions} mentions")
+
+
+def _youtube() -> Check:
+    if not hype_src.youtube_configured():
+        return Check("YouTube", "off", "set YOUTUBE_API_KEY (free YouTube Data API v3 key) for video pace")
+    yt = hype_src.fetch_youtube("AAPL")
+    if not yt.get("available"):
+        return Check("YouTube", "failed", yt.get("note") or "no answer")
+    return Check("YouTube", "ok", f"{yt.get('videos_7d', 0)} videos naming AAPL in 7 days")
+
+
 def _massive() -> list[Check]:
     """One request per Massive endpoint the desk uses, so a plan's gaps show one by one."""
     if not massive.configured():
@@ -153,6 +178,7 @@ def run_checks(config: dict) -> list[Check]:
         lambda: _model(config, "quick"),
         lambda: _model(config, "deep"),
         _stocktwits, _trending, _reddit_api, _reddit_keyless, _x, _wikipedia, _app_store,
+        _apewisdom, _youtube,
         _block("Prices", lambda: flow.price_action("SPY", flow.prices("SPY", today), None)),
         _options,
         _block("News", lambda: events.news("SPY", today)),
@@ -163,7 +189,8 @@ def run_checks(config: dict) -> list[Check]:
         _block("Prediction markets", lambda: events.prediction_markets("Fed", today)),
     ]
     names = ["LLM quick", "LLM deep", "StockTwits stream", "StockTwits trending", "Reddit API",
-             "Reddit hot posts (keyless)", "X API", "Wikipedia brands + pageviews", "App Store chart", "Prices",
+             "Reddit hot posts (keyless)", "X API", "Wikipedia brands + pageviews", "App Store chart",
+             "ApeWisdom mentions", "YouTube", "Prices",
              "Options chains", "News", "Earnings calendar", "Insider trades", "Quarterly revenue (SEC)",
              "SEC filings", "Prediction markets"]
 

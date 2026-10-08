@@ -46,7 +46,8 @@ _NY = ZoneInfo("America/New_York")
 HARD_SOURCES = ("SEC 8-K", "Massive news")
 STATEMENT_SOURCES = ("Trump (Truth Social)", "X @")
 CONSUMER_SOURCES = ("App Store climb", "Wikipedia spike")
-RUN_VERDICTS = ("EARLY", "CONFIRMED", "UNEXPLAINED_MOVE", "CONSUMER")
+HYPE_SOURCES = ("Hype spike",)
+RUN_VERDICTS = ("EARLY", "CONFIRMED", "UNEXPLAINED_MOVE", "CONSUMER", "HYPE")
 WHALE_LARGEST_USD = 250_000
 WHALE_TOTAL_USD = 1_000_000
 # Stocks under $5 are dropped from scans: their filings and spikes are mostly dilution churn.
@@ -317,6 +318,14 @@ def judge(v: Verification) -> None:
     elif any(s in CONSUMER_SOURCES for s in sources) and abs(chg or 0) < 10:
         lead = next(t.headline for t in v.triggers if t.source in CONSUMER_SOURCES)
         verdict, why = "CONSUMER", f"consumers are noticing before the news: {lead} ({c['price'].detail})"
+    elif any(s in HYPE_SOURCES for s in sources) and abs(chg or 0) < 10:
+        lead = next(t.headline for t in v.triggers if t.source in HYPE_SOURCES)
+        weight = max((t.weight for t in v.triggers if t.source in HYPE_SOURCES), default=0)
+        verdict, why = "HYPE", f"talk is unusual for this stock: {lead} ({c['price'].detail})"
+        # Carry the hype weight into the score so a 35× small cap outranks a 3× mega-cap.
+        v.verdict, v.reason = verdict, why
+        v.score = 3 + (1 if weight >= 50 else 0) + whale + (len(sources) >= 2)
+        return
     elif reacted:
         verdict, why = "UNEXPLAINED_MOVE", f"{c['price'].detail} with no filing, news or statement behind it"
     elif crowd or whale:
@@ -331,8 +340,8 @@ def judge(v: Verification) -> None:
         extras.append(f"flagged by {len(sources)} sources")
     v.verdict = verdict
     v.reason = why + (f" · {', '.join(extras)}" if extras else "")
-    base = {"EARLY": 3, "CONSUMER": 3, "CONFIRMED": 2, "UNEXPLAINED_MOVE": 2, "RUMOR": 1, "PRICED_IN": 0, "NO_PRICE": 0,
-            "NOISE": 0}[verdict]
+    base = {"EARLY": 3, "CONSUMER": 3, "HYPE": 3, "CONFIRMED": 2, "UNEXPLAINED_MOVE": 2, "RUMOR": 1, "PRICED_IN": 0,
+            "NO_PRICE": 0, "NOISE": 0}[verdict]
     v.score = base + whale + (len(sources) >= 2) + bool(c["float"].hit and verdict not in ("NOISE", "NO_PRICE"))
 
 

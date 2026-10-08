@@ -8,16 +8,17 @@ from pathlib import Path
 
 from catalyst_desk.dataflows.symbols import safe_ticker_component
 
-from .outlook import _REAL, CATALYST_TYPES, lean, story
+from .outlook import lean, story
 from .runner import CatalystResult
 
-LEGEND = ("Decision: Bullish or Bearish setup when the odds, the evidence and at least two sources line up; Wait "
+LEGEND = ("Decision: Bullish or Bearish setup when the chance, the evidence and at least two sources line up; Wait "
           "for confirmation when there is a lean the evidence does not yet back; No edge near a coin flip. "
-          "2-week chance: how likely the stock is higher (or lower) two weeks from now, starting from its own "
-          "history and moved by the sentiment and the desk's read. Usual range: where it landed half the time "
-          "over two weeks after past weeks like this one. Sentiment: every source netted, -100 to +100, and how "
-          "many point each way. Evidence: how solid the catalyst is, judged by what that kind of catalyst needs.")
-COLUMNS = ("#", "Ticker", "Price", "Decision", "2-week chance", "Usual range", "Sentiment", "Evidence", "Catalyst")
+          "Chance up (~2 wks): probability the price is higher about 10 trading days from now — not a % return. "
+          "Target: typical price after past weeks like this one (from today's close). Hype: Building / Peaking / "
+          "Thin / Pump / Quiet. Talk vs usual: loudest platform vs this stock's own baseline. "
+          "Hot platforms: how many platforms are elevated (≥2× their normal).")
+COLUMNS = ("#", "Ticker", "Price", "Decision", "Chance up (~2 wks)", "Target", "Hype", "Talk vs usual",
+           "Hot platforms")
 
 
 def _pct(v) -> str:
@@ -66,9 +67,10 @@ def row_cells(r: dict) -> list[str]:
     if not c or not c.decision:
         return [str(r["rank"]), r["ticker"], "—", r["signal"], "—", "—", "—", "—", "—"]
     dec = c.decision
-    return [str(r["rank"]), r["ticker"], c.cells.get("price", "—"), dec.setup, dec.chance_text(), dec.range_text(),
-            f"{dec.sentiment:+d} ({dec.agree_up}↑ {dec.agree_down}↓)", f"{_REAL[c.level]} ({c.verified})",
-            CATALYST_TYPES.get(c.catalyst_type, "—")]
+    return [str(r["rank"]), r["ticker"], c.cells.get("price", "—"), dec.setup, dec.chance_text(),
+            dec.target_text(), dec.hype_short,
+            f"{dec.velocity}×" if dec.velocity is not None else "—",
+            str(dec.breadth)]
 
 
 def _ticker_markdown(r: CatalystResult) -> str:
@@ -137,11 +139,26 @@ def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, d
     from .html_report import render
 
     track.record(results, as_of, results_dir)
-    record = track.review(results_dir, get_current_date(), flow.prices).html()
-    (folder / "report.html").write_text(render(results, as_of, screened, record), encoding="utf-8")
+    today = get_current_date()
+    tickers = [r.ticker for r in results if r.ticker]
+    lookback_html = track.lookback(
+        results_dir, tickers, today, flow.prices, as_of=as_of).html()
+    record = track.review(results_dir, today, flow.prices).html()
+    (folder / "report.html").write_text(
+        render(results, as_of, screened, record, lookback=lookback_html), encoding="utf-8")
     for r in results:
         (folder / f"{safe_ticker_component(r.ticker)}.md").write_text(_ticker_markdown(r), encoding="utf-8")
     payload = [{"ticker": r.ticker, "error": r.error, "seconds": r.seconds, "call": r.call, "derived": r.derived,
+                "setup": (r.outlook.decision.setup if r.outlook and r.outlook.decision else None),
+                "p_up": (r.outlook.decision.p_up if r.outlook and r.outlook.decision else None),
+                "hype_short": (getattr(r.outlook.decision, "hype_short", None)
+                               if r.outlook and r.outlook.decision else None),
+                "street": ((r.outlook.decision.street or {}).get("pill")
+                           if r.outlook and r.outlook.decision else None),
+                "statements": bool(getattr(r.outlook.decision, "statements", None))
+                if r.outlook and r.outlook.decision else False,
+                "chance_recipe": (getattr(r.outlook.decision, "chance_recipe", None)
+                                  if r.outlook and r.outlook.decision else None),
                 "rating": r.outlook.rating if r.outlook else None,
                 "verified": r.outlook.verified if r.outlook else None,
                 "edge": r.outlook.edge if r.outlook else None,

@@ -74,10 +74,11 @@ Python 3.11+. Only `DEEPSEEK_API_KEY` is required; everything else adds data:
 | Source | Key | What it adds |
 |---|---|---|
 | DeepSeek (default models) | `DEEPSEEK_API_KEY` | Required. Other providers: set `CATALYST_LLM_PROVIDER` and that provider's key; Anthropic and Google need `pip install -e ".[anthropic]"` or `".[google]"` |
-| StockTwits, Reddit hot posts, Yahoo, SEC, Polymarket | none | The keyless base |
+| StockTwits, Reddit hot posts, Yahoo, SEC, Polymarket, ApeWisdom | none | The keyless base (ApeWisdom: Reddit/4chan mention ranks and per-ticker baselines) |
 | Wikipedia, Wikidata, App Store | none | Consumer attention: brand pageviews and the app chart |
-| Massive (formerly Polygon.io) | `MASSIVE_API_KEY` | Company profile, news with per-ticker sentiment, peers, FINRA short interest and short volume. The free plan allows 5 requests a minute; set `MASSIVE_CALLS_PER_MINUTE` higher on a paid plan |
+| Massive (formerly Polygon.io) | `MASSIVE_API_KEY` | Company profile, news with per-ticker sentiment, peers, FINRA short interest/volume, and the report’s **Massive wire & tape** rail (stories, deals, peers). Free plan: 5 req/min; paid plans should set `MASSIVE_CALLS_PER_MINUTE=100` (see `.env.example`) |
 | Reddit API | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` | A week of search, scores and the top comments of the busiest threads (free "script" app at reddit.com/prefs/apps) |
+| YouTube | `YOUTUBE_API_KEY` | New videos about a shortlisted ticker in the last 7 days (free YouTube Data API v3 key; ~100 searches/day) |
 | X | `X_BEARER_TOKEN` | Recent cashtag posts (paid X API plan) |
 | SEC identification | `SEC_EDGAR_USER_AGENT` | Your name and email, as SEC asks of automated clients |
 
@@ -94,19 +95,25 @@ catalyst --check                   # is every source and model answering?
 catalyst --review                  # how past calls turned out two weeks later
 catalyst --watch                   # run continuously: detect, cross-verify, report
 catalyst --watch --once            # one watch pass, then exit
+catalyst --dashboard               # Catalyst Desk localhost: latest report + all past runs
+datalish                           # alias for the same dashboard
 ```
+
+**Catalyst Desk** on localhost is at [http://127.0.0.1:8787/catalyst-desk](http://127.0.0.1:8787/catalyst-desk). It shows the newest `report.html` up top and every earlier run underneath — click one to open it. Leave it running in a terminal; new catalyst runs show up after a refresh. Each new report also checks the last few Catalyst calls for the same tickers and says whether price went the way those calls leaned.
 
 ## Watch mode
 
-`catalyst` with no tickers is a one-shot scan. It fetches every detector (StockTwits trending, Reddit hot posts, Massive movers and news, the SEC 8-K feed, Trump on Truth Social, followed X accounts, and the consumer side: apps climbing the App Store chart and brand or company Wikipedia pages read 3x their usual), cross-verifies each ticker against social, news, filings, price, options and float, and prints the triage: every find best first, with "deep run" or the reason it was passed over (already moved 10%+, only chatter, nothing backs it, beyond the --deep cap). Stocks under $5 are left out, and volume is compared with what normally trades by that time of day. A consumer find with nothing in the news or the price yet is its own verdict, CONSUMER, and can go deep: that is the early window. Every find that qualifies, up to `--deep` (default 10), gets the full desk (analysts, bull/bear debate, judge) and a ranked report. Every call ends in one decision for the next two weeks, computed in code:
+`catalyst` with no tickers is a one-shot scan. It fetches every detector (ApeWisdom hype spikes, StockTwits trending, Reddit hot posts, Massive movers and news, the SEC 8-K feed, Trump on Truth Social, followed X accounts, and the consumer side: apps climbing the App Store chart and brand or company Wikipedia pages read 3x their usual), cross-verifies each ticker against social, news, filings, price, options and float, and prints the triage: every find best first, with "deep run" or the reason it was passed over (already moved 10%+, only chatter, nothing backs it, beyond the --deep cap). Stocks under $5 are left out, and volume is compared with what normally trades by that time of day. A hype find (talk unusual for that stock) or a consumer find with nothing in the news or the price yet is its own verdict (HYPE / CONSUMER) and can go deep. Every find that qualifies, up to `--deep` (default 10), gets the full desk (analysts, bull/bear debate, judge) and a ranked report. Every call ends in one catalyst decision for the next two weeks, computed in code, with hype and three horizons as a second read:
 
-- **Sentiment board.** Each source says which way it points and why: news tone, StockTwits, option bets (calls vs puts), insiders (buys vs heavy selling), short sellers (short interest rising or falling), the price trend, consumers; Reddit and X say how loud, not which way. They net to a sentiment score from -100 to +100.
-- **Two-week chance.** It starts from the stock's own history (how often it rose over 10 sessions after past weeks like this one) and moves for the sentiment board and the judge's one-to-two-week read, held between 25% and 80% until the track record can calibrate it.
+- **Sentiment board.** Each source says which way it points and why: news tone, StockTwits, option bets (calls vs puts), insiders (buys vs heavy selling), short sellers (short interest rising or falling), the price trend, consumers; ApeWisdom, Reddit, YouTube and X say how loud, not which way. They net to a sentiment score from -100 to +100.
+- **Two-week chance.** It starts from the stock's own history (how often it rose over 10 sessions after past weeks like this one) and moves for the sentiment board and the judge's one-to-two-week read, held between 25% and 80% until the track record can calibrate it. Hype does not move this number.
 - **Decision.** Bullish or Bearish setup when the chance, the evidence and at least two sources line up; Wait for confirmation for a lean the evidence does not yet back; No edge near a coin flip. With it: the usual two-week range, the reasons for and against, and what would change it.
+- **Hype (second read).** Platforms table, velocity vs that stock's own baseline, breadth, phase (Emerging / Building / Peaking / Fading) and a short label (Building / Peaking / Thin / Pump / Quiet). Discovery ranks by hype score so unusual talk surfaces; the setup label stays catalyst-native.
+- **Three horizons.** Chance higher over the next 2 days, 2 weeks and 2 months from each horizon's own base rate, using the same board + judge blend as the two-week call (the 2-week row matches the decision). Plus a short note on how the talk may evolve.
 - **Evidence, by catalyst type.** A filing needs the filing; a news story a company release or several outlets; social buzz breadth across platforms and many voices; a consumer trend signals that last; an earnings date a confirmed date and past reactions; a price move volume and an explanation.
 - **No built-in bias.** Bull and bear get equal briefs, the judge reads their cases side by side, and starts from the stock's base rates.
 
-Every run writes `report.html` and opens it in the browser (`CATALYST_NO_BROWSER=1` to skip): per ticker, the decision box, the sentiment board, what happened, the evidence checklist, a dated timeline, a 3-month price chart with the news days marked, what usually follows, and the catalyst view. Every call is also saved to `<results_dir>/track/calls.jsonl`; `catalyst --review` checks each one two weeks later (hit rate by decision, catalyst type and source, and whether the stated chances held up), and the report page and each scan show the summary.
+Every run writes `report.html` and opens it in the browser (`CATALYST_NO_BROWSER=1` to skip): per ticker, the decision box (setup, two-week chance, hype read, three horizons), the sentiment board, what happened, the evidence checklist, a dated timeline, a 3-month price chart with the news days marked, what usually follows, and the catalyst view. Every call is also saved to `<results_dir>/track/calls.jsonl`; `catalyst --review` checks each one at 2, 10 and 42 sessions (hit rate by decision, hype verdict and phase, calibration per horizon, and whether the talk continued), and the report page and each scan show the summary.
 
 `catalyst --watch` runs until stopped, every 5 minutes in US market hours and every 30 outside them (`--every N` to set it).
 
