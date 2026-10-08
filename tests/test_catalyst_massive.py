@@ -117,7 +117,7 @@ def test_rail_from_dossier_and_html_section():
     assert rail["available"] and rail["articles"] == 2
     assert rail["deals"][0]["tags"] == ["M&A"]
     html = _massive_rail(d, setup="Bullish setup", p_up=62)
-    assert "Wire &amp; tape" in html and "Acquires rival" in html and "https://ex/a" in html
+    assert "Wire &amp; tape (Massive)" in html and "Acquires rival" in html and "https://ex/a" in html
     assert "Overall" in html and "Coverage bias" in html
     assert 'class="tick' in html
     assert "P1" in html and "M&amp;A" in html

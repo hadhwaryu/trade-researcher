@@ -35,6 +35,7 @@ from catalyst_desk.dataflows.date_window import get_current_date
 from .decision import board_lines, decide, lines as decision_lines
 
 _NY = ZoneInfo("America/New_York")
+_MT = ZoneInfo("America/Denver")  # display stamps (Mountain); market-day cutoffs stay NY
 
 
 @dataclass
@@ -61,18 +62,19 @@ class Moment:
     url: str = ""
 
     def when(self, as_of: datetime, seen_until: datetime | None = None) -> str:
-        """The New York time, marked "(ahead)" when it is after the analysis date.
+        """Mountain Time stamp, marked "(ahead)" when it is after the analysis date.
 
-        A live run is dated by the local calendar, which can be a day behind New
-        York late in the evening; anything already seen by ``seen_until`` (the
-        moment a live brief was built) has happened, whatever its date.
+        Cutoffs still use New York calendar days (US market). Display is America/Denver.
+        Anything already seen by ``seen_until`` has happened, whatever its date.
         """
-        local = self.at.astimezone(_NY) if self.timed else self.at
-        stamp = f"{local:%b %-d %H:%M}" if self.timed else f"{local:%b %-d}"
+        local = self.at.astimezone(_MT) if self.timed else self.at
         if self.timed:
+            hour = local.strftime("%I").lstrip("0") or "12"
+            stamp = f"{local:%b %-d} {hour}:{local:%M %p}"
             cutoff = datetime.combine(as_of.date() + timedelta(days=1), datetime.min.time(), tzinfo=_NY)
             ahead = self.at > max(cutoff, seen_until or cutoff)
         else:
+            stamp = f"{local:%b %-d}"
             ahead = local.date() > as_of.date()
         return stamp + (" (ahead)" if ahead else "")
 
@@ -134,7 +136,7 @@ class Brief:
     def sections(self) -> list[tuple[str, list[str]]]:
         """(heading, lines), the same in the terminal and in Markdown."""
         day = datetime.strptime(self.as_of, "%Y-%m-%d")
-        timeline = [f"{m.when(day, self.seen_until):<18} {m.source}: {m.text}" for m in self.timeline]
+        timeline = [f"{m.when(day, self.seen_until):<22} {m.source}: {m.text}" for m in self.timeline]
         dec = self.decision
         out = [
             ("DECISION", decision_lines(dec) if dec else []),
@@ -143,7 +145,7 @@ class Brief:
             (f"EVIDENCE: {_REAL[self.level]} ({self.verified}/100) for a "
              f"{CATALYST_TYPES.get(self.catalyst_type, 'catalyst').lower()}",
              [f"{'✔' if i.hit else '✘'} {i.label} +{i.points}/{i.out_of}: {i.detail}" for i in self.verification]),
-            ("WHEN IT SHOWED UP (New York time, oldest first)", timeline or ["no dated mentions in the data"]),
+            ("WHEN IT SHOWED UP (Mountain Time, oldest first)", timeline or ["no dated mentions in the data"]),
             ("MARKET SO FAR", self.market),
             (f"INTO THE CATALYST — by {self.by}", [self.odds, *self.scenarios]),
             ("WATCH", self.watch[:4]),

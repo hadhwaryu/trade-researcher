@@ -63,8 +63,8 @@ def test_the_timeline_runs_oldest_first_and_includes_what_is_ahead():
     sources = [m.source for m in brief.timeline]
     assert sources[0] == "GlobeNewswire Inc." and sources[-1] == "Earnings"
     assert sources.index("SEC 424B5") < sources.index("StockTwits")
-    lines = dict(brief.sections())["WHEN IT SHOWED UP (New York time, oldest first)"]
-    assert lines[0].startswith("Oct 5 07:05") and lines[-1].startswith("Nov 3 (ahead)")
+    lines = dict(brief.sections())["WHEN IT SHOWED UP (Mountain Time, oldest first)"]
+    assert lines[0].startswith("Oct 5 05:05") and lines[-1].startswith("Nov 3 (ahead)")
 
 
 def test_verification_ladder_scores_each_rung():
@@ -129,10 +129,10 @@ def test_late_evening_posts_are_not_ahead_and_duplicates_show_once():
     r = _result()
     d = r.dossier
     d.social["stocktwits"].timeline.append({"at": "2026-10-07T00:39:00Z", "kind": "social", "source": "StockTwits",
-                                            "text": "evening post"})        # Oct 6 20:39 in New York
+                                            "text": "evening post"})        # Oct 6 18:39 Mountain
     d.blocks["sec"].timeline.append(dict(d.blocks["sec"].timeline[0]))      # the same filing twice
-    lines = dict(r.outlook.sections())["WHEN IT SHOWED UP (New York time, oldest first)"]
-    assert any(line.startswith("Oct 6 20:39 ") and "(ahead)" not in line for line in lines)
+    lines = dict(r.outlook.sections())["WHEN IT SHOWED UP (Mountain Time, oldest first)"]
+    assert any(line.startswith("Oct 6 18:39 ") and "(ahead)" not in line for line in lines)
     assert sum("SEC 424B5" in line for line in lines) == 1
 
 
@@ -250,9 +250,9 @@ def test_what_a_live_run_already_saw_is_not_ahead():
     from catalyst_desk.desk.outlook import Moment
 
     day = datetime(2026, 10, 6)
-    flag = Moment(datetime(2026, 10, 7, 4, 48, tzinfo=UTC), True, "flag", "Flagged by SEC 8-K", "8-K")  # 00:48 NY
-    assert flag.when(day) == "Oct 7 00:48 (ahead)"                                         # a past-dated run
-    assert flag.when(day, seen_until=datetime(2026, 10, 7, 4, 49, tzinfo=UTC)) == "Oct 7 00:48"  # live, 22:49 MDT
+    flag = Moment(datetime(2026, 10, 7, 4, 48, tzinfo=UTC), True, "flag", "Flagged by SEC 8-K", "8-K")  # 10:48 PM MDT
+    assert flag.when(day) == "Oct 6 10:48 PM (ahead)"                                         # a past-dated run
+    assert flag.when(day, seen_until=datetime(2026, 10, 7, 4, 49, tzinfo=UTC)) == "Oct 6 10:48 PM"  # live
     report = Moment(datetime(2026, 10, 27), False, "scheduled", "Earnings", "next report")
     assert report.when(day, seen_until=datetime(2026, 10, 7, 4, 49, tzinfo=UTC)) == "Oct 27 (ahead)"
 
@@ -426,7 +426,7 @@ def test_the_report_page_tells_the_story_card_by_card():
                   record="<p>track body</p>", lookback="<p>lookback body</p>")
     for part in ("When it showed up", "How solid is the evidence?",
                  "What the price has done", "Paths &amp; base rate", "In ~2 weeks",
-                 "What to expect from here", "Hype", "Vaxcyte raises $1B",
+                 "Hype", "Vaxcyte raises $1B", "callboard", "data-nav=\"board\"",
                  "<svg", "Also checked, not analysed", "Strongest catalyst call first",
                  "Invalidated if", "Were our last Catalyst calls right?", "Track record",
                  "As of 2026-10-06", "After similar weeks", "Street view",
@@ -435,10 +435,12 @@ def test_the_report_page_tells_the_story_card_by_card():
                  "Related:", "stocktwits.com/symbol/PCVX", "example.com/news", "Top Reddit threads",
                  "reddit.com/r/wallstreetbets/comments/abc", "Buy · 12 analysts", "Hold → Buy",
                  "Show the ranges", "Dilution breaks $62", "→ about -12% (40%)",
-                 "paths (not a second call)", "Base rate", "usually",
-                 "In about 2 weeks", "In about 2 months", "In about 6 months",
-                 "Wire &amp; tape", "Overall", "class=\"tick"):
+                 "paths (not a second call)", "Base rate", "usually", "Mountain Time",
+                 "Wire &amp; tape (Massive)", "Overall", "class=\"tick", "Longer range",
+                 ">Analyst</th>", ">Kill</th>", ">Today</th>", ">~2w target</th>"):
         assert part in page, part
+    assert ">~2w up</th>" not in page
+    assert ">Street</th>" not in page
     assert "Sentiment, source by source" not in page
     assert "Social attention" not in page
     assert "Sources &amp; talk" not in page
@@ -460,30 +462,33 @@ def test_the_report_page_tells_the_story_card_by_card():
     assert "Fall 60%" not in page
     assert "If a" not in page
     assert "In about 2 days" not in page
+    assert "What to expect from here" not in page
+    assert "New York time" not in page
     assert "<h2>What happened</h2>" not in page
     assert page.count("Top Reddit threads") == 1
-    # Order: decision → invalidation → horizons → where → leans → street → wire → why → evidence
-    assert page.index("class=\"decision") < page.index("Invalidated if")
-    assert page.index("Invalidated if") < page.index("What to expect from here")
-    assert page.index("What to expect from here") < page.index("Where it's talked about")
-    assert page.index("Where it's talked about") < page.index("What leans the call")
-    assert page.index("What leans the call") < page.index("Street view")
-    assert page.index("Street view") < page.index("Wire &amp; tape")
-    assert page.index("Wire &amp; tape") < page.index("Why this call")
-    assert page.index("Why this call") < page.index("How solid is the evidence?")
+    # Order on the detail card: decision (recipe+invalidation) → street → where → wire → why
+    detail = page[page.index('id="detail-view"'):]
+    assert detail.index("class=\"decision") < detail.index('class="inval-line"')
+    assert detail.index('class="inval-line"') < detail.index("Street view")
+    assert detail.index("Street view") < detail.index("Where it's talked about")
+    assert detail.index("Where it's talked about") < detail.index("What leans the call")
+    assert detail.index("What leans the call") < detail.index("Wire &amp; tape (Massive)")
+    assert detail.index("Wire &amp; tape (Massive)") < detail.index("Why this call")
+    assert detail.index("Why this call") < detail.index("How solid is the evidence?")
     assert "only chatter &lt;b&gt;" in page                    # text is escaped
     assert '"ev": ["GlobeNewswire Inc.: Vaxcyte Announces Positive Phase 3 Results' in page.replace("&quot;", '"')
-    # Skim order: board → cards → lookback → collapsed track → screened appendix.
-    assert page.index('class="summary"') < page.index('class="card"')
-    assert page.index('class="card"') < page.index("Were our last Catalyst calls right?")
+    # Skim order: board → detail cards → foot (lookback / track / screened) always in the page.
+    assert page.index('id="board-view"') < page.index('id="detail-view"')
+    assert page.index('id="detail-view"') < page.index('id="desk-foot"')
+    assert page.index('class="callboard"') < page.index('class="card"')
     assert page.index("Were our last Catalyst calls right?") < page.index("Track record")
     assert page.index("Track record") < page.index("Also checked, not analysed")
-    assert "<details class=\"appendix\"><summary>Track record</summary>" in page
-    # Page-level blurb once; recipe is plain English under the decision.
-    assert page.count("In ~2 weeks = chance the price is higher") == 1
+    assert 'id="desk-foot"' in page
+    assert "<details class=\"appendix\" open><summary>Track record</summary>" in page
     assert "Chance up means" not in page
     assert "class=\"recipe\"" in page
     assert "After similar weeks" in page
+    assert 'class="inval-line"' in page
 
 
 def test_another_companys_release_naming_it_is_not_its_own():
