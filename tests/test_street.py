@@ -35,7 +35,10 @@ def test_street_fetch_from_yahoo_info(monkeypatch):
             "currentPrice": 100.0,
         }
         upgrades_downgrades = pd.DataFrame(
-            [{"Firm": "Foo", "Action": "upgraded", "ToGrade": "Overweight", "FromGrade": "Neutral"}],
+            [{
+                "Firm": "Foo", "Action": "upgraded", "ToGrade": "Overweight", "FromGrade": "Neutral",
+                "priceTargetAction": "Raises", "currentPriceTarget": 210.0, "priorPriceTarget": 180.0,
+            }],
             index=pd.to_datetime(["2026-09-15"]),
         )
 
@@ -48,6 +51,9 @@ def test_street_fetch_from_yahoo_info(monkeypatch):
     assert out["recommendation_mean"] == 1.8
     assert out["target_high"] == 250.0 and out["target_low"] == 150.0
     assert out["upgrades"] >= 1
+    act = out["actions"][0]
+    assert act["price_target"] == 210.0 and act["prior_target"] == 180.0
+    assert act["pt_action"] == "Raises"
     # Prefer lean + upgrades together, not upgrades-only.
     assert "Street" in out["pill"] and "upgrade" in out["pill"]
 

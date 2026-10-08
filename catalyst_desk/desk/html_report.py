@@ -691,6 +691,23 @@ def _street_chip(st: dict, lean: int = 0) -> str:
         f'<div class="s">{escape(sub)}</div></div>')
 
 
+def _street_pt_cell(action: dict) -> str:
+    """Per-firm target: Raises $1,419 → $1,430 / Maintains $1,250 / $X / —."""
+    pt = action.get("price_target")
+    prior = action.get("prior_target")
+    verb = (action.get("pt_action") or "").strip()
+    if isinstance(pt, (int, float)) and isinstance(prior, (int, float)) and prior != pt:
+        move = verb or ("Raises" if pt > prior else "Lowers")
+        return f"{escape(move)} ${prior:,.2f} → ${pt:,.2f}"
+    if isinstance(pt, (int, float)):
+        if verb and verb.lower() not in ("", "nan", "none"):
+            return f"{escape(verb)} ${pt:,.2f}"
+        return f"${pt:,.2f}"
+    if verb and verb.lower() not in ("", "nan", "none"):
+        return escape(verb)
+    return "—"
+
+
 def _street_block(dec) -> str:
     st = getattr(dec, "street", None) or {}
     if not st.get("available") and not st.get("actions") and not st.get("rating_news"):
@@ -724,7 +741,6 @@ def _street_block(dec) -> str:
     actions = st.get("actions") or []
     body = ""
     if actions:
-        has_pt = any(a.get("price_target") is not None for a in actions[:5])
         rows_html = []
         for a in actions[:5]:
             firm = a.get("firm") or "—"
@@ -738,8 +754,6 @@ def _street_block(dec) -> str:
                 grade = escape(frm)
             else:
                 grade = "—"
-            pt = a.get("price_target")
-            pt_cell = f"${pt:,.2f}" if isinstance(pt, (int, float)) else "—"
             firm_url = a.get("url") or (getattr(dec, "related", None) or {}).get("yahoo") or ""
             firm_html = _link(firm_url, firm) if firm_url else escape(firm)
             rows_html.append(
@@ -747,11 +761,9 @@ def _street_block(dec) -> str:
                 f"<td>{firm_html}</td>"
                 f"<td>{escape(action)}</td>"
                 f"<td>{grade}</td>"
-                + (f"<td>{pt_cell}</td>" if has_pt else "")
-                + "</tr>")
-        head_pt = "<td><b>Target</b></td>" if has_pt else ""
+                f"<td>{_street_pt_cell(a)}</td></tr>")
         body = ("<table class=\"board\"><tr><td><b>Date</b></td><td><b>Firm</b></td>"
-                f"<td><b>Action</b></td><td><b>From → To</b></td>{head_pt}</tr>"
+                "<td><b>Action</b></td><td><b>From → To</b></td><td><b>Target</b></td></tr>"
                 f"{''.join(rows_html)}</table>")
     news = st.get("rating_news") or []
     news_html = ""
@@ -1153,8 +1165,23 @@ def _horizon_target(dec, sessions: int) -> str:
     return "—"
 
 
+_SCREENED_SHOW = 5  # Also checked: a few best skipped, not the whole scan
+
+
+def _screened_top(screened: list[tuple[str, str, str]], n: int = _SCREENED_SHOW) -> list[tuple[str, str, str]]:
+    """Prefer qualified-but-capped finds over chatter-only when trimming the appendix."""
+    def rank(item: tuple[str, str, str]) -> int:
+        why = (item[2] or "").lower()
+        if "only the best" in why or "--deep" in why or "qualified" in why:
+            return 0
+        if "chatter" in why or "rumor" in why:
+            return 2
+        return 1
+    return sorted(screened, key=rank)[:n]
+
+
 def _board_table_html(rows_data: list[tuple]) -> str:
-    """Landing table: # Ticker Decision Today Price ~2w/~2m/~6m target Analyst Hype Evidence Kill."""
+    """Landing: # Ticker Price Analyst Today Decision Hype ~2w/~2m/~6m Evidence Kill."""
     body = []
     for rank, r, card, dec in rows_data:
         street = getattr(dec, "street", None) or {}
@@ -1181,23 +1208,23 @@ def _board_table_html(rows_data: list[tuple]) -> str:
         body.append(
             f'<tr class="pick" data-ticker="{escape(r.ticker)}">'
             f'<td>{rank}</td><td class="t">{escape(r.ticker)}</td>'
-            f'<td>{escape(dec.setup)}</td>'
-            f'<td class="small muted">{escape(today)}</td>'
             f'<td>{escape(price)}</td>'
+            f'<td>{escape(analyst)}</td>'
+            f'<td class="small muted">{escape(today)}</td>'
+            f'<td>{escape(dec.setup)}</td>'
+            f'<td>{escape(hype)}{escape(vel)}</td>'
             f'<td>{escape(tgt_2w)}</td>'
             f'<td>{escape(tgt_2m)}</td>'
             f'<td>{escape(tgt_6m)}</td>'
-            f'<td>{escape(analyst)}</td>'
-            f'<td>{escape(hype)}{escape(vel)}</td>'
             f'<td>{escape(evidence)}</td>'
             f'<td class="small muted">{escape(kill)}</td></tr>')
     if not body:
         return '<p class="muted">No catalyst cards in this run.</p>'
     return (
         '<table class="callboard"><thead><tr>'
-        '<th>#</th><th>Ticker</th><th>Decision</th><th>Today</th><th>Price</th>'
+        '<th>#</th><th>Ticker</th><th>Price</th><th>Analyst</th><th>Today</th>'
+        '<th>Decision</th><th>Hype</th>'
         '<th>~2w target</th><th>~2m target</th><th>~6m target</th>'
-        '<th>Analyst</th><th>Hype</th>'
         '<th>Evidence</th><th>Kill</th></tr></thead>'
         f'<tbody>{"".join(body)}</tbody></table>')
 
@@ -1219,12 +1246,16 @@ def render(results, as_of: str, screened: list[tuple[str, str, str]] | None = No
         board_rows.append((row["rank"], r, card, dec))
         cards.append(card_html(r, row["rank"]))
     if screened:
+        shown = _screened_top(screened)
+        more = len(screened) - len(shown)
+        more_note = (f'<p class="muted small">+{more} more screened this run '
+                     f'(showing the {_SCREENED_SHOW} strongest skips).</p>' if more > 0 else "")
         skipped = (
             '<details class="appendix" open><summary>Also checked, not analysed '
             f'({len(screened)})</summary>'
             '<ul class="list small">' + "".join(
                 f"<li><b>{escape(t)}</b> — {escape(what)}: <span class=\"muted\">{escape(why)}</span></li>"
-                for t, what, why in screened) + "</ul></details>")
+                for t, what, why in shown) + f"</ul>{more_note}</details>")
     else:
         skipped = (
             '<details class="appendix"><summary>Also checked, not analysed</summary>'

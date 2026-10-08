@@ -85,8 +85,8 @@ def main(
     review: bool = typer.Option(False, "--review", help="Check saved calls against what the stocks did, then exit"),
     dashboard: bool = typer.Option(False, "--dashboard", help="Open Catalyst Desk on localhost "
                                                               "(http://127.0.0.1:8787/catalyst-desk)"),
-    deep: int = typer.Option(10, "--deep", min=1, help="With no tickers: how many of the scan's finds get a full "
-                                                      "desk run"),
+    deep: int = typer.Option(15, "--deep", min=1, help="With no tickers: how many of the scan's best finds get a full "
+                                                      "desk run (the rest land in Also checked)"),
 ):
     """Analyze tickers for catalysts and say what might happen next."""
     if check:
