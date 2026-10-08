@@ -113,7 +113,9 @@ def test_platforms_table_shows_each_source():
         news={"articles": 6, "net_tone": 0.3},
     )
     names = [p.name for p in platforms_from(d)]
-    assert names == ["Reddit/ApeWisdom", "StockTwits", "YouTube", "Search interest", "News"]
+    assert names == ["ApeWisdom", "StockTwits", "YouTube", "Search interest", "News"]
+    assert platforms_from(d)[0].voices_label == "upvotes"
+    assert platforms_from(d)[1].voices_label == "authors"
     ape = platforms_from(d)[0]
     assert ape.elevated and ape.multiple == 35.0
 

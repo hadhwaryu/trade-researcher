@@ -390,11 +390,13 @@ def test_the_report_page_tells_the_story_card_by_card():
                                                                                           ("2026-10-06", 66.7, 4.6e6)]
     # Enrichment lives on the dossier so build()/decide() pick it up (outlook rebuilds each access).
     r.dossier.blocks["street"] = Block("Street / analyst (Yahoo)", True, {
-        "available": True, "pill": "Street ↑ · +20% to $80", "label": "Bullish", "value": 1,
+        "available": True, "pill": "Street ↑ · +20% to $80 · 1 upgrade", "label": "Bullish", "value": 1,
         "target": 80.0, "target_text": "$80.00", "upside": 20.0, "upside_text": "+20.0%",
-        "note": "12 analysts", "upgrades": 1, "downgrades": 0,
+        "target_high_text": "$95.00", "target_low_text": "$60.00",
+        "n_analysts": 12, "recommendation_key": "Buy", "recommendation_mean": 2.0,
+        "note": "12 analysts, Yahoo Buy", "upgrades": 1, "downgrades": 0,
         "actions": [{"date": "2026-09-01", "firm": "Foo", "action": "upgraded", "to": "Buy",
-                     "from": "", "direction": 1, "url": "", "text": "Foo: upgraded Buy"}],
+                     "from": "Hold", "direction": 1, "url": "", "text": "Foo: upgraded Buy"}],
         "rating_news": [],
         "related": {
             "stocktwits": "https://stocktwits.com/symbol/PCVX",
@@ -420,15 +422,19 @@ def test_the_report_page_tells_the_story_card_by_card():
                   record="<p>track body</p>", lookback="<p>lookback body</p>")
     for part in ("Sentiment, source by source", "When it showed up", "How solid is the evidence?",
                  "What the price has done", "What usually follows", "Chance up in ~2 weeks",
-                 "Target in ~2 weeks", "What to expect from here", "Hype", "Vaxcyte raises $1B",
+                 "Historical landing (~2w)", "What to expect from here", "Hype", "Vaxcyte raises $1B",
                  "Fall 60%", "<svg", "Also checked, not analysed", "Strongest catalyst call first",
                  "Wrong if / what to watch", "Were our last Catalyst calls right?", "Track record",
-                 "As of 2026-10-06", "Prior ", "Street view", "Reddit by sub", "Related:",
-                 "stocktwits.com/symbol/PCVX", "example.com/news", "Top Reddit threads",
-                 "reddit.com/r/wallstreetbets/comments/abc", "Street ↑ · +20% to $80",
+                 "As of 2026-10-06", "Prior ", "Street view", "Social attention", "ApeWisdom by board",
+                 "Related:", "stocktwits.com/symbol/PCVX", "example.com/news", "Top Reddit threads",
+                 "reddit.com/r/wallstreetbets/comments/abc", "12 analysts", "Buy",
+                 "Hold → Buy", "Loudness only",
                  "These are not the same thing", "Desk call by", "Desk call into the catalyst",
                  "Show the ranges", "If a", "→ about -12% (40%)", "usually about"):
         assert part in page, part
+    assert "Reddit by sub" not in page
+    assert page.index("Social attention") < page.index("Street view")
+    assert page.index("Street view") < page.index("What happened")
     assert "only chatter &lt;b&gt;" in page                    # text is escaped
     assert '"ev": ["GlobeNewswire Inc.: Vaxcyte Announces Positive Phase 3 Results' in page.replace("&quot;", '"')
     # Skim order: board → cards → lookback → collapsed track → screened appendix.

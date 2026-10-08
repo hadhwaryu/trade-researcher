@@ -33,6 +33,7 @@ class Platform:
     normal: float
     unit: str  # "mentions", "msgs/day", "videos", "views", "articles"
     voices: int | None = None
+    voices_label: str = "authors"  # per-row unit: authors / upvotes / …
     sample: str = ""  # top post, video title, or headline
     available: bool = True
 
@@ -50,8 +51,8 @@ class Platform:
     def row(self) -> dict:
         return {
             "platform": self.name, "now": self.now, "normal": self.normal, "unit": self.unit,
-            "multiple": self.multiple, "voices": self.voices, "sample": self.sample,
-            "elevated": self.elevated, "available": self.available,
+            "multiple": self.multiple, "voices": self.voices, "voices_label": self.voices_label,
+            "sample": self.sample, "elevated": self.elevated, "available": self.available,
         }
 
 
@@ -86,15 +87,16 @@ def platforms_from(d) -> list[Platform]:
     out: list[Platform] = []
     ape = d.m("apewisdom")
     if ape.get("available") is False and not ape.get("mentions"):
-        out.append(Platform("Reddit/ApeWisdom", 0, 0, "mentions", available=False))
+        out.append(Platform("ApeWisdom", 0, 0, "mentions", voices_label="upvotes", available=False))
     elif ape.get("on_board") or ape.get("mentions"):
         voices = ape.get("upvotes")
         voices = int(voices) if voices is not None else None
         out.append(Platform(
-            "Reddit/ApeWisdom", float(ape.get("mentions") or 0), float(ape.get("baseline") or 1), "mentions",
-            voices=voices, sample=", ".join(ape.get("communities") or []) or "all-stocks"))
+            "ApeWisdom", float(ape.get("mentions") or 0), float(ape.get("baseline") or 1), "mentions",
+            voices=voices, voices_label="upvotes",
+            sample=", ".join(ape.get("communities") or []) or "all-stocks"))
     else:
-        out.append(Platform("Reddit/ApeWisdom", 0, 1, "mentions", available=bool(ape)))
+        out.append(Platform("ApeWisdom", 0, 1, "mentions", voices_label="upvotes", available=bool(ape)))
 
     st = d.m("stocktwits")
     pace = float(st.get("msgs_per_day") or 0)
@@ -103,7 +105,7 @@ def platforms_from(d) -> list[Platform]:
     normal_st = max(pace / ratio, 1.0) if pace and ratio and ratio > 0 else max(pace, 1.0)
     out.append(Platform(
         "StockTwits", pace, normal_st, "msgs/day",
-        voices=st.get("unique_authors"),
+        voices=st.get("unique_authors"), voices_label="authors",
         sample=(f"#{d.trending['rank']} trending" if getattr(d, "trending", None) else ""),
         available=bool(st.get("messages") or pace)))
 

@@ -293,6 +293,14 @@ def _link(url: str, text: str) -> str:
     return f'<a href="{escape(url)}" target="_blank" rel="noopener">{escape(text)}</a>'
 
 
+def _voices_cell(r: dict) -> str:
+    """Per-row unit so ApeWisdom upvotes are not misread as StockTwits authors."""
+    if r.get("voices") is None:
+        return '<span class="na">n/a</span>'
+    label = r.get("voices_label") or "authors"
+    return f'{r["voices"]} {escape(label)}'
+
+
 def _platforms_table(dec) -> str:
     rows = getattr(dec, "platforms", None) or []
     if not rows:
@@ -301,21 +309,18 @@ def _platforms_table(dec) -> str:
     for r in rows:
         mult = "—" if r.get("multiple") is None else f'{r["multiple"]}×'
         elev = " ↑" if r.get("elevated") else ""
-        voices = str(r["voices"]) if r.get("voices") is not None else '<span class="na">n/a</span>'
         cls = "" if r.get("available") else "off"
         body_parts.append(
             f'<tr class="{cls}"><td><b>{escape(r["platform"])}</b></td>'
             f'<td>{r["now"]:g} {escape(r["unit"])}</td><td>{r["normal"]:g}</td>'
-            f'<td>{mult}{elev}</td><td>{voices}</td>'
+            f'<td>{mult}{elev}</td><td>{_voices_cell(r)}</td>'
             f'<td class="small muted">{escape(r.get("sample") or "")}</td></tr>')
     body = "".join(body_parts)
-    subs = _reddit_subs(dec)
-    return (f'<h2>Where it\'s being talked about</h2>{subs}'
-            f'<table class="board"><tr><td><b>Platform</b></td><td><b>Now</b></td><td><b>Normal</b></td>'
-            f'<td><b>Talk vs usual</b></td><td><b>Voices</b></td><td><b>Sample</b></td></tr>{body}</table>')
+    return (f'<table class="board"><tr><td><b>Platform</b></td><td><b>Now</b></td><td><b>Normal</b></td>'
+            f'<td><b>Talk vs usual</b></td><td><b>Crowd</b></td><td><b>Sample</b></td></tr>{body}</table>')
 
 
-def _reddit_subs(dec) -> str:
+def _ape_boards(dec) -> str:
     subs = getattr(dec, "reddit_subs", None) or {}
     if not subs:
         return ""
@@ -329,7 +334,55 @@ def _reddit_subs(dec) -> str:
             chips.append(f'<span class="sub"><b>{escape(str(key))}</b> {int(n)}</span>')
     if not chips:
         return ""
-    return f'<p class="small muted" style="margin:0 0 4px">Reddit by sub</p><div class="subs">{"".join(chips)}</div>'
+    return (f'<p class="small muted" style="margin:8px 0 4px">ApeWisdom by board</p>'
+            f'<div class="subs">{"".join(chips)}</div>')
+
+
+def _top_threads(dec) -> str:
+    """Three busiest Reddit threads with clickable permalinks (nested under social)."""
+    threads = getattr(dec, "top_threads", None) or []
+    if not threads:
+        return ""
+    items = []
+    for t in threads[:3]:
+        sub = t.get("subreddit") or "?"
+        title = t.get("title") or "thread"
+        meta = []
+        if t.get("comments"):
+            meta.append(f'{t["comments"]} comments')
+        if t.get("score"):
+            meta.append(f'score {t["score"]}')
+        bit = f' <span class="muted">({" · ".join(meta)})</span>' if meta else ""
+        items.append(f'<li>r/{escape(sub)} — {_link(t.get("url") or "", title)}{bit}</li>')
+    return (f'<p class="small" style="margin:10px 0 4px"><b>Top Reddit threads</b></p>'
+            f'<ul class="list small">{"".join(items)}</ul>')
+
+
+def _related_strip(dec, ticker: str = "") -> str:
+    rel = getattr(dec, "related", None) or {}
+    if not rel:
+        from catalyst_desk.dataflows.sources.street import related_links
+        rel = related_links(ticker)
+    order = (("stocktwits", "StockTwits"), ("reddit", "Reddit"), ("apewisdom", "ApeWisdom"),
+             ("x_search", "X search"), ("yahoo", "Yahoo analysis"))
+    parts = [_link(rel[k], label) for k, label in order if rel.get(k)]
+    return f'<div class="related"><b class="small muted">Related:</b> {" · ".join(parts)}</div>' if parts else ""
+
+
+def _social_attention(dec, ticker: str = "") -> str:
+    """One loudness block: platforms + ApeWisdom boards + threads + related links."""
+    platforms = _platforms_table(dec)
+    boards = _ape_boards(dec)
+    threads = _top_threads(dec)
+    related = _related_strip(dec, ticker)
+    if not (platforms or boards or threads or related):
+        return ""
+    return (
+        f'<div class="social">'
+        f'<h2>Social attention</h2>'
+        f'<p class="small muted" style="margin:0 0 8px">Loudness only — does not set Bullish/Bearish.</p>'
+        f'{platforms}{boards}{threads}{related}</div>'
+    )
 
 
 def _horizons_box(dec) -> str:
@@ -359,52 +412,6 @@ def _hype_box(dec) -> str:
     )
 
 
-def _related_strip(dec, ticker: str = "") -> str:
-    rel = getattr(dec, "related", None) or {}
-    if not rel:
-        from catalyst_desk.dataflows.sources.street import related_links
-        rel = related_links(ticker)
-    order = (("stocktwits", "StockTwits"), ("reddit", "Reddit"), ("apewisdom", "ApeWisdom"),
-             ("x_search", "X search"), ("yahoo", "Yahoo analysis"))
-    parts = [_link(rel[k], label) for k, label in order if rel.get(k)]
-    return f'<div class="related"><b class="small muted">Related:</b> {" · ".join(parts)}</div>' if parts else ""
-
-
-def _reddit_subs_table(dec) -> str:
-    subs = getattr(dec, "reddit_subs", None) or {}
-    if not subs:
-        return ""
-    order = ("WSB", "stocks", "investing", "StockMarket", "Daytrading", "options", "4chan")
-    cells = "".join(
-        f"<tr><td>r/{escape(k if k != 'WSB' else 'wallstreetbets')}</td><td>{subs.get(k, 0)}</td></tr>"
-        for k in order if subs.get(k))
-    extras = "".join(
-        f"<tr><td>{escape(k)}</td><td>{v}</td></tr>" for k, v in subs.items() if k not in order)
-    if not cells and not extras:
-        return ""
-    return (f'<h2>Reddit by sub</h2><table class="board"><tr><td><b>Community</b></td>'
-            f'<td><b>Mentions</b></td></tr>{cells}{extras}</table>')
-
-
-def _top_threads(dec) -> str:
-    """Three busiest Reddit threads with clickable permalinks."""
-    threads = getattr(dec, "top_threads", None) or []
-    if not threads:
-        return ""
-    items = []
-    for t in threads[:3]:
-        sub = t.get("subreddit") or "?"
-        title = t.get("title") or "thread"
-        meta = []
-        if t.get("comments"):
-            meta.append(f'{t["comments"]} comments')
-        if t.get("score"):
-            meta.append(f'score {t["score"]}')
-        bit = f' <span class="muted">({" · ".join(meta)})</span>' if meta else ""
-        items.append(f'<li>r/{escape(sub)} — {_link(t.get("url") or "", title)}{bit}</li>')
-    return f'<h2>Top Reddit threads</h2><ul class="list small">{"".join(items)}</ul>'
-
-
 def _statements_block(dec) -> str:
     rows = getattr(dec, "statements", None) or []
     if not rows:
@@ -417,27 +424,82 @@ def _statements_block(dec) -> str:
     return f'<h2>Statements / policy</h2><ul class="list small">{"".join(items)}</ul>'
 
 
+def _street_chip(dec) -> str:
+    """Decision-box Street stat: consensus first, target/upgrades as subtitle."""
+    st = getattr(dec, "street", None) or {}
+    if not (st.get("pill") or st.get("available")):
+        return ""
+    rec = st.get("recommendation_key") or ""
+    n = st.get("n_analysts")
+    if rec and n:
+        main = f"{rec} · {n} analysts"
+    elif rec:
+        main = rec
+    elif n:
+        main = f"{n} analysts"
+    else:
+        main = st.get("pill") or st.get("label") or "Street"
+    sub_bits = []
+    if st.get("target_text") and st.get("target_text") != "—":
+        sub_bits.append(f"mean {st['target_text']}")
+    if st.get("upside_text") and st.get("upside_text") != "—":
+        sub_bits.append(st["upside_text"])
+    up, down = st.get("upgrades") or 0, st.get("downgrades") or 0
+    if up or down:
+        parts = []
+        if up:
+            parts.append(f"{up} upgrade{'s' if up != 1 else ''}")
+        if down:
+            parts.append(f"{down} cut{'s' if down != 1 else ''}")
+        sub_bits.append(" / ".join(parts))
+    sub = " · ".join(sub_bits) if sub_bits else (st.get("note") or "")
+    return (f'<div class="stat"><div class="k">Street</div>'
+            f'<div class="v">{escape(main)}</div>'
+            f'<div class="s">{escape(sub)}</div></div>')
+
+
 def _street_block(dec) -> str:
     st = getattr(dec, "street", None) or {}
     if not st.get("available") and not st.get("actions") and not st.get("rating_news"):
         return ""
-    head = (f'<p><b>{escape(st.get("pill") or st.get("label") or "Street")}</b> · mean target '
-            f'{escape(st.get("target_text") or "—")} ({escape(st.get("upside_text") or "—")}). '
-            f'<span class="muted small">{escape(st.get("note") or "")}</span></p>')
+    rec = st.get("recommendation_key") or st.get("label") or "Street"
+    n = st.get("n_analysts")
+    consensus = f"<b>{escape(rec)}</b>"
+    if n:
+        consensus += f" · {n} analysts"
+    mean = st.get("target_text") or "—"
+    up = st.get("upside_text") or "—"
+    band = ""
+    lo, hi = st.get("target_low_text") or "—", st.get("target_high_text") or "—"
+    if lo != "—" or hi != "—":
+        band = f" · band {escape(lo)}–{escape(hi)}"
+    head = (f'<p>{consensus}. Analyst mean target {escape(mean)} ({escape(up)}){band}.'
+            f' <span class="muted small">{escape(st.get("note") or "")}</span></p>')
+    up_n, down_n = st.get("upgrades") or 0, st.get("downgrades") or 0
+    tape = ""
+    if up_n or down_n:
+        bits = []
+        if up_n:
+            bits.append(f"{up_n} upgrade{'s' if up_n != 1 else ''}")
+        if down_n:
+            bits.append(f"{down_n} cut{'s' if down_n != 1 else ''}")
+        tape = f'<p class="small muted">Recent tape (90d): {" / ".join(bits)}</p>'
     actions = st.get("actions") or []
     body = ""
     if actions:
         rows_html = []
         for a in actions[:5]:
-            action = a.get("action") or "—"
             firm = a.get("firm") or "—"
+            action = a.get("action") or "—"
+            frm, to = a.get("from") or "", a.get("to") or ""
+            grade = f"{frm} → {to}" if frm and to else (to or frm or "—")
             label = f"{firm}: {action}" if firm != "—" else action
             rows_html.append(
                 f"<tr><td>{escape(a.get('date') or '—')}</td>"
                 f"<td>{_link(a.get('url') or '', label)}</td>"
-                f"<td>{escape(a.get('to') or '—')}</td></tr>")
+                f"<td>{escape(grade)}</td></tr>")
         body = ("<table class=\"board\"><tr><td><b>Date</b></td><td><b>Firm · action</b></td>"
-                f"<td><b>To</b></td></tr>{''.join(rows_html)}</table>")
+                f"<td><b>From → To</b></td></tr>{''.join(rows_html)}</table>")
     news = st.get("rating_news") or []
     news_html = ""
     if news:
@@ -445,7 +507,7 @@ def _street_block(dec) -> str:
             f"<li>{escape(n.get('date') or '')} · {_link(n.get('url') or '', n.get('title') or '')} "
             f"<span class=\"muted\">({escape(n.get('publisher') or '')})</span></li>"
             for n in news[:5]) + "</ul>"
-    return f'<h2>Street view</h2>{head}{body}{news_html}'
+    return f'<div class="street-box"><h2 style="margin-top:0">Street view</h2>{head}{tape}{body}{news_html}</div>'
 
 
 def _fmt_si(n) -> str:
@@ -562,26 +624,18 @@ def decision_box(dec, card) -> str:
         band = (f"${dec.target_low:,.2f}–${dec.target_high:,.2f}"
                 if dec.target_low is not None and dec.target_high is not None else "—")
         typ = f" · typical {dec.typical:+.1f}%" if dec.typical is not None else ""
-        tgt = (f'<div class="stat"><div class="k">Target in ~2 weeks</div>'
+        tgt = (f'<div class="stat"><div class="k">Historical landing (~2w)</div>'
                f'<div class="v">{escape(dec.target_text())}</div>'
-               f'<div class="s">usual band {escape(band)}{typ}</div></div>')
+               f'<div class="s">this stock after similar weeks · usual band {escape(band)}{typ}</div></div>')
     else:
-        tgt = ('<div class="stat"><div class="k">Target in ~2 weeks</div><div class="v">—</div>'
-               '<div class="s">too little history for a dollar target</div></div>')
+        tgt = ('<div class="stat"><div class="k">Historical landing (~2w)</div><div class="v">—</div>'
+               '<div class="s">too little history for a dollar landing</div></div>')
     lean = "leans up" if dec.sentiment >= 15 else "leans down" if dec.sentiment <= -15 else "mixed"
     fors = "".join(f"<li>{escape(x)}</li>" for x in dec.reasons_for)
     against = "".join(f"<li>{escape(x)}</li>" for x in dec.reasons_against) or "<li>Nothing firm points the other way.</li>"
     change = f'<p class="small"><b>Would change it:</b> {escape(dec.changes_it)}</p>' if dec.changes_it else ""
     recipe = getattr(dec, "chance_recipe", "") or ""
     recipe_html = f'<div class="recipe">{escape(recipe)}</div>' if recipe else ""
-    street_pill = ""
-    st = getattr(dec, "street", None) or {}
-    if st.get("pill") or st.get("available"):
-        street_pill = (
-            f'<div class="stat"><div class="k">Street</div>'
-            f'<div class="v">{escape(st.get("pill") or st.get("label") or "Street")}</div>'
-            f'<div class="s">{escape(st.get("target_text") or "—")} · '
-            f'{escape(st.get("upside_text") or "—")}</div></div>')
     return f"""
   <div class="decision {cls}">
     <div class="setup">{arrow} {escape(dec.setup)}</div>
@@ -591,14 +645,13 @@ def decision_box(dec, card) -> str:
         <div class="s">~10 trading days · {escape(dec.confidence)} confidence</div></div>
       {tgt}
       {_hype_box(dec)}
-      {street_pill}
+      {_street_chip(dec)}
       <div class="stat"><div class="k">Sentiment</div><div class="v">{dec.sentiment:+d}</div>
         <div class="s">{lean} · {dec.agree_up} up, {dec.agree_down} down</div></div>
       <div class="stat"><div class="k">Evidence</div><div class="v">{escape(_REAL[card.level])}</div>
         <div class="s">{card.verified}/100 · {escape(CATALYST_TYPES.get(card.catalyst_type, "catalyst").lower())}</div></div>
     </div>
     {recipe_html}
-    {_platforms_table(dec)}
     {_horizons_box(dec)}
     <div class="grid2"><div><b>Why</b><ul class="list small">{fors}</ul></div>
       <div><b>Against</b><ul class="list small">{against}</ul></div></div>
@@ -675,12 +728,10 @@ def card_html(r, rank: int) -> str:
   <div class="head"><span class="t">{rank}. {escape(r.ticker)}</span><span class="n">{escape(d.name)}</span>
     <span class="p">{close} <span class="small muted">{day}</span></span></div>
   {decision_box(dec, card)}
-  {_related_strip(dec, r.ticker)}
-  {_statements_block(dec)}
+  {_social_attention(dec, r.ticker)}
   {_street_block(dec)}
   {_massive_rail(d)}
-  {_reddit_subs_table(dec)}
-  {_top_threads(dec)}
+  {_statements_block(dec)}
   <h2>What happened</h2>
   <p class="lead"><b>{escape(card.headline)}</b></p><p>{escape(card.happening)}</p>
   {f'<p class="muted"><b>Under the radar:</b> {escape(card.radar)}</p>' if card.radar else ''}
@@ -722,7 +773,11 @@ def render(results, as_of: str, screened: list[tuple[str, str, str]] | None = No
             bits.append(f"{len(dec.statements)} statement(s)")
         pills = [f'<span class="pill {cls}">{escape(dec.setup)}</span>',
                  f'<span class="pill {hype_cls}">{escape(getattr(dec, "hype_short", "Quiet"))}</span>']
-        if street.get("label") in ("Bullish", "Bearish"):
+        if street.get("recommendation_key"):
+            scls = ("up" if "buy" in street["recommendation_key"].lower()
+                    else "down" if "sell" in street["recommendation_key"].lower() else "none")
+            pills.append(f'<span class="pill {scls}">Street {escape(street["recommendation_key"])}</span>')
+        elif street.get("label") in ("Bullish", "Bearish"):
             scls = "up" if street["label"] == "Bullish" else "down"
             pills.append(f'<span class="pill {scls}">Street {escape(street["label"])}</span>')
         summary.append(f'<a class="row" href="#{escape(r.ticker)}"><b>{escape(r.ticker)}</b>'
@@ -745,7 +800,7 @@ def render(results, as_of: str, screened: list[tuple[str, str, str]] | None = No
 <style>{_CSS}</style></head><body><main>
 <h1>As of {escape(as_of)}</h1>
 <p class="muted">Strongest catalyst call first. Chance up = will the price be higher (not how big the move).
-Target = where this stock typically landed after past weeks like this. Hype is a second read for crowding.
+Historical landing = where this stock typically landed after past weeks like this. Hype is crowding; Street is analyst context.
 Research signal, not advice.</p>
 <div class="summary">{"".join(summary)}</div>
 {"".join(cards)}

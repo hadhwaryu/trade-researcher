@@ -289,9 +289,11 @@ def board(d, verification=None) -> list[Reading]:
         out.append(Reading("ApeWisdom", 0, 0, "not on the mention board", bool(ape.get("available"))))
 
     rd = d.m("reddit")
-    out.append(Reading("Reddit", 0, 0, f"{rd.get('posts', 0)} posts" + (
+    rd_posts = int(rd.get("posts") or rd.get("hot_posts_mentioning") or 0)
+    rd_label = "posts" if rd.get("posts") else ("hot hits" if rd.get("hot_posts_mentioning") else "posts")
+    out.append(Reading("Reddit", 0, 0, f"{rd_posts} {rd_label}" + (
         f", {rd['total_comments']:,} comments" if rd.get("total_comments") else "") + " (how loud, not which way)",
-        bool(rd.get("posts"))))
+        bool(rd_posts)))
     yt = d.m("youtube")
     if yt.get("available"):
         out.append(Reading("YouTube", 0, 0,
@@ -309,11 +311,16 @@ def board(d, verification=None) -> list[Reading]:
         # Consensus alone is soft; recent upgrades/downgrades strengthen the lean.
         actions = (street.get("upgrades") or 0) + (street.get("downgrades") or 0)
         strength = _clip(0.25 + 0.15 * min(actions, 3) + (0.2 if abs(street.get("upside") or 0) >= 15 else 0))
-        detail = street.get("pill") or street.get("note") or "Street view"
+        bits = []
+        if street.get("recommendation_key"):
+            bits.append(street["recommendation_key"])
+        if street.get("n_analysts"):
+            bits.append(f"{street['n_analysts']} analysts")
         if street.get("target_text") and street.get("upside_text"):
-            detail = (f"{street['label']}: mean target {street['target_text']} ({street['upside_text']})"
-                      + (f"; {street['upgrades']} upgrades / {street['downgrades']} cuts"
-                         if actions else ""))
+            bits.append(f"mean target {street['target_text']} ({street['upside_text']})")
+        if actions:
+            bits.append(f"{street.get('upgrades', 0)} upgrades / {street.get('downgrades', 0)} cuts")
+        detail = "; ".join(bits) if bits else (street.get("pill") or street.get("note") or "Street view")
         out.append(Reading("Street", direction if direction or actions else 0, strength if direction or actions else 0.2,
                            detail, True))
     else:
@@ -556,6 +563,13 @@ def decide(d, call: dict, k: dict, evidence: int, verification=None) -> Decision
         "label": street_m.get("label") or "",
         "target_text": street_m.get("target_text") or "—",
         "upside_text": street_m.get("upside_text") or "—",
+        "target_high_text": street_m.get("target_high_text") or "—",
+        "target_low_text": street_m.get("target_low_text") or "—",
+        "n_analysts": street_m.get("n_analysts"),
+        "recommendation_key": street_m.get("recommendation_key") or "",
+        "recommendation_mean": street_m.get("recommendation_mean"),
+        "upgrades": street_m.get("upgrades") or 0,
+        "downgrades": street_m.get("downgrades") or 0,
         "note": street_m.get("note") or "",
         "actions": street_m.get("actions") or [],
         "rating_news": street_m.get("rating_news") or [],

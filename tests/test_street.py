@@ -27,7 +27,11 @@ def test_street_fetch_from_yahoo_info(monkeypatch):
         info = {
             "shortName": "Nvidia",
             "targetMeanPrice": 200.0,
+            "targetHighPrice": 250.0,
+            "targetLowPrice": 150.0,
             "numberOfAnalystOpinions": 40,
+            "recommendationKey": "buy",
+            "recommendationMean": 1.8,
             "currentPrice": 100.0,
         }
         upgrades_downgrades = pd.DataFrame(
@@ -39,8 +43,12 @@ def test_street_fetch_from_yahoo_info(monkeypatch):
     out = street.fetch("NVDA", price=100.0)
     assert out["available"] and out["label"] == "Bullish"
     assert out["target"] == 200.0 and out["upside"] == 100.0
+    assert out["n_analysts"] == 40 and out["recommendation_key"] == "Buy"
+    assert out["target_high"] == 250.0 and out["target_low"] == 150.0
     assert out["upgrades"] >= 1
-    assert "Street" in out["pill"] or "upgrade" in out["pill"]
+    # Pill keeps lean/target and appends upgrades (never upgrades-only).
+    assert "Street" in out["pill"] and "upgrade" in out["pill"]
+    assert "+100%" in out["pill"] or "to $200" in out["pill"]
 
 
 def test_chance_recipe_shows_prior_board_judge():
@@ -92,8 +100,12 @@ def test_decide_copies_street_related_threads():
     d = Dossier("NVDA", "2026-10-07")
     d.blocks["price"] = Block("p", True, {"close": 100.0})
     d.blocks["street"] = Block("Street", True, {
-        "available": True, "label": "Bullish", "value": 1, "pill": "Street ↑ · +20% to $120",
-        "target_text": "$120.00", "upside_text": "+20.0%", "note": "10 analysts",
+        "available": True, "label": "Bullish", "value": 1,
+        "pill": "Street ↑ · +20% to $120 · 1 upgrade",
+        "target_text": "$120.00", "upside_text": "+20.0%",
+        "target_high_text": "$140.00", "target_low_text": "$90.00",
+        "n_analysts": 42, "recommendation_key": "Buy", "recommendation_mean": 2.1,
+        "note": "42 analysts, Yahoo Buy",
         "upgrades": 1, "downgrades": 0, "actions": [], "rating_news": [],
         "related": street.related_links("NVDA"),
     })
@@ -107,7 +119,19 @@ def test_decide_copies_street_related_threads():
     })
     dec = dec_mod.decide(d, {}, {"near_probability_pct": 50}, evidence=40)
     assert dec.street["pill"].startswith("Street")
+    assert dec.street["n_analysts"] == 42 and dec.street["recommendation_key"] == "Buy"
     assert "stocktwits.com/symbol/NVDA" in dec.related["stocktwits"]
     assert dec.reddit_subs["WSB"] == 40
     assert dec.top_threads[0]["url"].endswith("/1")
-    assert any(r.source == "Street" and r.has_data for r in dec.board)
+    street_row = next(r for r in dec.board if r.source == "Street")
+    assert street_row.has_data and "Buy" in street_row.detail and "42 analysts" in street_row.detail
+
+
+def test_reddit_board_uses_hot_posts_mentioning():
+    d = Dossier("HOT", "2026-10-07")
+    d.blocks["price"] = Block("p", True, {})
+    d.social["reddit"] = Feed("Reddit (hot posts)", True, {"hot_posts_mentioning": 4, "hot_posts_read": 80})
+    rows = {r.source: r for r in dec_mod.board(d)}
+    assert rows["Reddit"].has_data
+    assert "4 hot hits" in rows["Reddit"].detail
+    assert "how loud, not which way" in rows["Reddit"].detail
