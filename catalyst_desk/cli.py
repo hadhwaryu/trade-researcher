@@ -55,7 +55,11 @@ def _sources_line() -> str:
         "keyless (today's hot posts only; set REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET for more)"
     x = "on" if social.x_configured() else "off (set X_BEARER_TOKEN)"
     pace = os.getenv("MASSIVE_CALLS_PER_MINUTE") or "5"
-    mass = f"on ({pace} requests/min)" if massive.configured() else "off (set MASSIVE_API_KEY)"
+    if massive.configured():
+        hint = " — raise MASSIVE_CALLS_PER_MINUTE on a paid plan" if pace == "5" else ""
+        mass = f"on ({pace} requests/min){hint}"
+    else:
+        mass = "off (set MASSIVE_API_KEY)"
     return (f"StockTwits: on · Reddit: {reddit} · X: {x} · Massive: {mass} · "
             "Consumer: Wikipedia pageviews + App Store chart")
 
@@ -79,6 +83,8 @@ def main(
     max_runs: int = typer.Option(10, "--max-runs", min=0, help="Full desk runs per hour at most, in watch mode"),
     once: bool = typer.Option(False, "--once", help="With --watch: one pass, wait for its desk runs, then exit"),
     review: bool = typer.Option(False, "--review", help="Check saved calls against what the stocks did, then exit"),
+    dashboard: bool = typer.Option(False, "--dashboard", help="Open Catalyst Desk on localhost "
+                                                              "(http://127.0.0.1:8787/catalyst-desk)"),
     deep: int = typer.Option(10, "--deep", min=1, help="With no tickers: how many of the scan's finds get a full "
                                                       "desk run"),
 ):
@@ -87,6 +93,11 @@ def main(
         raise typer.Exit(code=0 if check_sources(provider, quick_model, deep_model) else 1)
     if review:
         show_review()
+        return
+    if dashboard:
+        from catalyst_desk.desk.dashboard import serve
+
+        serve()
         return
     if watch:
         watch_loop(provider, quick_model, deep_model, every, max_runs, rounds, once)
@@ -328,8 +339,13 @@ def print_card(card, blip: str = "") -> None:
             body.append(Text(f"  {line}", style=style))
         body.append(Text(""))
     dec = card.decision
-    style = {"Bullish setup": "green", "Bearish setup": "red"}.get(dec.setup, "yellow") if dec else "white"
-    call = f"{dec.setup} · {dec.chance_text()} in 2 weeks" if dec else card.signal
+    style = _SETUP_STYLE.get(dec.setup, "yellow") if dec else "white"
+    if dec:
+        hype = f"hype {dec.hype_short}" + (f" {dec.velocity}×" if dec.velocity is not None else "")
+        tgt = f" · target {dec.target_text()}" if dec.target is not None else ""
+        call = f"{dec.setup} · {dec.chance_text()}{tgt} · {hype}"
+    else:
+        call = card.signal
     title = (f"[bold]{card.ticker}[/bold]" + (f" · {card.name}" if card.name and card.name != card.ticker else "")
              + f" · [{style}]{call}[/] · evidence {_REAL[card.level].lower()} ({card.verified})")
     console.print(Panel(Group(*body[:-1]), title=title, title_align="left", border_style=style))
@@ -337,23 +353,28 @@ def print_card(card, blip: str = "") -> None:
 
 def _open(folder) -> None:
     """Open the run's page in the browser (set CATALYST_NO_BROWSER=1 to skip)."""
+    from catalyst_desk.desk.dashboard import home_url
+
     page = folder / "report.html"
     console.print(f"[bold]Report page:[/bold] {page}")
+    console.print(f"[dim]Catalyst Desk (localhost):[/dim] {home_url()} "
+                  f"(run [bold]catalyst --dashboard[/bold])")
     if not os.environ.get("CATALYST_NO_BROWSER"):
         import webbrowser
 
         webbrowser.open(page.resolve().as_uri())
 
 
-_SETUP_STYLE = {"Bullish setup": "bold green", "Wait for confirmation": "yellow", "No edge": "dim"}
+_SETUP_STYLE = {"Bullish setup": "bold green", "Bearish setup": "bold red",
+                "Wait for confirmation": "yellow", "No edge": "dim"}
 
 
 def show(results) -> None:
     rows = summary_rows(results)
     table = Table(title="Catalyst Desk — strongest decision first", caption=LEGEND, box=box.SIMPLE_HEAVY)
     widths = {"#": {"justify": "right"}, "Ticker": {"style": "bold"}, "Price": {"justify": "right"},
-              "Decision": {"max_width": 22}, "2-week chance": {}, "Usual range": {}, "Sentiment": {},
-              "Evidence": {"max_width": 18}, "Catalyst": {"max_width": 22}}
+              "Decision": {"max_width": 22}, "Chance up (~2 wks)": {}, "Target": {"justify": "right"},
+              "Hype": {}, "Talk vs usual": {}, "Hot platforms": {"justify": "right"}}
     for col in COLUMNS:
         table.add_column(col, **widths.get(col, {}))
     group = None
@@ -364,7 +385,7 @@ def show(results) -> None:
             table.add_section()
         group = setup
         cells = row_cells(r)
-        style = _SETUP_STYLE.get(setup, "white") if setup != "Bearish setup" else "bold red"
+        style = _SETUP_STYLE.get(setup, "white")
         cells[3] = f"[{style}]{cells[3]}[/{style}]"
         table.add_row(*cells)
     console.print(table)

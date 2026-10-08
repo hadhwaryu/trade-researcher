@@ -146,14 +146,15 @@ def move_stage(close: pd.Series) -> dict:
     return {"stage": stage, "stage_text": text, "normal_week_pct": round(100 * sd5, 1)}
 
 
-def similar_weeks(close: pd.Series, horizons: tuple[int, ...] = (5, 10, 21), min_n: int = 30) -> dict:
-    """What this stock did after past weeks like this one: the base rate for the next week and month.
+def similar_weeks(close: pd.Series, horizons: tuple[int, ...] = (2, 5, 10, 21, 42), min_n: int = 30) -> dict:
+    """What this stock did after past weeks like this one: the base rate for several horizons.
 
     "Like this one" means a 5-session return within half a standard deviation of
     the latest (widened to a full one when that gives fewer than ``min_n``). For
-    each horizon: the share of those days followed by a rise, and the median and
-    middle half (25th to 75th percentile) of the return. Overlapping days count
-    separately, so ``n`` overstates the independent cases.
+    each horizon (2 days, ~1 week, 2 weeks, ~1 month, ~2 months): the share of
+    those days followed by a rise, and the median and middle half (25th to 75th
+    percentile) of the return. Overlapping days count separately, so ``n``
+    overstates the independent cases.
     """
     r5 = close / close.shift(5) - 1
     now, sd = r5.iloc[-1], r5.std()

@@ -1,0 +1,388 @@
+"""Localhost dashboard for Catalyst Desk reports.
+
+Serves ``http://127.0.0.1:8787/catalyst-desk`` (default): two-pane desk chrome —
+runs on the left, the selected ``report.html`` filling the rest. No extra
+packages — stdlib ``http.server`` only. The ``datalish`` console script is a thin alias.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import mimetypes
+import os
+import re
+import threading
+import webbrowser
+from collections import Counter
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlparse
+
+from catalyst_desk.default_config import build_default_config
+
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = 8787
+DASHBOARD_PATH = "/catalyst-desk"
+_SHELL_PATHS = frozenset({
+    "/", "/datalish", "/datalish/",
+    DASHBOARD_PATH, f"{DASHBOARD_PATH}/",
+})
+_RUN_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{6}$")
+_PILL_RE = re.compile(
+    r'class="pill[^"]*"[^>]*>(Bullish setup|Bearish setup|Wait for confirmation|No edge)</',
+)
+_SETUP_SHORT = {
+    "Bullish setup": "Bullish",
+    "Bearish setup": "Bearish",
+    "Wait for confirmation": "Wait",
+    "No edge": "No edge",
+}
+
+
+def reports_root(results_dir: str | None = None) -> Path:
+    root = Path(results_dir or build_default_config()["results_dir"]) / "catalyst"
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+def home_url(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> str:
+    return f"http://{host}:{port}{DASHBOARD_PATH}"
+
+
+def human_when(run_id: str) -> str:
+    """Folder id ``YYYY-MM-DD_HHMMSS`` → ``7 Oct · 17:45``."""
+    try:
+        when = datetime.strptime(run_id, "%Y-%m-%d_%H%M%S")
+    except ValueError:
+        return run_id
+    return f"{when.day} {when.strftime('%b')} · {when.strftime('%H:%M')}"
+
+
+def setup_mix_label(counts: dict[str, int]) -> str:
+    """Compact mix for an archive row, e.g. ``3 Bullish · 2 Wait · 1 No edge``."""
+    order = ("Bullish setup", "Bearish setup", "Wait for confirmation", "No edge")
+    bits = []
+    for key in order:
+        n = counts.get(key) or 0
+        if n:
+            bits.append(f"{n} {_SETUP_SHORT.get(key, key)}")
+    extras = sorted(k for k in counts if k not in order and counts[k])
+    for key in extras:
+        bits.append(f"{counts[key]} {key}")
+    return " · ".join(bits)
+
+
+def _setups_from_payload(payload) -> dict[str, int]:
+    if not isinstance(payload, list):
+        return {}
+    counts: Counter[str] = Counter()
+    for row in payload:
+        if not isinstance(row, dict):
+            continue
+        setup = row.get("setup") or (row.get("decision") or {}).get("setup")
+        if setup:
+            counts[str(setup)] += 1
+    return dict(counts)
+
+
+def _setups_from_report(report: Path) -> dict[str, int]:
+    try:
+        html = report.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return {}
+    return dict(Counter(_PILL_RE.findall(html)))
+
+
+def list_runs(root: Path) -> list[dict]:
+    """Past runs newest first. Each has id, as_of, saved_at, label, tickers, setups, has_report."""
+    out = []
+    if not root.exists():
+        return out
+    for folder in sorted(root.iterdir(), reverse=True):
+        if not folder.is_dir() or not _RUN_RE.match(folder.name):
+            continue
+        report = folder / "report.html"
+        tickers = sorted(
+            p.stem for p in folder.glob("*.md")
+            if p.name not in ("summary.md",) and p.stem.upper() == p.stem
+        )
+        setups: dict[str, int] = {}
+        run_json = folder / "run.json"
+        if run_json.exists():
+            try:
+                payload = json.loads(run_json.read_text(encoding="utf-8"))
+                if isinstance(payload, list) and payload:
+                    tickers = [r.get("ticker") or "?" for r in payload if isinstance(r, dict)]
+                    setups = _setups_from_payload(payload)
+            except (OSError, ValueError):
+                pass
+        if not setups and report.exists():
+            setups = _setups_from_report(report)
+        day, _, _clock = folder.name.partition("_")
+        try:
+            when = datetime.strptime(folder.name, "%Y-%m-%d_%H%M%S")
+            saved = when.strftime("%Y-%m-%d %H:%M")
+        except ValueError:
+            saved = folder.name
+        out.append({
+            "id": folder.name,
+            "as_of": day,
+            "saved_at": saved,
+            "label": human_when(folder.name),
+            "tickers": tickers,
+            "setups": setups,
+            "has_report": report.exists(),
+        })
+    out.sort(key=lambda r: r["id"], reverse=True)
+    return out
+
+
+def _shell(runs: list[dict], selected: str | None, *, host: str, port: int) -> str:
+    del host, port  # URL lives in the address bar; keep the header human.
+    latest = next((r for r in runs if r["has_report"]), None)
+    chosen = selected if selected and any(r["id"] == selected and r["has_report"] for r in runs) else (
+        latest["id"] if latest else None)
+    chosen_row = next((r for r in runs if r["id"] == chosen), None)
+    rows = []
+    for r in runs:
+        if not r["has_report"]:
+            continue
+        active = " active" if r["id"] == chosen else ""
+        names = ", ".join(r["tickers"][:8]) + ("…" if len(r["tickers"]) > 8 else "")
+        mix = setup_mix_label(r.get("setups") or {})
+        sub = mix or (names or "no tickers")
+        n = len(r["tickers"])
+        rows.append(
+            f'<a class="run{active}" href="{DASHBOARD_PATH}?run={r["id"]}" '
+            f'title="{_escape(r["id"])}">'
+            f'<span class="when">{_escape(r["label"])}</span>'
+            f'<span class="mix">{_escape(sub)}</span>'
+            f'<span class="meta">{n} ticker{"s" if n != 1 else ""}</span></a>'
+        )
+    iframe = (
+        f'<iframe title="Catalyst report" src="/run/{chosen}/report.html"></iframe>'
+        if chosen else
+        '<div class="empty">No reports yet. Run <code>catalyst NVDA,AAPL</code> '
+        "(or a scan) and refresh this page.</div>"
+    )
+    if chosen_row:
+        n = len(chosen_row["tickers"])
+        latest_bit = " · latest" if latest and chosen == latest["id"] else ""
+        mix = setup_mix_label(chosen_row.get("setups") or {})
+        header_meta = (
+            f'{_escape(chosen_row["label"])} · {n} ticker{"s" if n != 1 else ""}'
+            f'{latest_bit}'
+            + (f' · {_escape(mix)}' if mix else "")
+        )
+    else:
+        header_meta = "No report selected"
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catalyst Desk</title>
+<style>
+:root {{
+  --bg: #f6f5f2; --ink: #0b0b0b; --muted: #52514e; --line: #e4e2dc;
+  --card: #fcfcfb; --accent: #2a78d6; --accent-soft: #e8f0ff;
+}}
+* {{ box-sizing: border-box; }}
+html, body {{ height: 100%; }}
+body {{
+  margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg); color: var(--ink);
+  display: flex; flex-direction: column; overflow: hidden;
+}}
+header {{
+  flex: 0 0 auto; padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 8px 18px;
+  align-items: baseline; border-bottom: 1px solid var(--line);
+  background: rgba(252,252,251,.96);
+}}
+header .brand {{
+  font-size: 1.35rem; font-weight: 700; letter-spacing: -.02em; margin: 0;
+}}
+header .brand span {{ color: var(--accent); }}
+header .meta {{ color: var(--muted); font-size: .92rem; }}
+.desk {{
+  flex: 1; min-height: 0; display: grid; grid-template-columns: 280px 1fr;
+}}
+aside.runs-pane {{
+  border-right: 1px solid var(--line); overflow: auto; background: var(--bg);
+  padding: 12px 10px 24px;
+}}
+aside.runs-pane h2 {{
+  font-size: .78rem; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); margin: 4px 8px 10px; font-weight: 600;
+}}
+.runs {{ display: grid; gap: 6px; }}
+a.run {{
+  display: grid; gap: 2px; text-decoration: none; color: inherit;
+  padding: 10px 12px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 8px;
+}}
+a.run:hover {{ border-color: #b9c9ef; background: #fff; }}
+a.run.active {{ border-color: var(--accent); background: var(--accent-soft); }}
+a.run .when {{ font-variant-numeric: tabular-nums; font-weight: 650; font-size: .95rem; }}
+a.run .mix {{ font-size: .82rem; color: var(--muted); line-height: 1.35; }}
+a.run .meta {{ font-size: .75rem; color: var(--ink3, #8a8984); }}
+.frame {{
+  min-width: 0; min-height: 0; background: #fff; display: flex; flex-direction: column;
+}}
+iframe {{ flex: 1; width: 100%; border: 0; display: block; background: #fff; }}
+.empty {{
+  margin: auto; padding: 48px 24px; text-align: center; color: var(--muted); max-width: 28rem;
+}}
+.empty code {{ background: var(--accent-soft); padding: 2px 6px; border-radius: 4px; }}
+@media (max-width: 820px) {{
+  body {{ overflow: auto; }}
+  .desk {{ grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: auto; min-height: calc(100vh - 52px); }}
+  aside.runs-pane {{
+    border-right: 0; border-bottom: 1px solid var(--line);
+    max-height: 38vh; padding-bottom: 12px;
+  }}
+  .frame {{ min-height: 62vh; }}
+  iframe {{ min-height: 62vh; }}
+}}
+</style>
+</head>
+<body>
+<header>
+  <h1 class="brand">Catalyst <span>Desk</span></h1>
+  <div class="meta">{header_meta}</div>
+</header>
+<div class="desk">
+  <aside class="runs-pane">
+    <h2>Runs</h2>
+    <div class="runs">
+      {"".join(rows) if rows else '<p class="empty" style="padding:12px 8px">No saved reports yet.</p>'}
+    </div>
+  </aside>
+  <div class="frame">{iframe}</div>
+</div>
+</body>
+</html>
+"""
+
+
+def _escape(text: str) -> str:
+    return (text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace('"', "&quot;"))
+
+
+class DashboardHandler(BaseHTTPRequestHandler):
+    root: Path = Path()
+    host: str = DEFAULT_HOST
+    port: int = DEFAULT_PORT
+
+    def log_message(self, fmt: str, *args) -> None:
+        # Quiet by default; noise belongs in the catalyst CLI, not every asset hit.
+        if os.environ.get("CATALYST_DASHBOARD_VERBOSE") or os.environ.get("DATALISH_VERBOSE"):
+            super().log_message(fmt, *args)
+
+    def do_GET(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        path = unquote(parsed.path)
+
+        if path in _SHELL_PATHS:
+            runs = list_runs(self.root)
+            qs = parse_qs(parsed.query)
+            selected = (qs.get("run") or [None])[0]
+            body = _shell(runs, selected, host=self.host, port=self.port).encode("utf-8")
+            self._send(200, "text/html; charset=utf-8", body)
+            return
+
+        if path == "/api/runs":
+            body = json.dumps(list_runs(self.root), indent=2).encode("utf-8")
+            self._send(200, "application/json; charset=utf-8", body)
+            return
+
+        if path.startswith("/run/"):
+            self._serve_run(path[len("/run/"):])
+            return
+
+        self._send(404, "text/plain; charset=utf-8", b"Not found")
+
+    def _serve_run(self, rest: str) -> None:
+        parts = [p for p in rest.split("/") if p and p not in (".", "..")]
+        if not parts or not _RUN_RE.match(parts[0]):
+            self._send(404, "text/plain; charset=utf-8", b"Unknown run")
+            return
+        run_id, *tail = parts
+        folder = (self.root / run_id).resolve()
+        try:
+            folder.relative_to(self.root.resolve())
+        except ValueError:
+            self._send(403, "text/plain; charset=utf-8", b"Forbidden")
+            return
+        if not folder.is_dir():
+            self._send(404, "text/plain; charset=utf-8", b"Run not found")
+            return
+        if not tail:
+            target = folder / "report.html"
+        else:
+            target = (folder.joinpath(*tail)).resolve()
+            try:
+                target.relative_to(folder)
+            except ValueError:
+                self._send(403, "text/plain; charset=utf-8", b"Forbidden")
+                return
+        if not target.is_file():
+            self._send(404, "text/plain; charset=utf-8", b"File not found")
+            return
+        data = target.read_bytes()
+        mime = mimetypes.guess_type(str(target))[0] or "application/octet-stream"
+        if target.suffix.lower() in (".html", ".htm", ".md", ".json", ".txt", ".csv"):
+            mime = {"html": "text/html; charset=utf-8", "htm": "text/html; charset=utf-8",
+                    "md": "text/markdown; charset=utf-8", "json": "application/json; charset=utf-8",
+                    "txt": "text/plain; charset=utf-8", "csv": "text/csv; charset=utf-8"
+                    }.get(target.suffix.lower().lstrip("."), mime)
+        self._send(200, mime, data)
+
+    def _send(self, code: int, content_type: str, body: bytes) -> None:
+        self.send_response(code)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def serve(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT, results_dir: str | None = None,
+          open_browser: bool = True) -> None:
+    root = reports_root(results_dir)
+    DashboardHandler.root = root
+    DashboardHandler.host = host
+    DashboardHandler.port = port
+    server = ThreadingHTTPServer((host, port), DashboardHandler)
+    url = home_url(host, port)
+    print(f"Catalyst Desk · {url}")
+    print(f"Reports from {root}")
+    print("Press Ctrl+C to stop.")
+    if open_browser and not os.environ.get("CATALYST_NO_BROWSER"):
+        threading.Timer(0.4, lambda: webbrowser.open(url)).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+    finally:
+        server.server_close()
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(
+        prog="catalyst-desk",
+        description="Catalyst Desk — localhost report dashboard (datalish is an alias)",
+    )
+    parser.add_argument("--host", default=DEFAULT_HOST, help=f"bind address (default {DEFAULT_HOST})")
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"port (default {DEFAULT_PORT})")
+    parser.add_argument("--results-dir", default=None, help="override CATALYST_RESULTS_DIR")
+    parser.add_argument("--no-open", action="store_true", help="do not open a browser tab")
+    args = parser.parse_args(argv)
+    serve(host=args.host, port=args.port, results_dir=args.results_dir, open_browser=not args.no_open)
+
+
+if __name__ == "__main__":
+    main()

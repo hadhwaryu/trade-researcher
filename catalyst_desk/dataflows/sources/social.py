@@ -392,6 +392,14 @@ def _in_week(created: float | None, as_of: str) -> bool:
     return end - timedelta(days=7) <= datetime.fromtimestamp(created, tz=UTC) < end
 
 
+def _reddit_url(p: dict) -> str:
+    """Absolute Reddit permalink from an API or RSS post dict."""
+    perm = p.get("permalink") or p.get("url") or ""
+    if perm.startswith("http"):
+        return perm
+    return f"https://www.reddit.com{perm}" if perm else ""
+
+
 def _reddit_via_api(query: str, as_of: str, subreddits: tuple[str, ...], name: str = "") -> Feed:
     if _beyond_search_reach(as_of):
         return Feed("Reddit (API)", False, note=f"Reddit search reaches back 7 days from today, not to {as_of}")
@@ -419,10 +427,18 @@ def _reddit_via_api(query: str, as_of: str, subreddits: tuple[str, ...], name: s
     }
     busiest = sorted(posts, key=lambda p: -(p.get("num_comments") or 0))[:3]
     lines, comment_texts = [], []
+    top_threads = []
     for p in busiest:
+        url = _reddit_url(p)
+        top_threads.append({
+            "subreddit": p.get("subreddit") or "", "title": _clip(p.get("title"), 160),
+            "score": p.get("score") or 0, "comments": p.get("num_comments") or 0, "url": url,
+            "at": datetime.fromtimestamp(p["created_utc"], tz=UTC).strftime("%Y-%m-%d"),
+        })
+        link = f" {url}" if url else ""
         lines.append(f"- Thread r/{p.get('subreddit')} [{datetime.fromtimestamp(p['created_utc'], tz=UTC):%Y-%m-%d}"
                      f" · score {p.get('score')} · {p.get('num_comments')} comments · "
-                     f"{round(100 * (p.get('upvote_ratio') or 0))}% upvoted] {_clip(p.get('title'), 160)}"
+                     f"{round(100 * (p.get('upvote_ratio') or 0))}% upvoted] {_clip(p.get('title'), 160)}{link}"
                      + (f"\n    body: {_clip(p.get('selftext'), 300)}" if p.get("selftext") else ""))
         try:
             thread = reddit_api_get(f"/comments/{p['id']}", {"sort": "top", "limit": 12, "depth": 1})
@@ -437,12 +453,15 @@ def _reddit_via_api(query: str, as_of: str, subreddits: tuple[str, ...], name: s
     lines.append("Other top posts by score:")
     lines.extend(f"- [{datetime.fromtimestamp(p['created_utc'], tz=UTC):%Y-%m-%d} · r/{p.get('subreddit')} · "
                  f"score {p.get('score')} · {p.get('num_comments')} comments] {_clip(p.get('title'), 160)}"
+                 + (f" {_reddit_url(p)}" if _reddit_url(p) else "")
                  for p in others)
     metrics["themes"] = themes([f"{p.get('title')} {p.get('selftext')}" for p in posts] + comment_texts,
                                {query.lower()})
+    metrics["top_threads"] = top_threads
     timeline = [{"at": datetime.fromtimestamp(p["created_utc"], tz=UTC).strftime("%Y-%m-%dT%H:%MZ"), "kind": "social",
                  "source": f"Reddit r/{p.get('subreddit')}",
-                 "text": f"{_clip(p.get('title'), 120)} ({p.get('num_comments')} comments)"} for p in busiest[:2]]
+                 "text": f"{_clip(p.get('title'), 120)} ({p.get('num_comments')} comments)",
+                 "url": _reddit_url(p)} for p in busiest[:2]]
     return Feed("Reddit (API)", True, metrics, lines, note=f"searched {label}", timeline=timeline)
 
 
@@ -468,7 +487,8 @@ def reddit_hot_posts() -> list[dict] | None:
                 listing = reddit_api_get(f"/r/{'+'.join(HOT_SUBREDDITS)}/hot", {"limit": 100})
                 posts = [{"title": c["data"].get("title") or "", "selftext": c["data"].get("selftext") or "",
                           "created_utc": c["data"].get("created_utc"), "subreddit": c["data"].get("subreddit"),
-                          "score": c["data"].get("score"), "num_comments": c["data"].get("num_comments")}
+                          "score": c["data"].get("score"), "num_comments": c["data"].get("num_comments"),
+                          "permalink": c["data"].get("permalink") or ""}
                          for c in listing["data"]["children"]]
             except (requests.RequestException, ValueError, KeyError) as exc:
                 logger.warning("Reddit API hot listing failed: %s", exc)
@@ -499,11 +519,15 @@ def _hot_via_rss(retry: bool = True) -> list[dict] | None:
             el = entry.find(f"atom:{tag}", ns)
             return (el.text or "") if el is not None else ""
         category = entry.find("atom:category", ns)
+        link_el = entry.find("atom:link", ns)
+        href = (link_el.get("href") or "") if link_el is not None else ""
         posts.append({
             "title": text("title"),
             "selftext": reddit_rss._strip_html(text("content")),
             "created_utc": reddit_rss._iso_to_timestamp(text("published") or None),
             "subreddit": category.get("term") if category is not None else "",
+            "permalink": href,
+            "url": href,
         })
     return posts
 
@@ -534,11 +558,24 @@ def _reddit_via_rss(query: str, as_of: str, subreddits: tuple[str, ...], name: s
     }
     if hits:
         metrics["themes"] = themes([f"{p['title']} {p['selftext']}" for p in hits], {query.lower()})
-    lines = [f"- [r/{p.get('subreddit')}] {_clip(p.get('title'), 160)}"
-             + (f"\n    excerpt: {_clip(p.get('selftext'), 260)}" if p.get("selftext") else "") for p in hits[:12]]
+    busiest = sorted(hits, key=lambda p: -(p.get("num_comments") or p.get("score") or 0))[:3]
+    metrics["top_threads"] = [{
+        "subreddit": p.get("subreddit") or "", "title": _clip(p.get("title"), 160),
+        "score": p.get("score") or 0, "comments": p.get("num_comments") or 0,
+        "url": _reddit_url(p),
+        "at": (datetime.fromtimestamp(p["created_utc"], tz=UTC).strftime("%Y-%m-%d")
+               if p.get("created_utc") else ""),
+    } for p in busiest]
+    lines = []
+    for p in hits[:12]:
+        url = _reddit_url(p)
+        lines.append(f"- [r/{p.get('subreddit')}] {_clip(p.get('title'), 160)}"
+                     + (f" {url}" if url else "")
+                     + (f"\n    excerpt: {_clip(p.get('selftext'), 260)}" if p.get("selftext") else ""))
     timeline = [{"at": datetime.fromtimestamp(p["created_utc"], tz=UTC).strftime("%Y-%m-%dT%H:%MZ"), "kind": "social",
-                 "source": f"Reddit r/{p.get('subreddit')}", "text": _clip(p.get("title"), 120)}
-                for p in hits[:2] if p.get("created_utc")]
+                 "source": f"Reddit r/{p.get('subreddit')}", "text": _clip(p.get("title"), 120),
+                 "url": _reddit_url(p)}
+                for p in busiest[:2] if p.get("created_utc")]
     return Feed(label, True, metrics, lines, note=note, timeline=timeline)
 
 

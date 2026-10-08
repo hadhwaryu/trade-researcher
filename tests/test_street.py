@@ -1,0 +1,138 @@
+"""Street / analyst collector and chance recipe / Statements board wiring."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+import pandas as pd
+
+from catalyst_desk.dataflows.sources import street
+from catalyst_desk.dataflows.sources.events import Block
+from catalyst_desk.dataflows.sources.social import Feed
+from catalyst_desk.desk import decision as dec_mod
+from catalyst_desk.desk.signals import Dossier
+from catalyst_desk.watch.triggers import Trigger
+from catalyst_desk.watch.verify import Verification
+
+
+def test_related_links():
+    rel = street.related_links("NVDA")
+    assert "stocktwits.com/symbol/NVDA" in rel["stocktwits"]
+    assert "apewisdom.io/stocks/NVDA" in rel["apewisdom"]
+    assert "%24NVDA" in rel["x_search"]
+
+
+def test_street_fetch_from_yahoo_info(monkeypatch):
+    class FakeTicker:
+        info = {
+            "shortName": "Nvidia",
+            "targetMeanPrice": 200.0,
+            "targetHighPrice": 250.0,
+            "targetLowPrice": 150.0,
+            "numberOfAnalystOpinions": 40,
+            "recommendationKey": "buy",
+            "recommendationMean": 1.8,
+            "currentPrice": 100.0,
+        }
+        upgrades_downgrades = pd.DataFrame(
+            [{"Firm": "Foo", "Action": "upgraded", "ToGrade": "Overweight", "FromGrade": "Neutral"}],
+            index=pd.to_datetime(["2026-09-15"]),
+        )
+
+    monkeypatch.setattr(street.yf, "Ticker", lambda t: FakeTicker())
+    out = street.fetch("NVDA", price=100.0)
+    assert out["available"] and out["label"] == "Bullish"
+    assert out["target"] == 200.0 and out["upside"] == 100.0
+    assert out["n_analysts"] == 40
+    assert out["recommendation_key"] == "Buy"
+    assert out["recommendation_mean"] == 1.8
+    assert out["target_high"] == 250.0 and out["target_low"] == 150.0
+    assert out["upgrades"] >= 1
+    # Prefer lean + upgrades together, not upgrades-only.
+    assert "Street" in out["pill"] and "upgrade" in out["pill"]
+
+
+def test_chance_recipe_shows_prior_board_judge():
+    parts = dec_mod.chance_parts(56, 60, None)
+    assert parts["prior"] == 56 and parts["board_delta"] > 0 and parts["p_up"] > 56
+    text = dec_mod.chance_recipe_text(parts, "Medium")
+    assert "Prior 56%" in text and "board +" in text and "Medium confidence" in text
+
+
+def test_statements_reading_from_trump_trigger():
+    d = Dossier("TSLA", "2026-10-07")
+    d.blocks["price"] = Block("p", True, {"close": 250.0})
+    d.social["apewisdom"] = Feed("ApeWisdom", False, {})
+    v = Verification("TSLA", [
+        Trigger("TSLA", "Trump (Truth Social)", "Tariffs on EVs next week", "k1",
+                at=datetime(2026, 10, 7, tzinfo=UTC),
+                url="https://example.com/trump", direction="down"),
+    ], {})
+    rows = {r.source: r for r in dec_mod.board(d, v)}
+    assert "Statements" in rows
+    assert rows["Statements"].direction == -1
+    assert "Truth · Trump" in rows["Statements"].detail
+    dec = dec_mod.decide(d, {}, {"near_probability_pct": 50}, evidence=40, verification=v)
+    assert len(dec.statements) == 1
+    assert dec.statements[0]["url"] == "https://example.com/trump"
+    assert "Prior" in dec.chance_recipe
+
+
+def test_no_statements_without_trigger():
+    d = Dossier("AAPL", "2026-10-07")
+    d.blocks["price"] = Block("p", True, {})
+    assert "Statements" not in {r.source for r in dec_mod.board(d)}
+    assert dec_mod._statement_rows(None) == []
+
+
+def test_apewisdom_by_subreddit_in_baseline():
+    from catalyst_desk.dataflows.sources import hype as hype_src
+
+    row = hype_src.ApeRow("BULL", mentions=50, mentions_24h_ago=5,
+                          communities=["wallstreetbets", "stocks"],
+                          by_community={"wallstreetbets": 40, "stocks": 10})
+    board = hype_src.ApeBoard("2026-10-07", {"BULL": row})
+    reading = hype_src.baseline("BULL", board)
+    assert reading["by_subreddit"]["WSB"] == 40
+    assert reading["by_subreddit"]["stocks"] == 10
+
+
+def test_decide_copies_street_related_threads():
+    d = Dossier("NVDA", "2026-10-07")
+    d.blocks["price"] = Block("p", True, {"close": 100.0})
+    d.blocks["street"] = Block("Street", True, {
+        "available": True, "label": "Bullish", "value": 1, "pill": "Street ↑ · +20% to $120 · 1 upgrade",
+        "target_text": "$120.00", "upside_text": "+20.0%", "note": "Buy · 42 analysts, Yahoo",
+        "n_analysts": 42, "recommendation_key": "Buy", "recommendation_mean": 1.9,
+        "target_high_text": "$140.00", "target_low_text": "$90.00",
+        "upgrades": 1, "downgrades": 0, "actions": [], "rating_news": [],
+        "related": street.related_links("NVDA"),
+    })
+    d.social["apewisdom"] = Feed("ApeWisdom", True, {
+        "available": True, "mentions": 50, "by_subreddit": {"WSB": 40, "stocks": 10},
+    })
+    d.social["reddit"] = Feed("Reddit", True, {
+        "posts": 3,
+        "top_threads": [{"subreddit": "stocks", "title": "NVDA earnings", "url": "https://reddit.com/r/stocks/1",
+                         "comments": 9, "score": 20}],
+    })
+    dec = dec_mod.decide(d, {}, {"near_probability_pct": 50}, evidence=40)
+    assert dec.street["pill"].startswith("Street")
+    assert dec.street["n_analysts"] == 42
+    assert dec.street["recommendation_key"] == "Buy"
+    assert dec.street["upgrades"] == 1
+    assert "stocktwits.com/symbol/NVDA" in dec.related["stocktwits"]
+    assert dec.reddit_subs["WSB"] == 40
+    assert dec.top_threads[0]["url"].endswith("/1")
+    street_row = next(r for r in dec.board if r.source == "Street")
+    assert street_row.has_data and "Buy · 42 analysts" in street_row.detail
+
+
+def test_reddit_board_uses_hot_posts_when_posts_missing():
+    d = Dossier("HOT", "2026-10-07")
+    d.blocks["price"] = Block("p", True, {})
+    d.social["reddit"] = Feed("Reddit", True, {"hot_posts_mentioning": 4, "hot_posts_read": 80})
+    rows = {r.source: r for r in dec_mod.board(d)}
+    assert rows["Reddit"].has_data
+    assert "4 posts" in rows["Reddit"].detail
+    assert rows["Reddit"].strength == 0  # loudness only
