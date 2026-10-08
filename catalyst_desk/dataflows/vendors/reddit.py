@@ -22,12 +22,13 @@ import logging
 import random
 import re
 import time
-import xml.etree.ElementTree as ET
 from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+
+import defusedxml.ElementTree as ET
 
 from catalyst_desk.dataflows.date_window import coverage_gap, in_window
 from catalyst_desk.dataflows.symbols import crypto_base
@@ -203,7 +204,8 @@ def _fetch_subreddit_rss(
     url = _RSS.format(sub=sub, qs=_search_qs(ticker, limit))
     req = Request(url, headers={"User-Agent": _UA})
     try:
-        with urlopen(req, timeout=timeout) as resp:
+        # Host is fixed in _RSS (https://www.reddit.com). Bandit flags every urlopen.
+        with urlopen(req, timeout=timeout) as resp:  # nosec B310
             root = ET.fromstring(_read_capped(resp))
     except HTTPError as exc:
         if exc.code == 429 and _retry:

@@ -21,6 +21,7 @@ dependencies = [
     "rich>=14.0.0",
     "typer>=0.21.0",
     "yfinance>=1.7.0",
+    "defusedxml>=0.7.1",
 ]
 
 [project.optional-dependencies]
@@ -28,7 +29,7 @@ dependencies = [
 anthropic = ["langchain-anthropic>=1.7.4"]
 google = ["langchain-google-genai>=4.4.0"]
 bedrock = ["langchain-aws>=1.7.9"]
-dev = ["ruff>=0.16", "pytest>=8.0"]
+dev = ["ruff>=0.16", "pytest>=8.0", "pytest-cov>=6.0", "pytest-playwright>=0.7"]
 
 [project.scripts]
 catalyst = "catalyst_desk.cli:app"

@@ -263,6 +263,28 @@ def _money(v: float) -> str:
 
 # ---------------------------------------------------------------- the board
 
+def _news_reading(d) -> Reading:
+    """Massive tone when it scored articles; otherwise Yahoo headlines with no direction.
+
+    Yahoo has no sentiment. A headline count still occupies the News row at
+    strength 0, so a missing Massive key does not drop a 0.18-weight source.
+    """
+    massive = d.m("massive_news")
+    n, tone = massive.get("articles") or 0, massive.get("net_tone")
+    if n and tone is not None:
+        direction = _sign(tone) if abs(tone) >= 0.2 and n >= 2 else 0
+        label = "mostly positive" if tone >= 0.2 else "mostly negative" if tone <= -0.2 else "mixed"
+        return Reading("News", direction, _clip(abs(tone)) * _clip(n / 8),
+                       f"{n} articles this week, tone {tone:+.2f} ({label})")
+    if n:
+        return Reading("News", 0, 0, f"{n} articles this week", True)
+    yahoo_n = d.m("news").get("articles") or 0
+    if yahoo_n:
+        noun = "headline" if yahoo_n == 1 else "headlines"
+        return Reading("News", 0, 0, f"{yahoo_n} Yahoo {noun} this week, no scored tone", True)
+    return Reading("News", 0, 0, "no news this week", False)
+
+
 def _statement_rows(verification) -> list[dict]:
     """Trump Truth / X followed triggers → card + board rows."""
     if verification is None:
@@ -288,15 +310,7 @@ def _statement_rows(verification) -> list[dict]:
 def board(d, verification=None) -> list[Reading]:
     """One reading per source, from the metrics the desk already collected."""
     out = []
-    news = d.m("massive_news")
-    n, tone = news.get("articles") or 0, news.get("net_tone")
-    if n and tone is not None:
-        direction = _sign(tone) if abs(tone) >= 0.2 and n >= 2 else 0
-        out.append(Reading("News", direction, _clip(abs(tone)) * _clip(n / 8),
-                           f"{n} articles this week, tone {tone:+.2f} "
-                           f"({'mostly positive' if tone >= 0.2 else 'mostly negative' if tone <= -0.2 else 'mixed'})"))
-    else:
-        out.append(Reading("News", 0, 0, f"{n} articles this week" if n else "no news this week", bool(n)))
+    out.append(_news_reading(d))
 
     statements = _statement_rows(verification)
     if statements:

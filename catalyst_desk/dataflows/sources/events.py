@@ -303,7 +303,9 @@ def news(ticker: str, as_of: str, days: int = 7) -> Block:
     timeline = [{"at": f"{m.group(3)}T{m.group(4)}:00Z", "kind": "media", "source": m.group(2), "text": m.group(1)}
                 for m in re.finditer(r"^### (.+) \(source: (.+?), (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC\)$",
                                      str(text), re.MULTILINE)]
-    return Block(f"News, {start} to {as_of}", True, lines=[str(text)], timeline=timeline)
+    # Yahoo has no sentiment score. The count lets the board say it looked.
+    metrics = {"articles": len(timeline), "source": "yahoo"}
+    return Block(f"News, {start} to {as_of}", True, metrics, lines=[str(text)], timeline=timeline)
 
 
 def revenue(ticker: str, as_of: str) -> Block:

@@ -46,6 +46,8 @@ Price base rates are produced by `flow.similar_weeks` for horizons `(2, 5, 10, 2
 Weights need not sum to 1; `net_sentiment` renormalizes over sources that have data.
 Sources with `has_data` and strength 0 still dilute the average (we looked; nothing pointed).
 
+News direction is Massive `net_tone` when that source rated articles. If Massive has no articles and Yahoo has headlines, the News row stays at strength 0 ("no scored tone") and still dilutes. Yahoo does not invent a direction.
+
 ## Report card (HTML)
 
 Order of major blocks per ticker:
