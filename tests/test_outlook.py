@@ -282,20 +282,23 @@ def test_the_decision_opens_the_brief_in_plain_words():
                "similar_5d_up_pct": 45, "similar_5d_median_pct": -0.8, "similar_5d_p25_pct": -5.0,
                "similar_5d_p75_pct": 3.1, "similar_10d_n": 40, "similar_10d_up_pct": 45,
                "similar_10d_median_pct": -1.2, "similar_10d_p25_pct": -7.0, "similar_10d_p75_pct": 4.0,
-               "similar_2d_n": 40, "similar_2d_up_pct": 48, "similar_42d_n": 40, "similar_42d_up_pct": 50}
+               "similar_42d_n": 40, "similar_42d_up_pct": 50,
+               "similar_126d_n": 40, "similar_126d_up_pct": 52}
     brief = _result(**history).outlook
     dec = brief.decision
     lines = dict(brief.sections())["DECISION"]
     assert lines[0] == f"{dec.setup}: {dec.odds_line()} ({dec.confidence.lower()} confidence)."
-    assert lines[1].startswith("Chance recipe: Prior ") and "confidence" in lines[1]
+    assert lines[1].startswith("Chance recipe: After similar weeks") and "confidence" in lines[1]
     assert any(x.startswith("About-two-week target:") and "$" in x for x in lines)
     assert any(x.startswith("Starting point: rose 45% of the time over two weeks") for x in lines)
     assert any(x.startswith("Hype:") for x in lines)
-    assert any(x.startswith("Next 2 days:") for x in lines)
+    assert any(x.startswith("Next 2 weeks:") for x in lines)
+    assert any(x.startswith("Next 6 months:") for x in lines)
+    assert not any(x.startswith("Next 2 days:") for x in lines)
     assert any(x.startswith("Would change it: close above $72") for x in lines)
     assert dec.p_up < 45                                   # history 45%, judge down 65%
     assert dec.target == round(66.7 * (1 - 1.2 / 100), 2)
-    assert [h.sessions for h in dec.horizons] == [2, 10, 42]
+    assert [h.sessions for h in dec.horizons] == [10, 42, 126]
     assert brief.plain.startswith(f"PCVX ($66.70): {dec.setup.lower()}.")
     assert "chance the price is" in brief.plain and "About-two-week target" in brief.plain
     assert "Hype:" in brief.plain
@@ -421,22 +424,53 @@ def test_the_report_page_tells_the_story_card_by_card():
     r.dossier.blocks["massive_news"].timeline[0]["url"] = "https://example.com/news"
     page = render([r], "2026-10-06", [("XYZ", "Chatter only", "skipped: only chatter <b>")],
                   record="<p>track body</p>", lookback="<p>lookback body</p>")
-    for part in ("Sentiment, source by source", "When it showed up", "How solid is the evidence?",
-                 "What the price has done", "What usually follows", "Chance up in ~2 weeks",
-                 "Historical landing (~2w)", "What to expect from here", "Hype", "Vaxcyte raises $1B",
-                 "Fall 60%", "<svg", "Also checked, not analysed", "Strongest catalyst call first",
-                 "Wrong if / what to watch", "Were our last Catalyst calls right?", "Track record",
-                 "As of 2026-10-06", "Prior ", "Street view", "Social attention", "ApeWisdom by board",
+    for part in ("When it showed up", "How solid is the evidence?",
+                 "What the price has done", "Paths &amp; base rate", "In ~2 weeks",
+                 "What to expect from here", "Hype", "Vaxcyte raises $1B",
+                 "<svg", "Also checked, not analysed", "Strongest catalyst call first",
+                 "Invalidated if", "Were our last Catalyst calls right?", "Track record",
+                 "As of 2026-10-06", "After similar weeks", "Street view",
+                 "Where it's talked about", "What leans the call", "Why this call", "Against",
+                 "Voices / upvotes", "Talk vs usual", "Sample / boards", "WSB 12",
                  "Related:", "stocktwits.com/symbol/PCVX", "example.com/news", "Top Reddit threads",
                  "reddit.com/r/wallstreetbets/comments/abc", "Buy · 12 analysts", "Hold → Buy",
-                 "These are not the same thing", "Desk call by", "Desk call into the catalyst",
-                 "Show the ranges", "If a", "→ about -12% (40%)", "usually about",
-                 "Loudness only"):
+                 "Show the ranges", "Dilution breaks $62", "→ about -12% (40%)",
+                 "paths (not a second call)", "Base rate", "usually",
+                 "In about 2 weeks", "In about 2 months", "In about 6 months",
+                 "Wire &amp; tape", "Overall", "class=\"tick"):
         assert part in page, part
-    assert "Reddit by sub" not in page  # collapsed into ApeWisdom by board chips
+    assert "Sentiment, source by source" not in page
+    assert "Social attention" not in page
+    assert "Sources &amp; talk" not in page
+    assert "Talk volume" not in page
+    assert "Moves the call" not in page
+    assert "Chance up in ~2 weeks" not in page
+    assert "Historical landing (~2w)" not in page
+    assert "Reddit by sub" not in page
+    assert "ApeWisdom by board" not in page
+    assert "helps this call" not in page
+    assert "fights it" not in page
+    assert " neither" not in page
+    assert "Does not set Bullish/Bearish" not in page
+    assert "Wrong if / what to watch" not in page
+    assert "Would change it" not in page
+    assert "What usually follows" not in page
+    assert "Desk call into the catalyst" not in page
+    assert "These are not the same thing" not in page
+    assert "Fall 60%" not in page
+    assert "If a" not in page
+    assert "In about 2 days" not in page
+    assert "<h2>What happened</h2>" not in page
     assert page.count("Top Reddit threads") == 1
-    assert page.index("Social attention") < page.index("Street view")
-    assert page.index("class=\"decision") < page.index("Social attention")
+    # Order: decision → invalidation → horizons → where → leans → street → wire → why → evidence
+    assert page.index("class=\"decision") < page.index("Invalidated if")
+    assert page.index("Invalidated if") < page.index("What to expect from here")
+    assert page.index("What to expect from here") < page.index("Where it's talked about")
+    assert page.index("Where it's talked about") < page.index("What leans the call")
+    assert page.index("What leans the call") < page.index("Street view")
+    assert page.index("Street view") < page.index("Wire &amp; tape")
+    assert page.index("Wire &amp; tape") < page.index("Why this call")
+    assert page.index("Why this call") < page.index("How solid is the evidence?")
     assert "only chatter &lt;b&gt;" in page                    # text is escaped
     assert '"ev": ["GlobeNewswire Inc.: Vaxcyte Announces Positive Phase 3 Results' in page.replace("&quot;", '"')
     # Skim order: board → cards → lookback → collapsed track → screened appendix.
@@ -445,10 +479,11 @@ def test_the_report_page_tells_the_story_card_by_card():
     assert page.index("Were our last Catalyst calls right?") < page.index("Track record")
     assert page.index("Track record") < page.index("Also checked, not analysed")
     assert "<details class=\"appendix\"><summary>Track record</summary>" in page
-    # Per-card chance/target/hype blurb is page-level once, not repeated under every decision.
-    assert page.count("Chance up = will the price be higher") == 1
+    # Page-level blurb once; recipe is plain English under the decision.
+    assert page.count("In ~2 weeks = chance the price is higher") == 1
     assert "Chance up means" not in page
     assert "class=\"recipe\"" in page
+    assert "After similar weeks" in page
 
 
 def test_another_companys_release_naming_it_is_not_its_own():
@@ -501,7 +536,7 @@ def test_setups_need_odds_evidence_and_agreeing_sources():
 
     r = _result(similar_10d_n=200, similar_10d_up_pct=58, similar_10d_median_pct=1.0, similar_10d_p25_pct=-3.0,
                 similar_10d_p75_pct=5.0, ret_20d_pct=25.0, above_50d_avg=True, normal_week_pct=6.0,
-                similar_2d_n=80, similar_2d_up_pct=52, similar_42d_n=80, similar_42d_up_pct=55)
+                similar_42d_n=80, similar_42d_up_pct=55, similar_126d_n=80, similar_126d_up_pct=53)
     d = r.dossier
     d.blocks["massive_news"].metrics.update({"articles": 9, "net_tone": 0.6})
     d.blocks["options"].metrics.update({"unusual_premium_usd": 2_000_000, "unusual_call_premium_usd": 1_800_000})
@@ -509,7 +544,7 @@ def test_setups_need_odds_evidence_and_agreeing_sources():
     strong = decide(d, up_call, r.derived, evidence=70)
     assert strong.setup == "Bullish setup" and strong.p_up >= 60 and strong.agree_up >= 2
     assert strong.range_text() == "-3.0% to +5.0%" and strong.reasons_for[0].startswith(("News", "Option", "Price", "Elevated"))
-    assert [h.sessions for h in strong.horizons] == [2, 10, 42]
+    assert [h.sessions for h in strong.horizons] == [10, 42, 126]
     assert strong.horizon(10).p_up == strong.p_up          # primary horizon matches the setup chance
     assert decide(d, up_call, r.derived, evidence=30).setup == "Wait for confirmation"   # evidence too thin
     flat = _result()

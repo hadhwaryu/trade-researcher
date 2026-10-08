@@ -30,7 +30,7 @@ from pathlib import Path
 import pandas as pd
 
 HORIZON = 10
-HORIZONS = (2, 10, 42)
+HORIZONS = (10, 42, 126)
 LOOKBACK_PRIOR_DAYS = 3
 LOOKBACK_SESSIONS = (2, 10)
 _BANDS = ((0, 40, "under 40%"), (40, 50, "40-49%"), (50, 60, "50-59%"), (60, 101, "60% and up"))
@@ -275,7 +275,7 @@ class Lookback:
         body = []
         for r in self.rows:
             sessions = r.get("sessions")
-            horizon = {2: "2 days", 10: "2 weeks"}.get(sessions, "—") if sessions else "—"
+            horizon = {10: "2 weeks", 42: "2 months", 126: "6 months"}.get(sessions, "—") if sessions else "—"
             move = f"{r['move_pct']:+.2f}%" if r.get("move_pct") is not None else "—"
             chance = f"{r['p_up']}%" if r.get("p_up") is not None else "—"
             label = _VERDICT_LABEL.get(r["verdict"], r["verdict"])

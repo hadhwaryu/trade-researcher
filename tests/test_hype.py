@@ -149,7 +149,7 @@ def test_decide_keeps_catalyst_setup_and_adds_hype_plus_horizons():
             "bull_share_labelled": 0.8, "messages": 40},
         news={"articles": 9, "net_tone": 0.6},
         price={"ret_5d_pct": 3.0, "ret_20d_pct": 25.0, "above_50d_avg": True, "normal_week_pct": 6.0,
-               "similar_2d_n": 80, "similar_2d_up_pct": 52, "similar_2d_p25_pct": -2.0, "similar_2d_p75_pct": 3.0,
+               "similar_126d_n": 80, "similar_126d_up_pct": 52, "similar_126d_p25_pct": -8.0, "similar_126d_p75_pct": 12.0,
                "similar_10d_n": 200, "similar_10d_up_pct": 58, "similar_10d_p25_pct": -3.0, "similar_10d_p75_pct": 5.0,
                "similar_10d_median_pct": 1.0,
                "similar_42d_n": 80, "similar_42d_up_pct": 55, "similar_42d_p25_pct": -8.0, "similar_42d_p75_pct": 12.0},
@@ -161,6 +161,6 @@ def test_decide_keeps_catalyst_setup_and_adds_hype_plus_horizons():
     assert out.setup == "Bullish setup" and out.p_up >= 60
     assert out.hype_score > 0 and out.hype_verdict.startswith("Real hype")
     assert out.hype_short in ("Building", "Emerging", "Peaking", "Real")
-    assert [h.sessions for h in out.horizons] == [2, 10, 42]
+    assert [h.sessions for h in out.horizons] == [10, 42, 126]
     assert out.horizon(10).p_up == out.p_up and out.platforms
     assert Hype(score=1).verdict == "No hype"

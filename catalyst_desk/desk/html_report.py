@@ -16,16 +16,16 @@ from html import escape
 from .outlook import _NY, _REAL, CATALYST_TYPES
 
 _CSS = """
-:root{color-scheme:light;--bg:#f6f5f2;--card:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--ink3:#8a8984;--line:#e4e2dc;
---blue:#2a78d6;--red:#e34948;--mid:#d9d8d3;--good:#008300;--chip:#efeee9;--vol:#b7d3f6}
+:root{color-scheme:light;--bg:#ffffff;--card:#ffffff;--ink:#0b0b0b;--ink2:#4a4a4a;--ink3:#8a8a8a;--line:#e8e8e8;
+--blue:#2a78d6;--red:#e34948;--mid:#d9d8d3;--good:#008300;--chip:#f5f5f5;--vol:#b7d3f6;--accent:#c62828}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121211;--card:#1a1a19;
 --ink:#fff;--ink2:#c3c2b7;--ink3:#8f8e86;--line:#2e2e2b;--blue:#3987e5;--red:#e66767;--mid:#4a4a46;--good:#3fae3f;
---chip:#262624;--vol:#1c5cab}}
+--chip:#262624;--vol:#1c5cab;--accent:#ef5350}}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#121211;--card:#1a1a19;--ink:#fff;--ink2:#c3c2b7;--ink3:#8f8e86;
---line:#2e2e2b;--blue:#3987e5;--red:#e66767;--mid:#4a4a46;--good:#3fae3f;--chip:#262624;--vol:#1c5cab}
+--line:#2e2e2b;--blue:#3987e5;--red:#e66767;--mid:#4a4a46;--good:#3fae3f;--chip:#262624;--vol:#1c5cab;--accent:#ef5350}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,
 BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}main{max-width:1040px;margin:0 auto;padding:24px 16px 64px}
-h1{font-size:22px;margin:0 0 4px;font-weight:650}h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);
+h1{font-size:22px;margin:0 0 4px;font-weight:650;color:var(--accent)}h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);
 margin:22px 0 8px}.muted{color:var(--ink2)}.small{font-size:13px}a{color:var(--blue)}
 .summary{display:grid;gap:8px;margin:16px 0 8px}.row{display:grid;grid-template-columns:70px 1fr auto;gap:12px;
 align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;
@@ -38,13 +38,16 @@ details.appendix>summary::before{content:"▸ ";color:var(--ink3)}
 details.appendix[open]>summary::before{content:"▾ "}
 .watchbox{margin:10px 0 4px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--chip)}
 .watchbox summary{color:var(--ink);font-weight:600}
+.decision .inval{margin:0 0 10px;padding:8px 10px;border-radius:8px;border:1px solid color-mix(in srgb,var(--red) 35%,var(--line));
+background:color-mix(in srgb,var(--red) 8%,var(--chip));font-size:14px;line-height:1.45}
+.decision .inval b{font-weight:700}.decision .inval .watch{color:var(--ink2);font-size:12px}
 .related{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0 4px;font-size:13px}
 .related a{text-decoration:none}.related a:hover{text-decoration:underline}
 .recipe{font-size:12px;color:var(--ink2);margin:2px 0 8px}
 .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;background:var(--chip)}
 .pill.down{color:var(--red)}.pill.up{color:var(--blue)}.pill.none{color:var(--ink2)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:22px 0}
-.head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline}.head .t{font-size:26px;font-weight:700}
+.head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline}.head .t{font-size:26px;font-weight:700;color:var(--accent)}
 .head .n{color:var(--ink2)}.head .p{font-size:20px;font-weight:600;margin-left:auto}
 .call{font-size:20px;font-weight:650;margin:12px 0 6px}.lead{font-size:16px;margin:8px 0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
@@ -79,8 +82,8 @@ gap:10px;margin-bottom:10px}.stat .k{font-size:12px;color:var(--ink2);text-trans
 table.board{width:100%;border-collapse:collapse}table.board td{padding:6px 8px;border-bottom:1px solid var(--line);
 vertical-align:top}table.board tr.off{opacity:.55}td.arrow{width:28px;font-size:18px;font-weight:700;color:var(--ink3)}
 td.arrow.up{color:var(--blue)}td.arrow.down{color:var(--red)}
-.recipe{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:var(--chip);border:1px solid var(--line);
-border-radius:8px;padding:8px 10px;margin:8px 0 4px;color:var(--ink2);line-height:1.45}
+.recipe{font-size:13px;background:var(--chip);border:1px solid var(--line);
+border-radius:8px;padding:8px 10px;margin:8px 0 4px;color:var(--ink2);line-height:1.5}
 .subs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.sub{background:var(--chip);border:1px solid var(--line);
 border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600}.sub b{font-weight:700}
 .related{display:flex;flex-wrap:wrap;gap:10px 14px;margin:8px 0 2px;font-size:13px}
@@ -94,6 +97,10 @@ margin:10px 0;background:var(--card)}.street-box .v,.statements .v{font-size:16p
 .massive .tag{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:4px;
 padding:0 6px;font-size:11px;font-weight:650;margin-right:4px;color:var(--ink2)}
 .massive .story{margin:4px 0;font-size:13px}.massive .story .meta{color:var(--ink3);font-size:12px}
+.tick{display:inline-block;width:1.1em;font-weight:700;text-align:center}
+.tick.ok{color:var(--good)}.tick.mix{color:var(--ink3)}.tick.bad{color:var(--red)}
+.massive .overall{font-size:13px;margin:0 0 8px}.massive .stat .tick{margin-right:4px;font-size:16px}
+.loud-line{font-size:13px;margin:4px 0 6px}
 """
 
 _JS = """
@@ -188,38 +195,6 @@ def price_chart(history: list, moments: list, width: int = 640, height: int = 21
             f'border-radius:50%"></span>a day the story showed up (hover for what). Bars: shares traded.</div>')
 
 
-def _lean_line(up: int, down: int) -> str:
-    """One plain sentence for the desk's fall/rise skew."""
-    if up >= down + 8:
-        return f"more likely up than down ({up}% / {down}%)"
-    if down >= up + 8:
-        return f"more likely down than up ({down}% / {up}%)"
-    if up > down:
-        return f"slightly more likely up than down ({up}% / {down}%)"
-    if down > up:
-        return f"slightly more likely down than up ({down}% / {up}%)"
-    return f"no clear lean ({up}% up / {down}% down)"
-
-
-def odds_bar(k: dict, by: str) -> str:
-    """Fall / flat / rise as one bar, with a plain desk-call summary above it."""
-    up, down = k["p_up_pct"], k["p_down_pct"]
-    flat = max(100 - up - down, 0)
-    segs = [(down, "var(--red)", f"Fall {down}%"), (flat, "var(--mid)", f"Flat {flat}%"),
-            (up, "var(--blue)", f"Rise {up}%")]
-    parts, xpos = [], 0.0
-    for pct, color, _ in segs:
-        if pct:
-            parts.append(f'<rect x="{xpos + 1:.1f}" y="0" width="{max(pct * 6 - 2, 1):.1f}" height="16" rx="4" '
-                         f'fill="{color}"/>')
-        xpos += pct * 6
-    labels = " · ".join(t for p, _, t in segs if p)
-    return (f'<p class="call-line"><b>Desk call by {escape(by)}:</b> {_lean_line(up, down)}.</p>'
-            f'<svg viewBox="0 0 600 16" width="100%" height="16" preserveAspectRatio="none" role="img" '
-            f'aria-label="{labels}">{"".join(parts)}</svg>'
-            f'<div class="legend">{labels} (averaged over the desk\'s runs)</div>')
-
-
 def range_bar(price: dict, h: int, label: str) -> str:
     """What the stock usually did after weeks like this: the middle half as a bar, the typical move as a tick."""
     if not price.get(f"similar_{h}d_n"):
@@ -244,40 +219,61 @@ def range_bar(price: dict, h: int, label: str) -> str:
             f'one; half the time between {p25:+.1f}% and {p75:+.1f}%.</div></div>')
 
 
-def history_line(price: dict, h: int, label: str) -> str:
-    """One plain sentence: what this stock usually did after similar weeks."""
+def _base_rate_bit(price: dict, h: int, label: str) -> str:
+    """Compact similar-week bit for the footer (no second forecast)."""
     if not price.get(f"similar_{h}d_n"):
-        why = ("too new a listing to tell" if price.get("similar_short_history_days")
-               else "no week like this in its history" if price.get("similar_history_years") else "no history")
-        return f'<p class="hist"><b>{escape(label)}:</b> <span class="muted">{escape(why)}</span></p>'
+        why = ("too new" if price.get("similar_short_history_days")
+               else "no similar week" if price.get("similar_history_years") else "thin history")
+        return f'{escape(label)}: {why}'
     med = price[f"similar_{h}d_median_pct"]
-    p25, p75 = price[f"similar_{h}d_p25_pct"], price[f"similar_{h}d_p75_pct"]
     up = price[f"similar_{h}d_up_pct"]
-    typ = f"usually about flat ({med:+.1f}%)" if abs(med) < 0.5 else f"usually about {med:+.1f}%"
-    if up >= 55:
-        chance = f"up more often than not ({up}%)"
-    elif up <= 45:
-        chance = f"up only {up}% of the time"
-    else:
-        chance = f"up about half the time ({up}%)"
-    return (f'<p class="hist"><b>{escape(label)}:</b> {typ}; {chance}. '
-            f'Often between {p25:+.1f}% and {p75:+.1f}%.</p>')
+    typ = f"~{med:+.1f}%" if abs(med) >= 0.5 else "about flat"
+    return f'{escape(label)} usually {typ} (up {up}%)'
+
+
+def _meaningful_trigger(trigger: str, name: str) -> str:
+    """Drop stub triggers (a/b/c) and triggers that only repeat the name."""
+    t = (trigger or "").strip()
+    if not t or len(t) <= 2:
+        return ""
+    n = (name or "").strip().lower()
+    if n and t.lower() in n:
+        return ""
+    if n and n in t.lower():
+        return ""
+    return t
 
 
 def scenario_list(call: dict, k: dict) -> str:
-    """Scenarios as if → then, so they read as paths rather than a second forecast widget."""
+    """Named paths: label → move (prob). Optional real trigger as muted note."""
     scenarios = call.get("scenarios") or []
     if not scenarios:
         return ""
     probs = k.get("scenario_probabilities") or [s.get("probability_pct", 0) for s in scenarios]
     items = []
     for s, p in sorted(zip(scenarios, probs, strict=False), key=lambda x: -x[1]):
-        trigger = (s.get("trigger") or "").strip() or (s.get("name") or "this path")
-        name = s.get("name") or ""
+        name = (s.get("name") or "").strip() or "Path"
         move = float(s.get("move_pct") or 0)
-        suffix = f" — {escape(name)}" if name and name.lower() not in trigger.lower() else ""
-        items.append(f'<li><b>If {escape(trigger)}</b> → about {move:+g}% ({p}%){suffix}</li>')
+        trig = _meaningful_trigger(s.get("trigger") or "", name)
+        note = f' <span class="muted">— if {escape(trig)}</span>' if trig else ""
+        items.append(f'<li><b>{escape(name)}</b> → about {move:+g}% ({p}%){note}</li>')
     return f'<ul class="list scen">{"".join(items)}</ul>'
+
+
+def _paths_and_base_rate(r, card, k, price: dict) -> str:
+    """Footer: similar-week base rate + named paths into the catalyst (not a second lean)."""
+    bits = [_base_rate_bit(price, 5, "next 5d"), _base_rate_bit(price, 21, "next month")]
+    base = (f'<p class="hist"><b>Base rate</b> (similar weeks): '
+            f'{" · ".join(bits)}</p>')
+    paths = scenario_list(getattr(r, "call", None) or {}, k)
+    paths_html = ""
+    if paths:
+        paths_html = (f'<p class="small muted" style="margin:8px 0 2px">'
+                      f'Into {escape(card.by)} — paths (not a second call)</p>{paths}')
+    ranges = (f'<details><summary>Show the ranges</summary>'
+              f'<div class="grid2">{range_bar(price, 5, "Next 5 trading days")}'
+              f'{range_bar(price, 21, "Next month")}</div></details>')
+    return f'<div class="outlook"><h2>Paths &amp; base rate</h2>{base}{paths_html}{ranges}</div>'
 
 
 # ---------------------------------------------------------------- the card's parts
@@ -308,64 +304,130 @@ def _fmt_voices(r: dict) -> str:
     return str(int(n)) if isinstance(n, (int, float)) else str(n)
 
 
-def _platforms_table(dec) -> str:
-    rows = getattr(dec, "platforms", None) or []
+def _intensity_tick(r: dict) -> str:
+    """Loudness intensity: ✓ elevated, ~ present, – missing."""
+    if not r.get("available"):
+        return '<span class="tick mix">–</span>'
+    if r.get("elevated"):
+        return _tick_html("support")
+    return _tick_html("mixed")
+
+
+def _boards_bit(dec) -> str:
+    """ApeWisdom per-board counts folded into the platforms row sample."""
+    subs = getattr(dec, "reddit_subs", None) or {}
+    if not subs:
+        return ""
+    order = ("WSB", "stocks", "investing", "StockMarket", "Daytrading", "options", "4chan")
+    bits = [f"{k} {int(subs[k])}" for k in order if subs.get(k)]
+    bits += [f"{k} {int(n)}" for k, n in sorted(subs.items()) if k not in order and n]
+    return " · ".join(bits)
+
+
+def _platforms_table(dec, *, skip: frozenset[str] | None = None) -> str:
+    """Where talk is happening. Skip News by default — Wire & tape owns coverage volume."""
+    skip = skip if skip is not None else frozenset({"News"})
+    rows = [r for r in (getattr(dec, "platforms", None) or []) if r.get("platform") not in skip]
     if not rows:
         return ""
+    boards = _boards_bit(dec)
     body_parts = []
     for r in rows:
         mult = "—" if r.get("multiple") is None else f'{r["multiple"]}×'
         elev = " ↑" if r.get("elevated") else ""
         cls = "" if r.get("available") else "off"
+        sample = r.get("sample") or ""
+        if r.get("platform") == "ApeWisdom" and boards:
+            sample = f"{boards}" + (f" · {sample}" if sample else "")
         body_parts.append(
-            f'<tr class="{cls}"><td><b>{escape(r["platform"])}</b></td>'
+            f'<tr class="{cls}"><td>{_intensity_tick(r)}</td>'
+            f'<td><b>{escape(r["platform"])}</b></td>'
             f'<td>{r["now"]:g} {escape(r["unit"])}</td><td>{r["normal"]:g}</td>'
             f'<td>{mult}{elev}</td><td>{_fmt_voices(r)}</td>'
-            f'<td class="small muted">{escape(r.get("sample") or "")}</td></tr>')
+            f'<td class="small muted">{escape(sample)}</td></tr>')
     body = "".join(body_parts)
-    return (f'<table class="board"><tr><td><b>Platform</b></td><td><b>Now</b></td><td><b>Normal</b></td>'
-            f'<td><b>Talk vs usual</b></td><td><b>Voices / upvotes</b></td>'
-            f'<td><b>Sample</b></td></tr>{body}</table>')
+    return (f'<table class="board"><tr><td></td><td><b>Platform</b></td><td><b>Now</b></td>'
+            f'<td><b>Normal</b></td><td><b>Talk vs usual</b></td><td><b>Voices / upvotes</b></td>'
+            f'<td><b>Sample / boards</b></td></tr>{body}</table>')
 
 
-def _reddit_subs(dec) -> str:
-    subs = getattr(dec, "reddit_subs", None) or {}
-    if not subs:
-        return ""
-    order = ("WSB", "stocks", "investing", "StockMarket", "Daytrading", "options", "4chan")
-    chips = []
-    for key in order:
-        if key in subs and subs[key]:
-            chips.append(f'<span class="sub"><b>{escape(key)}</b> {int(subs[key])}</span>')
-    for key, n in sorted(subs.items()):
-        if key not in order and n:
-            chips.append(f'<span class="sub"><b>{escape(str(key))}</b> {int(n)}</span>')
-    if not chips:
-        return ""
-    return (f'<p class="small muted" style="margin:8px 0 4px">ApeWisdom by board</p>'
-            f'<div class="subs">{"".join(chips)}</div>')
+def _judge_hype(dec) -> str:
+    """✓ real/building hype behind a directional setup; ✗ pump/peak risk; ~ quiet/thin."""
+    verdict = (getattr(dec, "hype_verdict", "") or "").lower()
+    short = getattr(dec, "hype_short", "Quiet")
+    lean = _call_lean(getattr(dec, "setup", "") or "", getattr(dec, "p_up", None))
+    if "pump" in verdict or short == "Peaking":
+        return "fight"
+    if short in ("Quiet", "Thin") or "no hype" in verdict or "thin hype" in verdict:
+        return "mixed"
+    if lean == 0:
+        return "mixed"
+    if short in ("Building", "Emerging", "Real") or "real hype" in verdict:
+        return "support"
+    return "mixed"
+
+
+def _judge_street(st: dict, lean: int) -> str:
+    if not st or not (st.get("available") or st.get("pill")):
+        return "mixed"
+    label = st.get("label") or ""
+    sdir = 1 if label == "Bullish" else -1 if label == "Bearish" else 0
+    rec = (st.get("recommendation_key") or "").lower()
+    if sdir == 0:
+        if any(w in rec for w in ("buy", "outperform", "overweight", "strong buy")):
+            sdir = 1
+        elif any(w in rec for w in ("sell", "underperform", "underweight", "strong sell")):
+            sdir = -1
+    if sdir == 0 or lean == 0:
+        return "mixed"
+    return "support" if sdir == lean else "fight"
+
+
+def _judge_evidence(card) -> str:
+    """Strong evidence supports trusting the setup; thin evidence fights conviction."""
+    lvl = getattr(card, "level", "") or ""
+    v = int(getattr(card, "verified", 0) or 0)
+    if lvl == "VERIFIED" or v >= 70:
+        return "support"
+    if lvl in ("UNCONFIRMED", "CHATTER") or v < 30:
+        return "fight"
+    return "mixed"
+
+
+def _judge_horizon(h, lean: int) -> str:
+    if lean == 0:
+        return "mixed"
+    if h.p_up >= 55:
+        return "support" if lean > 0 else "fight"
+    if h.p_up <= 45:
+        return "support" if lean < 0 else "fight"
+    return "mixed"
 
 
 def _horizons_box(dec) -> str:
+    lean = _call_lean(getattr(dec, "setup", "") or "", getattr(dec, "p_up", None))
     cols = []
     for h in getattr(dec, "horizons", []) or []:
-        arrow = "↑" if h.p_up >= 55 else "↓" if h.p_up <= 45 else "→"
+        kind = _judge_horizon(h, lean)
         tgt = escape(h.target_text()) if h.target is not None else escape(h.range_text())
         cols.append(
-            f'<div class="tile"><div class="k">In about {escape(h.label)}</div>'
-            f'<div class="v">{arrow} {escape(h.chance_text())}</div>'
-            f'<div class="s">target {tgt}<br>{escape(h.hype_outlook)}</div></div>')
+            f'<div class="tile"><div class="k">{_tick_html(kind)} In about {escape(h.label)}</div>'
+            f'<div class="v">{escape(h.chance_text())}</div>'
+            f'<div class="s">landing {tgt}<br>{escape(h.hype_outlook)}</div></div>')
     return (f'<h2>What to expect from here</h2>'
+            f'<p class="small muted" style="margin:0 0 6px">'
+            f'Chance the price is higher · landing = where similar weeks usually went.</p>'
             f'<div class="tiles">{"".join(cols)}</div>') if cols else ""
 
 
 def _hype_box(dec) -> str:
-    """Compact hype read under the catalyst call — does not replace the decision."""
+    """Compact hype read under the catalyst call — tick vs setup."""
     short = getattr(dec, "hype_short", "Quiet")
     vel = f"{dec.velocity}×" if getattr(dec, "velocity", None) else "—"
     cls = _HYPE_CLASS.get(short, "none")
+    kind = _judge_hype(dec)
     return (
-        f'<div class="stat"><div class="k">Hype</div>'
+        f'<div class="stat"><div class="k">{_tick_html(kind)} Hype</div>'
         f'<div class="v"><span class="pill {cls}">{escape(short)}</span></div>'
         f'<div class="s">{escape(getattr(dec, "hype_verdict", "No hype"))} · score '
         f'{getattr(dec, "hype_score", 0)}/100 · {vel} usual · '
@@ -404,36 +466,122 @@ def _top_threads(dec) -> str:
             f'<ul class="list small">{"".join(items)}</ul>')
 
 
-def _social_attention(dec, ticker: str = "") -> str:
-    """One loudness block: platforms, ApeWisdom boards, threads, related links."""
+def _where_talked(dec, ticker: str = "") -> str:
+    """Loudness: platforms (intensity ticks, boards in ApeWisdom sample) + threads + related."""
     plats = _platforms_table(dec)
-    subs = _reddit_subs(dec)
     threads = _top_threads(dec)
     related = _related_strip(dec, ticker)
-    if not (plats or subs or threads or related):
+    if not (plats or threads or related):
         return ""
-    return (
-        f'<div class="social">'
-        f'<h2>Social attention</h2>'
-        f'<p class="small muted" style="margin:0 0 6px">Loudness only — does not set Bullish/Bearish.</p>'
-        f'{plats}{subs}{threads}{related}</div>'
-    )
+    short = getattr(dec, "hype_short", "Quiet")
+    vel = f"{dec.velocity}× usual" if getattr(dec, "velocity", None) else "—"
+    breadth = getattr(dec, "breadth", 0)
+    note = (f'<p class="small muted" style="margin:0 0 6px">'
+            f'Hype: {escape(short)} · {escape(vel)} · {breadth} platform(s) hot</p>')
+    return (f'<div class="social"><h2>Where it\'s talked about</h2>{note}'
+            f'{plats}{threads}{related}</div>')
+
+
+def _reading_vs_setup(direction: int, has_data: bool, lean: int) -> str:
+    """Map a board reading to support / fight / mixed vs the catalyst setup."""
+    if not has_data or direction == 0 or lean == 0:
+        return "mixed"
+    return "support" if direction == lean else "fight"
+
+
+def _leans_the_call(dec, verification=None) -> str:
+    """Judgment board: ✓/✗/~ vs setup. No Street; no loudness-only sources."""
+    from catalyst_desk.desk.decision import WEIGHTS
+    skip = {"Street", "Reddit", "ApeWisdom", "X", "YouTube"}
+    lean = _call_lean(getattr(dec, "setup", "") or "", getattr(dec, "p_up", None))
+    rows = [r for r in (getattr(dec, "board", None) or [])
+            if WEIGHTS.get(r.source, 0) > 0 and r.source not in skip]
+    if not rows and not (verification and getattr(verification, "triggers", None)):
+        return ""
+    body = ""
+    if rows:
+        parts = []
+        for r in rows:
+            kind = _reading_vs_setup(r.direction, r.has_data, lean)
+            cls = "" if r.has_data else "off"
+            parts.append(
+                f'<tr class="{cls}"><td>{_tick_html(kind)}</td>'
+                f'<td><b>{escape(r.source)}</b></td><td>{escape(r.detail)}</td></tr>')
+        body = (f'<table class="board"><tr><td></td><td><b>Source</b></td><td><b>What it shows</b></td></tr>'
+                f'{"".join(parts)}</table>')
+    flagged = ""
+    if verification is not None and verification.triggers:
+        items = []
+        for t in verification.triggers:
+            items.append(f"<li><b>{escape(t.source)}</b>: {_link(getattr(t, 'url', '') or '', t.headline)}</li>")
+        flagged = ('<p class="small muted" style="margin:10px 0 2px">What flagged it in the scan:</p>'
+                   f'<ul class="list small">{"".join(items)}</ul>')
+    return f'<div class="social"><h2>What leans the call</h2>{body}{flagged}</div>'
+
+
+def _sources_and_talk(dec, verification, ticker: str = "") -> str:
+    """Two jobs: where talk is (loudness) + what leans the call (judgment ticks)."""
+    return _where_talked(dec, ticker) + _leans_the_call(dec, verification)
 
 
 def _statements_block(dec) -> str:
     rows = getattr(dec, "statements", None) or []
     if not rows:
         return ""
+    lean = _call_lean(getattr(dec, "setup", "") or "", getattr(dec, "p_up", None))
     items = []
     for s in rows:
-        arrow = "↑" if s.get("direction") == "up" else "↓" if s.get("direction") == "down" else "→"
+        d = s.get("direction")
+        sdir = 1 if d == "up" else -1 if d == "down" else 0
+        kind = _reading_vs_setup(sdir, True, lean)
         text = _link(s.get("url") or "", s.get("text") or s.get("source") or "statement")
-        items.append(f'<li><b>{escape(s.get("tag") or s.get("source") or "Statement")}</b> {arrow} — {text}</li>')
+        items.append(
+            f'<li>{_tick_html(kind)} <b>{escape(s.get("tag") or s.get("source") or "Statement")}</b> — {text}</li>')
     return f'<h2>Statements / policy</h2><ul class="list small">{"".join(items)}</ul>'
 
 
-def _street_chip(st: dict) -> str:
-    """Decision-box Street chip: consensus first, then target / recent tape."""
+def _invalidation_strip(card, dec) -> str:
+    """Kill level inside the decision box — wrong_if / changes_it + watch."""
+    wrong = (getattr(card, "wrong_if", None) or getattr(dec, "changes_it", None) or "").strip()
+    watch = list(getattr(card, "watch", None) or [])[:4]
+    if not wrong and not watch:
+        return ""
+    main = escape(wrong) if wrong else "see watch levels"
+    watch_bits = [w for w in watch if w and w.lower() not in main.lower()]
+    watch_html = (f' <span class="watch">· watch {" · ".join(escape(w) for w in watch_bits)}</span>'
+                  if watch_bits else "")
+    return (f'<div class="inval">{_tick_html("fight")} <b>Invalidated if</b> {main}{watch_html}</div>')
+
+
+def _why_against(dec) -> str:
+    """Evidence-style checklist for reasons for / against the call."""
+    def rows(items: list[str], kind: str) -> str:
+        parts = []
+        for text in items:
+            if ": " in text:
+                label, detail = text.split(": ", 1)
+            else:
+                label, detail = text, ""
+            detail_html = f'<br><span class="small muted">{escape(detail)}</span>' if detail else ""
+            parts.append(
+                f'<div class="check">{_tick_html(kind)}'
+                f'<span><b>{escape(label)}</b>{detail_html}</span></div>')
+        return "".join(parts)
+
+    fors = list(getattr(dec, "reasons_for", None) or [])
+    against = list(getattr(dec, "reasons_against", None) or [])
+    for_html = rows(fors, "support") or (
+        f'<div class="check">{_tick_html("mixed")}<span class="muted">No strong for-reasons.</span></div>')
+    against_html = rows(against, "fight") or (
+        f'<div class="check">{_tick_html("mixed")}'
+        f'<span class="muted">Nothing firm the other way.</span></div>')
+    return (f'<div class="grid2">'
+            f'<div><h2>Why this call</h2>{for_html}</div>'
+            f'<div><h2>Against</h2>{against_html}</div></div>')
+
+
+def _street_chip(st: dict, lean: int = 0) -> str:
+    """Decision-box Street chip: consensus first, tick vs setup."""
     if not (st.get("pill") or st.get("available")):
         return ""
     rec = st.get("recommendation_key") or ""
@@ -460,8 +608,9 @@ def _street_chip(st: dict) -> str:
             tape.append(f"{down_n} cut{'s' if down_n != 1 else ''}")
         sub_bits.append(" / ".join(tape))
     sub = " · ".join(sub_bits) if sub_bits else (st.get("note") or "")
+    kind = _judge_street(st, lean)
     return (
-        f'<div class="stat"><div class="k">Street</div>'
+        f'<div class="stat"><div class="k">{_tick_html(kind)} Street</div>'
         f'<div class="v">{escape(headline)}</div>'
         f'<div class="s">{escape(sub)}</div></div>')
 
@@ -543,139 +692,275 @@ def _fmt_si(n) -> str:
     return f"{v:.0f}"
 
 
-def _massive_rail(dossier) -> str:
-    """Paid Massive surface: wire stories, deal tags, peers, short/float — no extra API calls."""
+def _call_lean(setup: str = "", p_up: int | None = None) -> int:
+    """+1 bullish lean, −1 bearish, 0 flat — used to judge whether tape supports the call."""
+    if setup == "Bullish setup":
+        return 1
+    if setup == "Bearish setup":
+        return -1
+    if p_up is not None:
+        if p_up >= 55:
+            return 1
+        if p_up <= 45:
+            return -1
+    return 0
+
+
+def _tick_html(kind: str) -> str:
+    """kind: support | mixed | fight."""
+    mark, cls = {"support": ("✓", "ok"), "fight": ("✗", "bad")}.get(kind, ("~", "mix"))
+    return f'<span class="tick {cls}" title="{escape(kind)}">{mark}</span>'
+
+
+def _judge_coverage(n: int) -> tuple[str, str, str]:
+    if n >= 6:
+        return "support", f"{n} stories", "busy wire — the story is live"
+    if n >= 1:
+        return "mixed", f"{n} stories", "some coverage — thin but not silent"
+    return "mixed", "Quiet", "no named articles — not a fight, just empty tape"
+
+
+def _judge_tone(rail: dict, lean: int) -> tuple[str, str, str]:
+    tone = rail.get("net_tone")
+    pos, neg, neu = rail.get("positive"), rail.get("negative"), rail.get("neutral")
+    counts = ""
+    if pos is not None or neg is not None:
+        counts = f"{pos or 0} pos · {neu or 0} neu · {neg or 0} neg · "
+    if tone is None:
+        return "mixed", "—", "no Massive sentiment tags"
+    if tone >= 0.15:
+        bias, bias_dir = "leans up", 1
+    elif tone <= -0.15:
+        bias, bias_dir = "leans down", -1
+    else:
+        return "mixed", "mixed", f"{counts}coverage bias unclear (not a buy/sell)"
+    if lean == 0:
+        return "mixed", bias, f"{counts}no clear setup to compare against"
+    if bias_dir == lean:
+        return "support", bias, f"{counts}coverage skew matches the call"
+    return "fight", bias, f"{counts}coverage skew fights the call"
+
+
+def _judge_shorts(rail: dict, lean: int) -> tuple[str, str, str]:
+    spf = rail.get("short_pct_float")
+    si = rail.get("short_interest")
+    dtc = rail.get("days_to_cover")
+    chg = rail.get("si_change_vs_prior_report_pct")
+    head = f"{spf:g}% of float" if spf is not None else (_fmt_si(si) if si is not None else "—")
+    bits = []
+    if dtc is not None:
+        bits.append(f"{dtc} days to cover")
+    kind = "mixed"
+    if chg is not None:
+        if chg >= 10:
+            bits.append(f"SI rising {chg:+.0f}% — more crowded short")
+            if lean > 0:
+                kind = "fight"  # building shorts into bullish lean
+            elif lean < 0:
+                kind = "support"
+        elif chg <= -10:
+            bits.append(f"SI falling {chg:+.0f}% — shorts covering")
+            if lean > 0:
+                kind = "support"
+            elif lean < 0:
+                kind = "fight"
+        else:
+            bits.append(f"SI {chg:+.0f}% vs prior")
+    shift = rail.get("short_vol_ratio_shift_pts")
+    if shift is not None and abs(shift) >= 3:
+        bits.append("fresh shorting pressure" if shift > 0 else "shorting pressure easing")
+        if kind == "mixed":
+            if lean > 0 and shift > 0:
+                kind = "fight"
+            elif lean > 0 and shift < 0:
+                kind = "support"
+            elif lean < 0 and shift > 0:
+                kind = "support"
+            elif lean < 0 and shift < 0:
+                kind = "fight"
+    return kind, head, " · ".join(bits) if bits else "short structure from FINRA"
+
+
+def _judge_peers(rail: dict, lean: int) -> tuple[str, str, str]:
+    vs5 = rail.get("vs_peers_5d_pts")
+    mine = rail.get("ret_5d_pct")
+    med = rail.get("peer_median_5d_pct")
+    if vs5 is None:
+        return "mixed", "—", "no related-company moves"
+    mine_txt = f"{mine:+.1f}%" if mine is not None else "—"
+    med_txt = f"{med:+.1f}%" if med is not None else "—"
+    head = f"{vs5:+.1f} pts (5d)"
+    if abs(vs5) < 2:
+        return "mixed", head, f"you {mine_txt} · peers {med_txt} · moving with the group"
+    leading = vs5 >= 2
+    if lean == 0:
+        story = "leading the group" if leading else "lagging the group — company-specific"
+        return "mixed", head, f"you {mine_txt} · peers {med_txt} · {story}"
+    if lean > 0:
+        if leading:
+            return "support", head, f"you {mine_txt} · peers {med_txt} · idiosyncratic strength"
+        return "fight", head, f"you {mine_txt} · peers {med_txt} · lagging — not a sector lift"
+    if leading:
+        return "fight", head, f"you {mine_txt} · peers {med_txt} · leading vs a bearish lean"
+    return "support", head, f"you {mine_txt} · peers {med_txt} · lagging supports a bearish lean"
+
+
+def _deal_tick(tags: list, lean: int) -> str:
+    """Judgment mark for a catalyst headline vs the call lean."""
+    tags_l = {t.lower() for t in (tags or [])}
+    # Dilution / offering fights bullish, supports bearish.
+    if tags_l & {"offering"}:
+        kind = "fight" if lean > 0 else "support" if lean < 0 else "mixed"
+    elif tags_l & {"fda", "guidance", "contract", "m&a"}:
+        kind = "support" if lean > 0 else "fight" if lean < 0 else "mixed"
+    else:
+        kind = "mixed"
+    return _tick_html(kind)
+
+
+def _overall_tick(kinds: list[str]) -> tuple[str, str]:
+    support = sum(1 for k in kinds if k == "support")
+    fight = sum(1 for k in kinds if k == "fight")
+    if support > fight:
+        return "support", "supports the call"
+    if fight > support:
+        return "fight", "fights the call"
+    return "mixed", "mixed with the call"
+
+
+def _massive_rail(dossier, setup: str = "", p_up: int | None = None) -> str:
+    """Wire & tape with ✓/~ /✗ judgment vs the catalyst setup."""
     from catalyst_desk.dataflows.sources import massive
 
     rail = massive.rail_from_dossier(dossier)
     if not rail.get("available"):
         return ""
-    tone = rail.get("net_tone")
-    tone_txt = f"{tone:+.2f}" if tone is not None else "—"
+    news_m = dossier.m("massive_news") if hasattr(dossier, "m") else {}
+    for k in ("positive", "negative", "neutral"):
+        if news_m.get(k) is not None:
+            rail[k] = news_m[k]
+
+    lean = _call_lean(setup, p_up)
     days = rail.get("days") or 14
-    vs5 = rail.get("vs_peers_5d_pts")
-    vs5_txt = f"{vs5:+.1f} pts" if vs5 is not None else "—"
-    med5 = rail.get("peer_median_5d_pct")
-    med5_txt = f"{med5:+.1f}%" if med5 is not None else "—"
-    spf = rail.get("short_pct_float")
-    short_sub = f"{spf}% of float" if spf is not None else "shares short"
-    if rail.get("days_to_cover") is not None:
-        short_sub += f" · {rail['days_to_cover']} dtc"
+    n = rail.get("articles") or 0
+    wire_n, media_n = rail.get("wire_count") or 0, rail.get("media_count") or 0
+
+    cov_k, cov_h, cov_s = _judge_coverage(n)
+    if n:
+        cov_s = f"{cov_s} · {wire_n} PR · {media_n} media · {days}d"
+    tone_k, tone_h, tone_s = _judge_tone(rail, lean)
+    short_k, short_h, short_s = _judge_shorts(rail, lean)
+    peer_k, peer_h, peer_s = _judge_peers(rail, lean)
+
+    overall_k, _overall_label = _overall_tick([cov_k, tone_k, short_k, peer_k])
+    meaning = {
+        "support": "Tape mostly lines up with the setup — confirmation, not a reason to size up alone.",
+        "fight": "Tape mostly fights the setup — treat as caution until coverage, shorts, or peers flip.",
+        "mixed": "Tape is split — live story but not a clean confirm or deny of the call.",
+    }[overall_k]
+    overall = (f'<p class="overall">{_tick_html(overall_k)} <b>Overall</b> '
+               f'<span class="small">{escape(meaning)}</span></p>')
+
+    def chip(label, kind, head, sub):
+        return (f'<div class="stat"><div class="k">{_tick_html(kind)} {escape(label)}</div>'
+                f'<div class="v">{escape(str(head))}</div><div class="s">{escape(sub)}</div></div>')
+
     tape = (
         f'<div class="tape">'
-        f'<div class="stat"><div class="k">Wire ({days}d)</div>'
-        f'<div class="v">{rail.get("articles") or 0}</div>'
-        f'<div class="s">{rail.get("wire_count") or 0} wire · {rail.get("media_count") or 0} media</div></div>'
-        f'<div class="stat"><div class="k">Net tone</div><div class="v">{escape(tone_txt)}</div>'
-        f'<div class="s">Massive per-ticker sentiment</div></div>'
-        f'<div class="stat"><div class="k">Short / float</div>'
-        f'<div class="v">{escape(_fmt_si(rail.get("short_interest")))}</div>'
-        f'<div class="s">{escape(short_sub)}</div></div>'
-        f'<div class="stat"><div class="k">Vs peers (5d)</div>'
-        f'<div class="v">{escape(vs5_txt)}</div>'
-        f'<div class="s">median peer {escape(med5_txt)}</div></div>'
+        f'{chip("Coverage", cov_k, cov_h, cov_s)}'
+        f'{chip("Coverage bias", tone_k, tone_h, tone_s)}'
+        f'{chip("Short pressure", short_k, short_h, short_s)}'
+        f'{chip("Stock vs peers", peer_k, peer_h, peer_s)}'
         f'</div>'
     )
-    deals = rail.get("deals") or []
+
+    deals = [s for s in (rail.get("deals") or []) if "Rating" not in (s.get("tags") or [])][:6]
     deals_html = ""
     if deals:
         items = []
-        for s in deals[:6]:
-            tags = "".join(f'<span class="tag">{escape(t)}</span>' for t in (s.get("tags") or []))
+        for s in deals:
+            tags = s.get("tags") or []
+            tag_html = "".join(f'<span class="tag">{escape(t)}</span>' for t in tags)
+            reason = f' — {escape(s["reason"])}' if s.get("reason") else ""
             items.append(
-                f'<div class="story">{tags}'
+                f'<div class="story">{_deal_tick(tags, lean)} {tag_html}'
                 f'{_link(s.get("url") or "", s.get("title") or "story")}'
                 f' <span class="meta">{escape(s.get("date") or "")} · {escape(s.get("publisher") or "")}'
-                f' · {escape(s.get("tone") or "")}</span></div>')
-        deals_html = f'<p class="small"><b>Deals & catalysts</b></p>{"".join(items)}'
-    stories = [s for s in (rail.get("stories") or []) if not s.get("tags")][:6]
-    if not stories:
-        stories = (rail.get("stories") or [])[:6]
+                f' · {escape(s.get("tone") or "")}</span>{reason}</div>')
+        deals_html = f'<p class="small"><b>Catalyst headlines</b></p>{"".join(items)}'
+
+    deal_urls = {s.get("url") for s in deals if s.get("url")}
+    deal_titles = {s.get("title") for s in deals if s.get("title")}
+    rest = [s for s in (rail.get("stories") or [])
+            if s.get("title") not in deal_titles and (not s.get("url") or s.get("url") not in deal_urls)]
+    rest = sorted(rest, key=lambda s: 0 if s.get("kind") == "wire" else 1)[:6]
     stories_html = ""
-    if stories:
+    if rest:
         items = []
-        for s in stories:
-            desc = f' — {escape(s["description"])}' if s.get("description") else ""
+        for s in rest:
+            kind = "PR" if s.get("kind") == "wire" else "media"
+            reason = f' — {escape(s["reason"])}' if s.get("reason") else ""
             items.append(
-                f'<li>{escape(s.get("date") or "")} · {_link(s.get("url") or "", s.get("title") or "story")}'
+                f'<li>{escape(s.get("date") or "")} · <span class="tag">{kind}</span> '
+                f'{_link(s.get("url") or "", s.get("title") or "story")}'
                 f' <span class="muted">({escape(s.get("publisher") or "")} · {escape(s.get("tone") or "")})</span>'
-                f'{desc}</li>')
-        stories_html = f'<p class="small"><b>Recent wire</b></p><ul class="list small">{"".join(items)}</ul>'
+                f'{reason}</li>')
+        stories_html = (f'<p class="small"><b>Recent tape</b> '
+                        f'<span class="muted">(not already listed above)</span></p>'
+                        f'<ul class="list small">{"".join(items)}</ul>')
+
     peers = rail.get("peers") or []
     peers_html = ""
     if peers:
         cells = []
-        for p in peers[:8]:
-            r5 = p.get("ret_5d_pct")
-            r20 = p.get("ret_20d_pct")
+        for p in peers[:6]:
+            r5, r20 = p.get("ret_5d_pct"), p.get("ret_20d_pct")
             r5_txt = f"{r5:+.1f}%" if r5 is not None else "—"
             r20_txt = f"{r20:+.1f}%" if r20 is not None else "—"
             cells.append(
                 f'<tr><td><b>{escape(p.get("ticker") or "?")}</b></td>'
                 f'<td>{escape(r5_txt)}</td><td>{escape(r20_txt)}</td></tr>')
-        peers_html = (f'<p class="small"><b>Peers</b></p><table class="board">'
+        peers_html = (f'<p class="small"><b>Related names</b></p><table class="board">'
                       f'<tr><td><b>Ticker</b></td><td><b>5d</b></td><td><b>20d</b></td></tr>'
                       f'{"".join(cells)}</table>')
-    short_bits = []
-    if rail.get("si_change_vs_prior_report_pct") is not None:
-        short_bits.append(f'SI vs prior report {rail["si_change_vs_prior_report_pct"]:+.1f}%')
-    if rail.get("short_vol_ratio_5d_pct") is not None:
-        shift = rail.get("short_vol_ratio_shift_pts")
-        bit = f'Short-vol ratio 5d {rail["short_vol_ratio_5d_pct"]:.0f}%'
-        if shift is not None:
-            bit += f' ({shift:+.1f} pts vs prior)'
-        short_bits.append(bit)
-    if rail.get("float_shares"):
-        short_bits.append(f'Float {_fmt_si(rail["float_shares"])}')
-    if rail.get("offering_filings"):
-        short_bits.append(f'{rail["offering_filings"]} offering filing(s)')
-    short_note = (f'<p class="small muted">{" · ".join(escape(b) for b in short_bits)}</p>'
-                  if short_bits else "")
-    return (f'<div class="massive"><h2 style="margin-top:0">Massive wire &amp; tape</h2>'
-            f'{tape}{deals_html}{stories_html}{peers_html}{short_note}</div>')
+
+    return (f'<div class="massive"><h2 style="margin-top:0">Wire &amp; tape</h2>'
+            f'{overall}{tape}{deals_html}{stories_html}{peers_html}</div>')
 
 
 def decision_box(dec, card) -> str:
-    """The answer first: catalyst setup, two-week chance, hype read, horizons, and why."""
+    """Setup + invalidation, then two-week call / hype / Street / evidence / recipe."""
     cls = _SETUP_CLASS.get(dec.setup, "none")
     arrow = "↑" if dec.p_up >= 55 else "↓" if dec.p_up <= 45 else "→"
+    lean = _call_lean(dec.setup, dec.p_up)
     if dec.target is not None:
         band = (f"${dec.target_low:,.2f}–${dec.target_high:,.2f}"
                 if dec.target_low is not None and dec.target_high is not None else "—")
         typ = f" · typical {dec.typical:+.1f}%" if dec.typical is not None else ""
-        tgt = (f'<div class="stat"><div class="k">Historical landing (~2w)</div>'
-               f'<div class="v">{escape(dec.target_text())}</div>'
-               f'<div class="s">this stock after similar weeks · band {escape(band)}{typ}</div></div>')
+        call_v = f'{escape(dec.chance_text())} · {escape(dec.target_text())}'
+        call_s = f'~10 trading days · usual band {escape(band)}{typ} · {escape(dec.confidence)} confidence'
     else:
-        tgt = ('<div class="stat"><div class="k">Historical landing (~2w)</div><div class="v">—</div>'
-               '<div class="s">too little history for a dollar landing</div></div>')
-    lean = "leans up" if dec.sentiment >= 15 else "leans down" if dec.sentiment <= -15 else "mixed"
-    fors = "".join(f"<li>{escape(x)}</li>" for x in dec.reasons_for)
-    against = "".join(f"<li>{escape(x)}</li>" for x in dec.reasons_against) or "<li>Nothing firm points the other way.</li>"
-    change = f'<p class="small"><b>Would change it:</b> {escape(dec.changes_it)}</p>' if dec.changes_it else ""
+        call_v = escape(dec.chance_text())
+        call_s = f'~10 trading days · {escape(dec.confidence)} confidence · no dollar landing yet'
+    call = (f'<div class="stat"><div class="k">In ~2 weeks</div>'
+            f'<div class="v">{call_v}</div><div class="s">{call_s}</div></div>')
     recipe = getattr(dec, "chance_recipe", "") or ""
     recipe_html = f'<div class="recipe">{escape(recipe)}</div>' if recipe else ""
-    street_pill = _street_chip(getattr(dec, "street", None) or {})
+    street_pill = _street_chip(getattr(dec, "street", None) or {}, lean)
+    ev_kind = _judge_evidence(card)
     return f"""
   <div class="decision {cls}">
     <div class="setup">{arrow} {escape(dec.setup)}</div>
+    {_invalidation_strip(card, dec)}
     <div class="stats">
-      <div class="stat"><div class="k">Chance up in ~2 weeks</div>
-        <div class="v">{escape(dec.chance_text())}</div>
-        <div class="s">~10 trading days · {escape(dec.confidence)} confidence</div></div>
-      {tgt}
+      {call}
       {_hype_box(dec)}
       {street_pill}
-      <div class="stat"><div class="k">Sentiment</div><div class="v">{dec.sentiment:+d}</div>
-        <div class="s">{lean} · {dec.agree_up} up, {dec.agree_down} down</div></div>
-      <div class="stat"><div class="k">Evidence</div><div class="v">{escape(_REAL[card.level])}</div>
+      <div class="stat"><div class="k">{_tick_html(ev_kind)} Evidence</div>
+        <div class="v">{escape(_REAL[card.level])}</div>
         <div class="s">{card.verified}/100 · {escape(CATALYST_TYPES.get(card.catalyst_type, "catalyst").lower())}</div></div>
     </div>
     {recipe_html}
-    {_horizons_box(dec)}
-    <div class="grid2"><div><b>Why</b><ul class="list small">{fors}</ul></div>
-      <div><b>Against</b><ul class="list small">{against}</ul></div></div>
-    {change}
   </div>"""
 
 
@@ -724,45 +1009,27 @@ def card_html(r, rank: int) -> str:
     day = f"{price['ret_1d_pct']:+.1f}% last session" if price.get("ret_1d_pct") is not None else ""
     moved = (f"Last 5 days {price['ret_5d_pct']:+.1f}% · last month {price.get('ret_20d_pct', 0):+.1f}%"
              + (f" — {price['stage_text'].split(':', 1)[0]}" if price.get("stage_text") else "")) if price else ""
-    watch = "".join(f"<li>{escape(w)}</li>" for w in card.watch[:4])
-    watch_block = (
-        f'<details class="watchbox" open><summary>Wrong if / what to watch</summary>'
-        f'<p><b>Wrong if:</b> {escape(card.wrong_if)}</p>'
-        f'<ul class="list small">{watch}</ul></details>'
-        if card.wrong_if or card.watch else ""
-    )
-    hist = (f'{history_line(price, 5, "Next 5 trading days")}{history_line(price, 21, "Next month")}'
-            f'<details><summary>Show the ranges</summary>'
-            f'<div class="grid2">{range_bar(price, 5, "Next 5 trading days")}'
-            f'{range_bar(price, 21, "Next month")}</div></details>')
-    outlook = (
-        f'<div class="outlook">'
-        f'<p class="bridge small muted">History = what {escape(r.ticker)} usually did after similar weeks. '
-        f'Catalyst = the desk\'s odds into {escape(card.by)}. These are not the same thing.</p>'
-        f'<h2>What usually follows</h2>{hist}'
-        f'<h2>Desk call into the catalyst — by {escape(card.by)}</h2>'
-        f'{odds_bar(k, card.by)}{scenario_list(r.call, k)}</div>'
-    )
+    headline = f'<p class="lead" style="margin:8px 0 0"><b>{escape(card.headline)}</b></p>' if card.headline else ""
+    radar = (f'<p class="muted small" style="margin:2px 0 0"><b>Under the radar:</b> {escape(card.radar)}</p>'
+             if card.radar else "")
     return f"""
 <article class="card" id="{escape(r.ticker)}">
   <div class="head"><span class="t">{rank}. {escape(r.ticker)}</span><span class="n">{escape(d.name)}</span>
     <span class="p">{close} <span class="small muted">{day}</span></span></div>
+  {headline}{radar}
   {decision_box(dec, card)}
-  {_social_attention(dec, r.ticker)}
+  {_horizons_box(dec)}
+  {_sources_and_talk(dec, r.verification, r.ticker)}
   {_street_block(dec)}
-  {_massive_rail(d)}
+  {_massive_rail(d, setup=getattr(dec, "setup", "") or "", p_up=getattr(dec, "p_up", None))}
   {_statements_block(dec)}
-  <h2>What happened</h2>
-  <p class="lead"><b>{escape(card.headline)}</b></p><p>{escape(card.happening)}</p>
-  {f'<p class="muted"><b>Under the radar:</b> {escape(card.radar)}</p>' if card.radar else ''}
-  {watch_block}
-  <h2>Sentiment, source by source</h2>{board_table(dec, r.verification)}
+  {_why_against(dec)}
   <div class="grid2">
     <div><h2>How solid is the evidence?</h2>{_checks(card)}</div>
     <div><h2>When it showed up (New York time)</h2>{_timeline(card)}</div>
   </div>
   <h2>What the price has done</h2><p class="small muted">{escape(moved)}</p>{price_chart(d.history, card.timeline)}
-  {outlook}
+  {_paths_and_base_rate(r, card, k, price)}
 </article>"""
 
 
@@ -811,13 +1078,13 @@ def render(results, as_of: str, screened: list[tuple[str, str, str]] | None = No
     prior = (f"<h2>Were our last Catalyst calls right?</h2>{lookback}" if lookback else "")
     track = (f'<details class="appendix"><summary>Track record</summary>{record}</details>'
              if record else "")
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+    return f"""<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Catalyst Desk {escape(as_of)}</title>
 <style>{_CSS}</style></head><body><main>
 <h1>As of {escape(as_of)}</h1>
-<p class="muted">Strongest catalyst call first. Chance up = will the price be higher (not how big the move).
-Historical landing = where this stock typically landed after past weeks like this (not the Street target).
-Hype is a second read for crowding. Research signal, not advice.</p>
+<p class="muted">Strongest catalyst call first. In ~2 weeks = chance the price is higher, plus where similar
+weeks usually landed (not the Street target). Horizons add ~2 months and ~6 months. Hype is crowding only.
+Research signal, not advice.</p>
 <div class="summary">{"".join(summary)}</div>
 {"".join(cards)}
 {prior}
