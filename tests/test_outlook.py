@@ -399,7 +399,8 @@ def test_the_report_page_tells_the_story_card_by_card():
         "n_analysts": 12, "recommendation_key": "Buy", "recommendation_mean": 2.1,
         "note": "Buy · 12 analysts, Yahoo", "upgrades": 1, "downgrades": 0,
         "actions": [{"date": "2026-09-01", "firm": "Foo", "action": "upgraded", "to": "Buy",
-                     "from": "Hold", "direction": 1, "url": "", "text": "Foo: upgraded Buy"}],
+                     "from": "Hold", "direction": 1, "url": "", "text": "Foo: upgraded Buy",
+                     "price_target": 85.0, "prior_target": 70.0, "pt_action": "Raises"}],
         "rating_news": [],
         "related": {
             "stocktwits": "https://stocktwits.com/symbol/PCVX",
@@ -434,18 +435,19 @@ def test_the_report_page_tells_the_story_card_by_card():
                  "Voices / upvotes", "Talk vs usual", "Sample / boards", "WSB 12",
                  "Related:", "stocktwits.com/symbol/PCVX", "example.com/news", "Top Reddit threads",
                  "reddit.com/r/wallstreetbets/comments/abc", "Buy · 12 analysts", "Hold → Buy",
+                 "<td><b>Target</b></td>", "Raises $70.00 → $85.00",
                  "Show the ranges", "Dilution breaks $62", "→ about -12% (40%)",
                  "paths (not a second call)", "Base rate", "usually", "Mountain Time",
                  "Wire &amp; tape (Massive)", "Overall", "class=\"tick", "Longer range",
                  ">Analyst</th>", ">Kill</th>", ">Today</th>",
                  ">~2w target</th>", ">~2m target</th>", ">~6m target</th>"):
         assert part in page, part
-    # Landing table column order: Ticker → Decision → Today → Price → targets → Analyst → Hype
+    # Landing: Ticker → Price → Analyst → Today → Decision → Hype → targets
     head = page[page.index("class=\"callboard\""):page.index("</thead>")]
-    assert head.index(">Ticker</th>") < head.index(">Decision</th>") < head.index(">Today</th>")
-    assert head.index(">Today</th>") < head.index(">Price</th>") < head.index(">~2w target</th>")
+    assert head.index(">Ticker</th>") < head.index(">Price</th>") < head.index(">Analyst</th>")
+    assert head.index(">Analyst</th>") < head.index(">Today</th>") < head.index(">Decision</th>")
+    assert head.index(">Decision</th>") < head.index(">Hype</th>") < head.index(">~2w target</th>")
     assert head.index(">~2w target</th>") < head.index(">~2m target</th>") < head.index(">~6m target</th>")
-    assert head.index(">~6m target</th>") < head.index(">Analyst</th>") < head.index(">Hype</th>")
     assert ">~2w up</th>" not in page
     assert ">Street</th>" not in page
     assert "Sentiment, source by source" not in page

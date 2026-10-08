@@ -27,6 +27,15 @@ def _direction_from_action(action: str) -> int:
     return 0
 
 
+def _float_or_none(raw) -> float | None:
+    try:
+        if raw is None or str(raw).strip() in ("", "nan", "None"):
+            return None
+        return round(float(raw), 2)
+    except (TypeError, ValueError):
+        return None
+
+
 def fetch(ticker: str, price: float | None = None, *, limit: int = 8) -> dict:
     """Mean target, upside, and recent rating actions from Yahoo when available."""
     ticker = ticker.upper()
@@ -169,14 +178,14 @@ def _upgrades(yt, *, limit: int = 8) -> list[dict]:
         to_grade = str(row.get("ToGrade") or row.get("toGrade") or row.get("To Grade") or "")
         from_grade = str(row.get("FromGrade") or row.get("fromGrade") or row.get("From Grade") or "")
         direction = _direction_from_action(f"{action} {to_grade}")
-        pt_raw = (row.get("CurrentPriceTarget") or row.get("PriceTarget")
-                  or row.get("priceTarget") or row.get("TargetPrice") or row.get("targetPrice"))
-        price_target = None
-        try:
-            if pt_raw is not None and str(pt_raw).strip() not in ("", "nan", "None"):
-                price_target = round(float(pt_raw), 2)
-        except (TypeError, ValueError):
-            price_target = None
+        pt_raw = (row.get("currentPriceTarget") or row.get("CurrentPriceTarget")
+                  or row.get("PriceTarget") or row.get("priceTarget")
+                  or row.get("TargetPrice") or row.get("targetPrice"))
+        prior_raw = (row.get("priorPriceTarget") or row.get("PriorPriceTarget")
+                     or row.get("PreviousPriceTarget") or row.get("previousPriceTarget"))
+        pt_action = str(row.get("priceTargetAction") or row.get("PriceTargetAction") or "").strip()
+        price_target = _float_or_none(pt_raw)
+        prior_target = _float_or_none(prior_raw)
         out.append({
             "date": when.strftime("%Y-%m-%d") if when else str(idx)[:10],
             "firm": firm,
@@ -185,6 +194,8 @@ def _upgrades(yt, *, limit: int = 8) -> list[dict]:
             "from": from_grade,
             "direction": direction,
             "price_target": price_target,
+            "prior_target": prior_target,
+            "pt_action": pt_action,
             "url": "",  # Yahoo frame usually has no article URL
             "text": _clip(f"{firm}: {action} {to_grade}".strip(), 120),
         })
