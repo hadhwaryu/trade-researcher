@@ -342,12 +342,12 @@ def test_the_summary_puts_the_strongest_decision_first():
     rows = summary_rows([flat, bull])
     assert [r["ticker"] for r in rows] == ["PCVX", "FLAT"]
     cells = row_cells(rows[0])
-    assert cells[:4] == ["1", "PCVX", "$66.70", "Bullish setup"]
+    assert cells[:4] == ["1", "PCVX", "$66.70", "Up · Setup"]
     assert cells[4].endswith("% chance up")
     assert cells[5].startswith("$")
     assert cells[6] in ("Building", "Emerging", "Peaking", "Thin", "Pump", "Quiet", "Real")
     assert cells[7].endswith("×") or cells[7] == "—"
-    assert row_cells(rows[1])[3] == "No edge"
+    assert row_cells(rows[1])[3] == "Flat · No edge"
 
 
 def test_the_move_stage_is_measured_against_the_stocks_own_normal_week():
@@ -440,7 +440,8 @@ def test_the_report_page_tells_the_story_card_by_card():
                  "paths (not a second call)", "Base rate", "usually", "Mountain Time",
                  "Wire &amp; tape (Massive)", "Overall", "class=\"tick", "Longer range",
                  ">Analyst</th>", ">Kill</th>", ">Today</th>",
-                 ">~2w target</th>", ">~2m target</th>", ">~6m target</th>"):
+                 ">~2w target</th>", ">~2m target</th>", ">~6m target</th>",
+                 "Bias · Action"):
         assert part in page, part
     # Landing: Ticker → Price → Analyst → Today → Decision → Hype → targets
     head = page[page.index("class=\"callboard\""):page.index("</thead>")]
@@ -448,6 +449,9 @@ def test_the_report_page_tells_the_story_card_by_card():
     assert head.index(">Analyst</th>") < head.index(">Today</th>") < head.index(">Decision</th>")
     assert head.index(">Decision</th>") < head.index(">Hype</th>") < head.index(">~2w target</th>")
     assert head.index(">~2w target</th>") < head.index(">~2m target</th>") < head.index(">~6m target</th>")
+    assert " · " in page  # Bias · Action compound in the Decision cell
+    assert "Bullish setup" not in page
+    assert "Wait for confirmation" not in page
     assert ">~2w up</th>" not in page
     assert ">Street</th>" not in page
     assert "Sentiment, source by source" not in page
@@ -546,7 +550,7 @@ def test_the_board_reads_each_source_in_words():
 
 
 def test_setups_need_odds_evidence_and_agreeing_sources():
-    from catalyst_desk.desk.decision import Reading, decide
+    from catalyst_desk.desk.decision import Reading, classify_bias, classify_action, decide
 
     r = _result(similar_10d_n=200, similar_10d_up_pct=58, similar_10d_median_pct=1.0, similar_10d_p25_pct=-3.0,
                 similar_10d_p75_pct=5.0, ret_20d_pct=25.0, above_50d_avg=True, normal_week_pct=6.0,
@@ -556,14 +560,22 @@ def test_setups_need_odds_evidence_and_agreeing_sources():
     d.blocks["options"].metrics.update({"unusual_premium_usd": 2_000_000, "unusual_call_premium_usd": 1_800_000})
     up_call = {**CALL, "near_term": {**CALL["near_term"], "direction": "up", "probability_pct": 65}}
     strong = decide(d, up_call, r.derived, evidence=70)
-    assert strong.setup == "Bullish setup" and strong.p_up >= 60 and strong.agree_up >= 2
+    assert strong.bias == "Up" and strong.action == "Setup" and strong.setup == "Up · Setup"
+    assert strong.p_up >= 60 and strong.agree_up >= 2
     assert strong.range_text() == "-3.0% to +5.0%" and strong.reasons_for[0].startswith(("News", "Option", "Price", "Elevated"))
     assert [h.sessions for h in strong.horizons] == [10, 42, 126]
     assert strong.horizon(10).p_up == strong.p_up          # primary horizon matches the setup chance
-    assert decide(d, up_call, r.derived, evidence=30).setup == "Wait for confirmation"   # evidence too thin
+    thin = decide(d, up_call, r.derived, evidence=30)
+    assert thin.bias == "Up" and thin.action == "Wait" and thin.setup == "Up · Wait"  # lean, evidence thin
     flat = _result()
-    assert decide(flat.dossier, {}, flat.derived, evidence=80).setup == "No edge"      # 54% with nothing else
+    flat_dec = decide(flat.dossier, {}, flat.derived, evidence=80)
+    assert flat_dec.bias == "Flat" and flat_dec.action == "No edge" and flat_dec.setup == "Flat · No edge"
     assert Reading("News", 1, 0.1, "x").counts is False                               # too faint to count
+    assert classify_bias(70, 40) == "Mixed"
+    assert classify_bias(50, 52) == "Flat"
+    assert classify_action("Up", 70, 70, 3, 0, "Peaking", "Real hype, peaking") == "Setup"
+    assert classify_action("Up", 70, 70, 3, 0, "Peaking", "Pump risk") == "Crowded"
+    assert classify_action("Mixed", 70, 70, 3, 0, "Building", "Real hype") == "Wait"
 
 
 def test_each_catalyst_type_gets_its_own_checklist():

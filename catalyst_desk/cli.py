@@ -365,8 +365,15 @@ def _open(folder) -> None:
         webbrowser.open(page.resolve().as_uri())
 
 
-_SETUP_STYLE = {"Bullish setup": "bold green", "Bearish setup": "bold red",
-                "Wait for confirmation": "yellow", "No edge": "dim"}
+_SETUP_STYLE = {
+    "Up · Setup": "bold green", "Down · Setup": "bold red",
+    "Up · Wait": "yellow", "Down · Wait": "yellow", "Mixed · Wait": "yellow",
+    "Up · Crowded": "bold yellow", "Down · Crowded": "bold yellow",
+    "Flat · No edge": "dim",
+    # Legacy labels (older track / pasted text)
+    "Bullish setup": "bold green", "Bearish setup": "bold red",
+    "Wait for confirmation": "yellow", "No edge": "dim",
+}
 
 
 def show(results) -> None:

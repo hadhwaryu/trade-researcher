@@ -11,8 +11,9 @@ from catalyst_desk.dataflows.symbols import safe_ticker_component
 from .outlook import lean, story
 from .runner import CatalystResult
 
-LEGEND = ("Decision: Bullish or Bearish setup when the chance, the evidence and at least two sources line up; Wait "
-          "for confirmation when there is a lean the evidence does not yet back; No edge near a coin flip. "
+LEGEND = ("Decision: Bias · Action — Bias (Up/Down/Mixed/Flat) from ~2w/~2m horizons; "
+          "Action Setup when 2w chance, evidence and ≥2 sources agree; Crowded on Pump risk; "
+          "Wait otherwise; No edge when Flat. "
           "Chance up (~2 wks): probability the price is higher about 10 trading days from now — not a % return. "
           "Target: typical price after past weeks like this one (from today's close). Hype: Building / Peaking / "
           "Thin / Pump / Quiet. Talk vs usual: loudest platform vs this stock's own baseline. "

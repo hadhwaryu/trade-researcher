@@ -1,4 +1,5 @@
-"""The final decision on a stock, computed in code: the sentiment board, the two-week chance and the setup.
+"""The final decision on a stock, computed in code: the sentiment board, the two-week chance,
+and a Bias · Action label.
 
 The sentiment board reads every source the desk collected and says which way it
 points (up, down or neither), how strongly, and why, in one line each. The board
@@ -10,16 +11,19 @@ log-odds for the sentiment board and for the judge's one-to-two-week call, each
 as one input among several. It is held between 25% and 80% until the track record
 can calibrate it.
 
-The decision reads the chance, the evidence and how many sources agree:
+The label splits stance from tradability:
 
-* Bullish setup: 60% or more, the evidence at least solid (50+), two or more sources up.
-* Bearish setup: 40% or less, the same, two or more sources down.
-* No edge: between 45% and 55%.
-* Wait for confirmation: anything else, a lean the evidence does not yet back.
+* **Bias** (Up / Down / Mixed / Flat) — lean from ~2w and ~2m horizon chances.
+  Conflicting horizons → Mixed; both near a coin flip → Flat.
+* **Action** (Setup / Wait / No edge / Crowded) — whether to press now.
+  Setup needs 2w chance + evidence (≥50) + ≥2 agreeing sources in the bias direction.
+  Pump-risk hype blocks Setup → Crowded (timing brake, does not flip Bias).
+  Flat bias → No edge; otherwise Wait.
+
+Display string ``setup`` is ``"{bias} · {action}"`` (e.g. ``Up · Setup``).
 
 Alongside that call, the desk also measures cross-platform hype (phase, score,
 velocity, breadth) and price chances at three horizons (2 weeks, 2 months, 6 months).
-Hype does not change the setup label; it is a second read for crowding and timing.
 """
 
 from __future__ import annotations
@@ -40,6 +44,10 @@ MARKET_UP_PCT = 54  # share of two-week windows a typical stock ends higher, whe
 
 # (sessions, short label, price metric key prefix) — ~2 weeks / ~2 months / ~6 months
 HORIZONS = ((10, "2 weeks", "similar_10d"), (42, "2 months", "similar_42d"), (126, "6 months", "similar_126d"))
+
+# Bias · Action vocabulary (``Decision.setup`` is ``f"{bias} · {action}"``).
+BIAS_UP, BIAS_DOWN, BIAS_MIXED, BIAS_FLAT = "Up", "Down", "Mixed", "Flat"
+ACTION_SETUP, ACTION_WAIT, ACTION_NO_EDGE, ACTION_CROWDED = "Setup", "Wait", "No edge", "Crowded"
 
 
 @dataclass
@@ -105,14 +113,16 @@ class Horizon:
 
 @dataclass
 class Decision:
-    setup: str
-    p_up: int  # chance (%) the stock is higher ~10 sessions later; drives the setup rules
+    setup: str  # display: "{bias} · {action}" (e.g. "Up · Setup")
+    p_up: int  # chance (%) the stock is higher ~10 sessions later; drives Action=Setup rules
     prior: int
     prior_source: str
     sentiment: int
     agree_up: int
     agree_down: int
     confidence: str
+    bias: str = BIAS_FLAT  # Up / Down / Mixed / Flat
+    action: str = ACTION_NO_EDGE  # Setup / Wait / No edge / Crowded
     low: float | None = None
     high: float | None = None
     typical: float | None = None
@@ -120,7 +130,7 @@ class Decision:
     reasons_for: list[str] = field(default_factory=list)
     reasons_against: list[str] = field(default_factory=list)
     changes_it: str = ""
-    # Hype is a second read; it never replaces ``setup``.
+    # Hype is a second read; it can brake Action to Crowded but never flips Bias.
     phase: str = "Quiet"
     hype_verdict: str = "No hype"
     hype_score: int = 0
@@ -147,12 +157,16 @@ class Decision:
 
     @property
     def side(self) -> str:
+        if self.bias == BIAS_UP:
+            return "up"
+        if self.bias == BIAS_DOWN:
+            return "down"
         return "up" if self.p_up >= 55 else "down" if self.p_up <= 45 else "none"
 
     @property
     def strength(self) -> int:
-        """For sorting: setups first, then by how far the chance sits from a coin flip, then hype."""
-        rank = {"Bullish setup": 3, "Bearish setup": 3, "Wait for confirmation": 1, "No edge": 0}.get(self.setup, 0)
+        """For sorting: Setup first, then Crowded, Wait, No edge; then |p_up−50|, then hype."""
+        rank = {ACTION_SETUP: 3, ACTION_CROWDED: 2, ACTION_WAIT: 1, ACTION_NO_EDGE: 0}.get(self.action, 0)
         return rank * 1000 + abs(self.p_up - 50) * 10 + min(self.hype_score, 99)
 
     @property
@@ -459,6 +473,54 @@ def horizon_chance(prior: float, sentiment: int, judge_up: float | None) -> int:
     return two_week_chance(prior, sentiment, judge_up)
 
 
+def _horizon_lean(p_up: int) -> str:
+    """Coarse lean for one horizon chance: up / down / flat."""
+    if p_up >= 55:
+        return "up"
+    if p_up <= 45:
+        return "down"
+    return "flat"
+
+
+def classify_bias(p_2w: int, p_2m: int | None) -> str:
+    """Stance from ~2w and ~2m chances. Conflicting → Mixed; both flat → Flat."""
+    a = _horizon_lean(p_2w)
+    b = _horizon_lean(p_2m) if p_2m is not None else a
+    if (a == "up" and b == "down") or (a == "down" and b == "up"):
+        return BIAS_MIXED
+    if a == "up" or b == "up":
+        return BIAS_UP
+    if a == "down" or b == "down":
+        return BIAS_DOWN
+    return BIAS_FLAT
+
+
+def classify_action(bias: str, p_up: int, evidence: int, agree_up: int, agree_down: int,
+                    phase: str, hype_verdict: str) -> str:
+    """Tradability now. Pump-risk hype → Crowded; never flips Bias.
+
+    ``phase`` is accepted for call-site symmetry with hype measure; Peaking stays in the
+    Hype column and does not by itself block Setup.
+    """
+    _ = phase
+    if bias == BIAS_FLAT:
+        return ACTION_NO_EDGE
+    if hype_verdict == "Pump risk":
+        return ACTION_CROWDED
+    if bias == BIAS_MIXED:
+        return ACTION_WAIT
+    if bias == BIAS_UP and p_up >= 60 and evidence >= 50 and agree_up >= 2:
+        return ACTION_SETUP
+    if bias == BIAS_DOWN and p_up <= 40 and evidence >= 50 and agree_down >= 2:
+        return ACTION_SETUP
+    return ACTION_WAIT
+
+
+def label_setup(bias: str, action: str) -> str:
+    """Board / card display string."""
+    return f"{bias} · {action}"
+
+
 def _judge_up(call: dict, k: dict) -> float | None:
     near = (call or {}).get("near_term")
     if not near:
@@ -520,18 +582,6 @@ def decide(d, call: dict, k: dict, evidence: int, verification=None) -> Decision
 
     up = [r for r in readings if r.counts and r.direction > 0]
     down = [r for r in readings if r.counts and r.direction < 0]
-    if p_up >= 60 and evidence >= 50 and len(up) >= 2:
-        setup = "Bullish setup"
-    elif p_up <= 40 and evidence >= 50 and len(down) >= 2:
-        setup = "Bearish setup"
-    elif 45 < p_up < 55:
-        setup = "No edge"
-    else:
-        setup = "Wait for confirmation"
-    agreeing = up if p_up >= 50 else down
-    confidence = ("High" if setup.endswith("setup") and len(agreeing) >= 3 and evidence >= 70
-                  else "Medium" if setup.endswith("setup") or (len(agreeing) >= 2 and evidence >= 50) else "Low")
-    recipe = chance_recipe_text(parts, confidence)
 
     close = price.get("close")
     low_pct, high_pct = price.get("similar_10d_p25_pct"), price.get("similar_10d_p75_pct")
@@ -555,15 +605,32 @@ def decide(d, call: dict, k: dict, evidence: int, verification=None) -> Decision
             target_high=_at_move(close, h_high),
         ))
 
+    p_2m = next((h.p_up for h in horizons if h.sessions == 42), None)
+    bias = classify_bias(p_up, p_2m)
+    action = classify_action(bias, p_up, evidence, len(up), len(down), hype.phase, hype.verdict)
+    setup = label_setup(bias, action)
+    agreeing = up if bias == BIAS_UP else down if bias == BIAS_DOWN else (up if p_up >= 50 else down)
+    confidence = ("High" if action == ACTION_SETUP and len(agreeing) >= 3 and evidence >= 70
+                  else "Medium" if action == ACTION_SETUP or (len(agreeing) >= 2 and evidence >= 50)
+                  else "Low")
+    recipe = chance_recipe_text(parts, confidence)
+
     def key_fn(r):
         return WEIGHTS.get(r.source, 0) * r.strength
 
-    favour, oppose = (up, down) if p_up >= 50 else (down, up)
+    if bias == BIAS_DOWN:
+        favour, oppose = down, up
+    elif bias == BIAS_UP:
+        favour, oppose = up, down
+    else:
+        favour, oppose = (up, down) if p_up >= 50 else (down, up)
     reasons_for = [f"{r.source}: {r.detail}" for r in sorted(favour, key=key_fn, reverse=True)[:3]]
     reasons_for.append(f"Its history: {source}")
     reasons_against = [f"{r.source}: {r.detail}" for r in sorted(oppose, key=key_fn, reverse=True)[:2]]
     if hype.verdict == "Pump risk":
         reasons_against = list(dict.fromkeys([*hype.reasons[:2], *reasons_against]))[:3]
+    elif hype.phase == "Peaking" and hype.reasons:
+        reasons_against = list(dict.fromkeys([*hype.reasons[:1], *reasons_against]))[:3]
     elif hype.score >= 40 and hype.reasons:
         # A real-hype note as context, not as the setup reason.
         reasons_for = list(dict.fromkeys([hype.reasons[0], *reasons_for]))[:4]
@@ -590,6 +657,7 @@ def decide(d, call: dict, k: dict, evidence: int, verification=None) -> Decision
     return Decision(
         setup=setup, p_up=p_up, prior=prior, prior_source=source, sentiment=sentiment,
         agree_up=len(up), agree_down=len(down), confidence=confidence,
+        bias=bias, action=action,
         low=low_pct, high=high_pct, typical=typical_pct, board=readings, reasons_for=reasons_for,
         reasons_against=reasons_against, changes_it=(call or {}).get("invalidation", ""),
         phase=hype.phase, hype_verdict=hype.verdict, hype_score=hype.score,
