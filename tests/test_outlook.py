@@ -445,16 +445,28 @@ def test_the_report_page_tells_the_story_card_by_card():
                  "Show the ranges", "Dilution breaks $62", "→ about -12% (40%)",
                  "paths (not a second call)", "Base rate", "usually", "Mountain Time",
                  "Wire &amp; tape (Massive)", "Overall", "class=\"tick", "Longer range",
-                 ">Analyst</th>", ">Kill</th>", ">Today</th>",
-                 ">~2w target</th>", ">~2m target</th>", ">~6m target</th>",
-                 "class=\"gates\"", "Tradability: 3/3 Setup"):
+                 ">Today</th>", ">Usable</th>", ">Why</th>",
+                 "class=\"gates\"", "Tradability: 3/3 Setup",
+                 "text-overflow:ellipsis"):
         assert part in page, part
-    # Landing: Ticker → Price → Analyst → Today → Decision → Hype → targets
+    # Landing: # → Ticker → Price → Today → Decision → Usable → Why
     head = page[page.index("class=\"callboard\""):page.index("</thead>")]
-    assert head.index(">Ticker</th>") < head.index(">Price</th>") < head.index(">Analyst</th>")
-    assert head.index(">Analyst</th>") < head.index(">Today</th>") < head.index(">Decision</th>")
-    assert head.index(">Decision</th>") < head.index(">Hype</th>") < head.index(">~2w target</th>")
-    assert head.index(">~2w target</th>") < head.index(">~2m target</th>") < head.index(">~6m target</th>")
+    landed = [">#</th>", ">Ticker</th>", ">Price</th>", ">Today</th>",
+              ">Decision</th>", ">Usable</th>", ">Why</th>"]
+    pos = -1
+    for key in landed:
+        nxt = head.index(key)
+        assert nxt > pos, key
+        pos = nxt
+    for banned in (">Analyst</th>", ">Hype</th>", ">Evidence</th>",
+                   ">~2w target</th>", ">~2m target</th>", ">~6m target</th>", ">Kill</th>"):
+        assert banned not in head, banned
+    row = page[page.index('class="pick"'):page.index("</tr>", page.index('class="pick"'))]
+    dec = r.outlook.decision
+    assert dec.display_setup in row
+    assert dec.usable_text() in row
+    assert 'class="why"' in row
+    assert r.outlook.headline in row
     assert " · " in page  # Bias · Action compound in the Decision cell
     assert "(3/3)" in page or "(2/3)" in page or "(1/3)" in page or "(0/3)" in page
     assert "Bullish setup" not in page
@@ -509,6 +521,110 @@ def test_the_report_page_tells_the_story_card_by_card():
     assert "class=\"recipe\"" in page
     assert "After similar weeks" in page
     assert 'class="inval-line"' in page
+
+
+def _why_cell(page: str) -> str:
+    start = page.index('class="why"')
+    return page[start:page.index("</td>", start)]
+
+
+def test_landing_why_is_the_headline_and_escapes_markup():
+    from catalyst_desk.desk.html_report import render
+
+    r = _result()
+    r.state = {"call": {**CALL, "headline": "Raise <b>now</b>"}}
+    page = render([r], "2026-10-06")
+    why = _why_cell(page)
+    assert "Raise &lt;b&gt;now&lt;/b&gt;" in why
+    assert "<b>" not in why
+
+
+def test_landing_why_is_an_em_dash_when_the_headline_is_empty():
+    from catalyst_desk.desk.html_report import render
+
+    r = _result()
+    r.state = {"call": {**CALL, "headline": "", "primary_catalyst": "", "catalyst_date": ""}}
+    assert r.outlook.headline == ""
+    page = render([r], "2026-10-06")
+    why = _why_cell(page)
+    assert why.split(">")[-1] == "—"
+    assert "Q3 report" not in why
+
+
+class _Held:
+    """A result whose brief stays put while the dossier price is cleared."""
+
+    def __init__(self, result):
+        self.ticker = result.ticker
+        self.dossier = result.dossier
+        self.derived = result.derived
+        self.state = result.state
+        self.verification = result.verification
+        self.error = None
+        self._brief = result.outlook
+
+    @property
+    def call(self):
+        return self.state.get("call") or {}
+
+    @property
+    def outlook(self):
+        return self._brief
+
+
+def test_landing_price_and_today_are_em_dashes_when_missing():
+    from catalyst_desk.desk.html_report import render
+
+    held = _Held(_result())
+    held.dossier.blocks["price"].metrics.pop("close")
+    held.dossier.blocks["price"].metrics.pop("ret_1d_pct")
+    page = render([held], "2026-10-06")
+    head = page[page.index('class="callboard"'):page.index("</thead>")]
+    assert head.index(">Price</th>") < head.index(">Today</th>") < head.index(">Decision</th>")
+    assert ">Analyst</th>" not in head
+    row = page[page.index('class="pick"'):page.index("</tr>", page.index('class="pick"'))]
+    cells = [part.split(">")[-1] for part in row.split("</td>")]
+    assert cells[2] == "—" and cells[3] == "—"
+    assert "$0.00" not in cells[2] and "0.0%" not in cells[3]
+
+
+def test_card_shows_horizon_targets_and_unique_jumps():
+    from catalyst_desk.desk.html_report import _horizon_target, render
+
+    first = _result()
+    second = _result()
+    second.ticker = "ZZZZ"
+    page = render([first, second], "2026-10-06")
+    assert "position:sticky" in page
+    assert ">Previous</button>" in page
+    assert "scrollIntoView" in page
+    assert 'href="#PCVX-decision"' not in page
+    assert 'href="#ZZZZ-price"' not in page
+    for ticker in ("PCVX", "ZZZZ"):
+        for section in ("decision", "evidence", "chatter", "price"):
+            assert page.count(f'id="{ticker}-{section}"') == 1
+            assert page.count(f'data-nav="{section}"') == 2
+    card = page[page.index('id="PCVX"'):page.index('id="ZZZZ"')]
+    dec = first.outlook.decision
+    band = card[card.index('class="horizon-targets"'):card.index("</p>", card.index('class="horizon-targets"'))]
+    for sessions, label in ((10, "~2w"), (42, "~2m"), (126, "~6m")):
+        assert label in band
+        assert _horizon_target(dec, sessions) in band
+    assert "Invalidated if" in card
+    assert "How solid is the evidence?" in card
+    assert ">Hype</" in card or "Hype" in card
+
+
+def test_a_source_with_no_data_has_no_direction():
+    from catalyst_desk.desk.decision import Reading
+    from catalyst_desk.desk.html_report import _leans_the_call
+
+    dec = _result().outlook.decision
+    dec.board = [Reading("News", 1, 0.8, "no reading", has_data=False)]
+    html = _leans_the_call(dec, None)
+    assert 'class="off"' in html
+    assert 'title="mixed"' in html
+    assert "↑" not in html and "↓" not in html
 
 
 def test_another_companys_release_naming_it_is_not_its_own():
