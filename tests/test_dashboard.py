@@ -68,6 +68,7 @@ def test_dashboard_page_embeds_latest_and_lists_others(tmp_path):
     _run(root, "2026-10-07_174511", ["NVDA", "META"],
          setups=["Bullish setup", "Wait for confirmation"])
 
+    _run(root, "2026-10-06_120000", ["TSLA"], setups=["No edge"])
     page = dashboard._shell(dashboard.list_runs(root), None, host="127.0.0.1", port=8787)
     assert "Catalyst" in page and "Desk" in page
     assert "runs-pane" in page and 'class="desk"' in page
@@ -76,10 +77,18 @@ def test_dashboard_page_embeds_latest_and_lists_others(tmp_path):
     assert "1 Bullish · 1 Wait" in page
     # Header shows the human label; folder ids only appear in links / iframe src.
     assert '<div class="meta">7 Oct · 5:45 PM MDT · 2 tickers · latest · 1 Bullish · 1 Wait</div>' in page
+    assert page.index('class="day"') < page.index("2026-10-06")
+    assert 'href="/catalyst-desk?day=2026-10-07"' in page
+    assert page.index("2026-10-07") < page.index("2026-10-06")
     assert 'href="/catalyst-desk?run=2026-10-07_174511"' in page
     assert 'href="/catalyst-desk?run=2026-10-07_100000"' in page
+    assert 'href="/catalyst-desk?run=2026-10-06_120000"' not in page
     assert 'src="/run/2026-10-07_174511/report.html"' in page
     assert "localhost http://" not in page
+    sixth = dashboard._shell(dashboard.list_runs(root), None, host="127.0.0.1", port=8787,
+                             day="2026-10-06")
+    assert 'href="/catalyst-desk?run=2026-10-06_120000"' in sixth
+    assert 'src="/run/2026-10-06_120000/report.html"' in sixth
 
     older = dashboard._shell(dashboard.list_runs(root), "2026-10-07_100000",
                              host="127.0.0.1", port=8787)
@@ -93,6 +102,29 @@ def test_dashboard_without_reports_says_to_run_catalyst():
     assert "catalyst" in page
     assert "refresh" in page
     assert "<iframe" not in page
+
+
+def test_a_missed_slot_says_missed_and_has_no_report(tmp_path):
+    root = tmp_path / "catalyst"
+    _run(root, "2026-10-07_174511", ["NVDA"])
+    slots = [{"date": "2026-10-07", "slot": "07:00", "status": "missed"}]
+    page = dashboard._shell(
+        dashboard.list_runs(root), None, host="127.0.0.1", port=8787,
+        slots=slots, selected_slot="2026-10-07T07:00")
+    assert "missed" in page
+    assert "<iframe" not in page
+    junk = dashboard._shell(
+        dashboard.list_runs(root), None, host="127.0.0.1", port=8787,
+        slots=slots, selected_slot="../etc/passwd")
+    assert "passwd" not in junk
+    assert 'src="/run/2026-10-07_174511/report.html"' in junk
+    failed = dashboard._shell(
+        dashboard.list_runs(root), None, host="127.0.0.1", port=8787,
+        slots=[{"date": "2026-10-07", "slot": "09:00", "status": "failed"}],
+        selected_slot="2026-10-07T09:00")
+    assert "09:00 failed" in failed
+    assert "09:00 missed" not in failed
+    assert "<iframe" not in failed
 
 
 def test_home_url():
