@@ -7,7 +7,7 @@ alwaysApply: true
 - Every change is one of three sizes. Guide the user to the right one; don't assume they'll remember:
   - Tiny (the diff fits in one sentence): do it directly in Agent mode with a test, then /ship.
   - Change (several files, or the approach is unclear): Plan mode → plan saved to .cursor/plans/ → Build → /ship.
-  - Feature (a new capability): /spec → user approves docs/features/<feature>.md → new chat → Plan mode from the spec → Build → /ship.
+  - Feature (a new capability with real unknowns): one worktree agent: /spec → user approves docs/features/<feature>.md → same agent, Plan mode from the spec → Build → /ship.
 - If the user asks for a Feature-sized change without a spec, suggest /spec in one line. If they ask for a Change in Agent mode without a plan, suggest Plan mode (Shift+Tab).
 - If the request needs a different mode, say which and why before proceeding: Ask mode can't edit files; Debug mode is for bugs that reproduce but aren't understood.
 - While building from a plan: for each task, write its tests first, run them and confirm they fail for the right reason, then implement until they pass. Tick the task in the plan file.
