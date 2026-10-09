@@ -4,11 +4,13 @@ import socket
 import threading
 from http.server import ThreadingHTTPServer
 
+import pytest
 from playwright.sync_api import expect, sync_playwright
 
 from catalyst_desk.desk import dashboard
 
 
+@pytest.mark.e2e
 def test_dashboard_shows_the_latest_report(tmp_path):
     root = tmp_path / "reports"
     run = root / "catalyst" / "2026-10-08_120000"

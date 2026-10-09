@@ -19,7 +19,7 @@ Verified from this checkout:
 - Test: `pytest`
 - Test with coverage: `pytest --cov=catalyst_desk --cov-fail-under=69`
 - Security tests: `pytest tests/security`
-- UI smoke: `pytest tests/e2e` (needs `python -m playwright install chromium`)
+- UI smoke: `pytest tests/e2e -m e2e` (needs `python -m playwright install chromium`)
 - Lint: `ruff check .`
 - Scans: `bandit -r catalyst_desk -ll` · `pip-audit --skip-editable`
 
