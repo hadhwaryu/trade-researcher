@@ -34,12 +34,14 @@ text-decoration:none;color:inherit}.row b{font-size:16px}
 #board-view{margin:16px 0 8px}#detail-view{display:none}
 #desk-foot{margin:28px 0 8px}#desk-foot h2{margin-top:18px}
 body.show-detail #desk-foot{opacity:.92}
-table.callboard{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);
+table.callboard{width:100%;table-layout:fixed;border-collapse:collapse;background:var(--card);border:1px solid var(--line);
 border-radius:12px;overflow:hidden;font-size:13px}
 table.callboard th,table.callboard td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;
 vertical-align:top}table.callboard th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);
 background:var(--chip);font-weight:650}table.callboard tr.pick{cursor:pointer}table.callboard tr.pick:hover{background:color-mix(in srgb,var(--blue) 8%,var(--card))}
 table.callboard .t{font-weight:700;color:var(--accent);font-size:15px}
+table.callboard td.why{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jump{scroll-margin-top:64px}
 .card-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px;padding:8px 0;
 border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
 .card-nav button{font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border:1px solid var(--line);
@@ -182,6 +184,11 @@ document.querySelectorAll('.chart[data-points]').forEach(function(box){
       if(nav==='board') showBoard();
       else if(nav==='prev') showAt(i<=0?order.length-1:i-1);
       else if(nav==='next') showAt(i<0?0:i+1);
+      else if(nav==='decision'||nav==='evidence'||nav==='chatter'||nav==='price'){
+        var card=b.closest('.card');
+        var target=card&&document.getElementById(card.id+'-'+nav);
+        if(target) target.scrollIntoView({block:'start'});
+      }
     });
     window.addEventListener('hashchange', fromHash);
     fromHash();
@@ -1163,12 +1170,18 @@ def _checks(card) -> str:
             f'<span class="small muted">Scored on what this kind of catalyst needs.</span></p>{"".join(parts)}')
 
 
-def _card_nav() -> str:
-    return ('<div class="card-nav">'
+def _card_nav(ticker: str) -> str:
+    jumps = "".join(
+        f'<button type="button" data-nav="{name}">{label}</button>'
+        for name, label in (
+            ("decision", "Decision"), ("evidence", "Evidence"),
+            ("chatter", "Chatter"), ("price", "Price"),
+        ))
+    return (f'<div class="card-nav" data-ticker="{escape(ticker)}">'
             '<button type="button" data-nav="board">← Board</button>'
-            '<button type="button" data-nav="prev">Prev</button>'
+            '<button type="button" data-nav="prev">Previous</button>'
             '<button type="button" data-nav="next">Next</button>'
-            '<span class="pos"></span></div>')
+            f'{jumps}<span class="pos"></span></div>')
 
 
 def card_html(r, rank: int) -> str:
@@ -1182,24 +1195,30 @@ def card_html(r, rank: int) -> str:
     headline = f'<p class="lead" style="margin:8px 0 0"><b>{escape(card.headline)}</b></p>' if card.headline else ""
     radar = (f'<p class="muted small" style="margin:2px 0 0"><b>Under the radar:</b> {escape(card.radar)}</p>'
              if card.radar else "")
+    tid = escape(r.ticker)
+    horizons = " · ".join(
+        f"{label} {escape(_horizon_target(dec, sessions))}"
+        for label, sessions in (("~2w", 10), ("~2m", 42), ("~6m", 126)))
     return f"""
-<article class="card" id="{escape(r.ticker)}">
-  {_card_nav()}
+<article class="card" id="{tid}">
+  {_card_nav(r.ticker)}
   <div class="head"><span class="t">{rank}. {escape(r.ticker)}</span><span class="n">{escape(d.name)}</span>
     <span class="p">{close} <span class="small muted">{day}</span></span></div>
   {headline}{radar}
-  {decision_box(dec, card)}
+  <div id="{tid}-decision" class="jump">{decision_box(dec, card)}</div>
   {_street_block(dec)}
-  {_sources_and_talk(dec, r.verification, r.ticker)}
+  <div id="{tid}-chatter" class="jump">{_sources_and_talk(dec, r.verification, r.ticker)}</div>
   {_massive_rail(d, setup=getattr(dec, "setup", "") or "", p_up=getattr(dec, "p_up", None),
                  bias=getattr(dec, "bias", "") or "")}
   {_statements_block(dec)}
   {_why_against(dec)}
   <div class="grid2">
-    <div><h2>How solid is the evidence?</h2>{_checks(card)}</div>
+    <div id="{tid}-evidence" class="jump"><h2>How solid is the evidence?</h2>{_checks(card)}</div>
     <div><h2>When it showed up (Mountain Time)</h2>{_timeline(card)}</div>
   </div>
-  <h2>What the price has done</h2><p class="small muted">{escape(moved)}</p>{price_chart(d.history, card.timeline)}
+  <h2 id="{tid}-price" class="jump">What the price has done</h2>
+  <p class="horizon-targets">{horizons}</p>
+  <p class="small muted">{escape(moved)}</p>{price_chart(d.history, card.timeline)}
   {_paths_and_base_rate(r, card, k, price, dec)}
 </article>"""
 
@@ -1230,23 +1249,9 @@ def _screened_top(screened: list[tuple[str, str, str]], n: int = _SCREENED_SHOW)
 
 
 def _board_table_html(rows_data: list[tuple]) -> str:
-    """Landing: # Ticker Price Analyst Today Decision Hype ~2w/~2m/~6m Evidence Kill."""
+    """Landing: # Ticker Price Today Decision Usable Why."""
     body = []
     for rank, r, card, dec in rows_data:
-        street = getattr(dec, "street", None) or {}
-        analyst = street.get("recommendation_key") or street.get("label") or "—"
-        if street.get("target_text") and street.get("target_text") != "—":
-            analyst = f'{analyst} · {street["target_text"]}'
-        wrong = (getattr(card, "wrong_if", None) or getattr(dec, "changes_it", None) or "").strip()
-        kill = wrong.split(";")[0].split(".")[0].strip() if wrong else "—"
-        if len(kill) > 42:
-            kill = kill[:39].rstrip() + "…"
-        hype = getattr(dec, "hype_short", "Quiet")
-        vel = f" {dec.velocity}×" if getattr(dec, "velocity", None) else ""
-        tgt_2w = _horizon_target(dec, 10)
-        tgt_2m = _horizon_target(dec, 42)
-        tgt_6m = _horizon_target(dec, 126)
-        evidence = _REAL.get(card.level, card.level or "—")
         price, today = "—", "—"
         if r.dossier:
             p = r.dossier.m("price")
@@ -1254,33 +1259,29 @@ def _board_table_html(rows_data: list[tuple]) -> str:
                 price = f"${p['close']:,.2f}"
             if p.get("ret_1d_pct") is not None:
                 today = f"{p['ret_1d_pct']:+.1f}%"
+        headline = (getattr(card, "headline", None) or "").strip()
+        why = escape(headline) if headline else "—"
+        usable = dec.usable_text() if hasattr(dec, "usable_text") else dec.chance_text()
         body.append(
             f'<tr class="pick" data-ticker="{escape(r.ticker)}">'
             f'<td>{rank}</td><td class="t">{escape(r.ticker)}</td>'
             f'<td>{escape(price)}</td>'
-            f'<td>{escape(analyst)}</td>'
             f'<td class="small muted">{escape(today)}</td>'
             f'<td>{escape(getattr(dec, "display_setup", None) or dec.setup)}</td>'
-            f'<td>{escape(hype)}{escape(vel)}</td>'
-            f'<td>{escape(tgt_2w)}</td>'
-            f'<td>{escape(tgt_2m)}</td>'
-            f'<td>{escape(tgt_6m)}</td>'
-            f'<td>{escape(evidence)}</td>'
-            f'<td class="small muted">{escape(kill)}</td></tr>')
+            f'<td>{escape(usable)}</td>'
+            f'<td class="why">{why}</td></tr>')
     if not body:
         return '<p class="muted">No catalyst cards in this run.</p>'
     return (
         '<table class="callboard"><thead><tr>'
-        '<th>#</th><th>Ticker</th><th>Price</th><th>Analyst</th><th>Today</th>'
-        '<th>Decision</th><th>Hype</th>'
-        '<th>~2w target</th><th>~2m target</th><th>~6m target</th>'
-        '<th>Evidence</th><th>Kill</th></tr></thead>'
+        '<th>#</th><th>Ticker</th><th>Price</th><th>Today</th>'
+        '<th>Decision</th><th>Usable</th><th>Why</th></tr></thead>'
         f'<tbody>{"".join(body)}</tbody></table>')
 
 
 def render(results, as_of: str, screened: list[tuple[str, str, str]] | None = None, record: str = "",
            lookback: str = "") -> str:
-    """Board table first; one ticker detail at a time (Back / Prev / Next)."""
+    """Seven-column board first; one ticker card at a time (Board / Previous / Next)."""
     from .report import summary_rows
 
     rows = summary_rows(results)
@@ -1318,9 +1319,9 @@ def render(results, as_of: str, screened: list[tuple[str, str, str]] | None = No
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Catalyst Desk {escape(as_of)}</title>
 <style>{_CSS}</style></head><body><main>
 <h1>As of {escape(as_of)}</h1>
-<p class="muted">Strongest catalyst call first. Click a row for the full card (Board / Prev / Next).
+<p class="muted">Strongest catalyst call first. Click a row for the full card (Board / Previous / Next, or jump to Decision, Evidence, Chatter, and Price).
 Decision = Bias · Action (stance from ~2w/~2m horizons; Action is tradability now — Setup / Wait / Crowded / No edge).
-~2w / ~2m / ~6m targets = where similar weeks usually landed (not the Street target).
+~2w / ~2m / ~6m targets are on the card: where similar weeks usually landed (not the Street target).
 Times are Mountain. Research signal, not advice.</p>
 <div id="board-view">{_board_table_html(board_rows)}</div>
 <div id="detail-view">{"".join(cards)}</div>
