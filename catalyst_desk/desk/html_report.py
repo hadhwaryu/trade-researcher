@@ -51,6 +51,10 @@ border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
 .card{display:none;margin:12px 0}
 body.show-detail #board-view{display:none}body.show-detail #detail-view{display:block}
 body.show-detail .card.is-open{display:block}
+.card.is-open .full{display:none}
+.card.is-open.show-full .full{display:block}
+.card.is-open.show-full .judgment{display:none}
+.judgment .verdict{font-size:28px;font-weight:700;margin:8px 0 4px}
 details.appendix{margin:28px 0 8px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;
 background:var(--card)}details.appendix>summary{font-weight:600;color:var(--ink);list-style:none}
 details.appendix>summary::-webkit-details-marker{display:none}
@@ -157,7 +161,7 @@ document.querySelectorAll('.chart[data-points]').forEach(function(box){
     var list=cards(); if(!list.length) return;
     idx=(idx+list.length)%list.length; i=idx;
     document.body.classList.add('show-detail');
-    list.forEach(function(c,n){c.classList.toggle('is-open', n===idx)});
+    list.forEach(function(c,n){c.classList.toggle('is-open', n===idx); c.classList.remove('show-full');});
     var t=list[idx].id;
     document.querySelectorAll('.card-nav .pos').forEach(function(el){
       el.textContent=(idx+1)+' / '+list.length+' · '+t;
@@ -184,6 +188,14 @@ document.querySelectorAll('.chart[data-points]').forEach(function(box){
       if(nav==='board') showBoard();
       else if(nav==='prev') showAt(i<=0?order.length-1:i-1);
       else if(nav==='next') showAt(i<0?0:i+1);
+      else if(nav==='card'){
+        var open=b.closest('.card'); if(open) open.classList.add('show-full');
+        window.scrollTo(0,0);
+      }
+      else if(nav==='judgment'){
+        var back=b.closest('.card'); if(back) back.classList.remove('show-full');
+        window.scrollTo(0,0);
+      }
       else if(nav==='decision'||nav==='evidence'||nav==='chatter'||nav==='price'){
         var card=b.closest('.card');
         var target=card&&document.getElementById(card.id+'-'+nav);
@@ -1181,7 +1193,34 @@ def _card_nav(ticker: str) -> str:
             '<button type="button" data-nav="board">← Board</button>'
             '<button type="button" data-nav="prev">Previous</button>'
             '<button type="button" data-nav="next">Next</button>'
+            '<button type="button" data-nav="judgment">Judgment</button>'
             f'{jumps}<span class="pos"></span></div>')
+
+
+def _judgment_html(dec, headline: str) -> str:
+    """Go only for Setup. Gates, headline, and the about-two-week target. No longer horizons."""
+    verdict = "Go" if getattr(dec, "action", "") == "Setup" else "No"
+    usable = dec.usable_text() if hasattr(dec, "usable_text") else dec.chance_text()
+    rows = []
+    for g in getattr(dec, "gates", None) or []:
+        rows.append(f'<div class="gate"><b>{escape(g.name)}</b> {g.mark} {escape(g.detail)}</div>')
+    gates = f'<div class="checks">{"".join(rows)}</div>' if rows else ""
+    text = (headline or "").strip()
+    expect = escape(text) if text else "—"
+    target = dec.target_text() if hasattr(dec, "target_text") else "—"
+    return (
+        f'<section class="judgment">'
+        f'<p class="verdict">{verdict}</p>'
+        f'<p>{escape(usable)}</p>'
+        f'{gates}'
+        f'<p class="expect">{expect}</p>'
+        f'<p class="target">{escape(target)}</p>'
+        f'<button type="button" data-nav="board">← Board</button>'
+        f'<button type="button" data-nav="prev">Previous</button>'
+        f'<button type="button" data-nav="next">Next</button>'
+        f'<button type="button" data-nav="card">Full card</button>'
+        f'</section>'
+    )
 
 
 def card_html(r, rank: int) -> str:
@@ -1201,6 +1240,8 @@ def card_html(r, rank: int) -> str:
         for label, sessions in (("~2w", 10), ("~2m", 42), ("~6m", 126)))
     return f"""
 <article class="card" id="{tid}">
+  {_judgment_html(dec, card.headline)}
+  <div class="full">
   {_card_nav(r.ticker)}
   <div class="head"><span class="t">{rank}. {escape(r.ticker)}</span><span class="n">{escape(d.name)}</span>
     <span class="p">{close} <span class="small muted">{day}</span></span></div>
@@ -1220,6 +1261,7 @@ def card_html(r, rank: int) -> str:
   <p class="horizon-targets">{horizons}</p>
   <p class="small muted">{escape(moved)}</p>{price_chart(d.history, card.timeline)}
   {_paths_and_base_rate(r, card, k, price, dec)}
+  </div>
 </article>"""
 
 
@@ -1319,7 +1361,7 @@ def render(results, as_of: str, screened: list[tuple[str, str, str]] | None = No
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Catalyst Desk {escape(as_of)}</title>
 <style>{_CSS}</style></head><body><main>
 <h1>As of {escape(as_of)}</h1>
-<p class="muted">Strongest catalyst call first. Click a row for the full card (Board / Previous / Next, or jump to Decision, Evidence, Chatter, and Price).
+<p class="muted">Strongest catalyst call first. Click a row for Go or No. Full card opens the rest (Board / Previous / Next, or jump to Decision, Evidence, Chatter, and Price).
 Decision = Bias · Action (stance from ~2w/~2m horizons; Action is tradability now — Setup / Wait / Crowded / No edge).
 ~2w / ~2m / ~6m targets are on the card: where similar weeks usually landed (not the Street target).
 Times are Mountain. Research signal, not advice.</p>

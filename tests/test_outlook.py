@@ -627,6 +627,83 @@ def test_a_source_with_no_data_has_no_direction():
     assert "↑" not in html and "↓" not in html
 
 
+def _judgment(page: str) -> str:
+    start = page.index('class="judgment"')
+    return page[start:page.index('class="full"', start)]
+
+
+def _judged(action: str, *, gates=None, headline=None, clear_target: bool = False):
+    from catalyst_desk.desk.html_report import render
+
+    held = _Held(_result())
+    dec = held.outlook.decision
+    dec.action = action
+    if gates is not None:
+        dec.gates = gates
+    if headline is not None:
+        held.outlook.headline = headline
+    if clear_target:
+        dec.target = None
+    return render([held], "2026-10-06"), dec
+
+
+def test_judgment_says_go_only_for_setup():
+    page, dec = _judged("Setup")
+    block = _judgment(page)
+    assert ">Go<" in block
+    assert dec.usable_text() in block
+    for action in ("Wait", "Crowded", "No edge"):
+        other, _ = _judged(action)
+        got = _judgment(other)
+        assert ">No<" in got
+        assert ">Go<" not in got
+        assert dec.usable_text() in got or _judged(action)[1].usable_text() in got
+
+
+def test_judgment_lists_the_three_gates_or_none():
+    page, dec = _judged("Setup")
+    block = _judgment(page)
+    assert [g.name for g in dec.gates] == ["Chance", "Evidence", "Sources"]
+    assert block.count('class="gate"') == 3
+    for g in dec.gates:
+        assert g.name in block and g.mark in block
+    flat, _ = _judged("No edge", gates=[])
+    none = _judgment(flat)
+    assert ">No<" in none
+    assert 'class="gate"' not in none
+    assert ">Chance<" not in none
+
+
+def test_judgment_expects_the_headline_and_two_week_target():
+    page, dec = _judged("Setup", headline="Raise <b>now</b>")
+    block = _judgment(page)
+    expect = block[block.index('class="expect"'):block.index("</p>", block.index('class="expect"'))]
+    assert "Raise &lt;b&gt;now&lt;/b&gt;" in expect
+    assert "<b>" not in expect
+    assert dec.target_text() in block
+    assert "~2m" not in block and "~6m" not in block
+    empty, bare = _judged("Wait", headline="", clear_target=True)
+    quiet = _judgment(empty)
+    assert quiet.count("—") >= 2
+    assert bare.target_text() == "—"
+    assert "Q3 report" not in quiet
+
+
+def test_row_opens_judgment_before_the_full_card():
+    from catalyst_desk.desk.html_report import render
+
+    page = render([_result()], "2026-10-06")
+    assert ".card.is-open .full{display:none}" in page
+    assert ".show-full .full{display:block}" in page
+    assert 'data-nav="card">Full card</button>' in page
+    assert 'data-nav="judgment">Judgment</button>' in page
+    assert "remove('show-full')" in page
+    block = _judgment(page)
+    assert "~2m" not in block and "~6m" not in block
+    full = page[page.index('class="full"'):]
+    assert "horizon-targets" in full and "~2m" in full and "~6m" in full
+
+
 def test_another_companys_release_naming_it_is_not_its_own():
     r = _result()
     r.dossier.blocks["sec"].timeline.clear()
