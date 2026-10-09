@@ -1,0 +1,20 @@
+# Backlog
+
+What's left to do. Start an item with Plan mode; /ship removes it when its PR is ready.
+Tags: bug · gap · debt · security · refactor · ops. Priority: P1 (next) → P3 (someday).
+
+| Pri | Tag | Item | Where | Notes |
+|---|---|---|---|---|
+| P2 | gap | Characterization test: `catalyst --date` rejects a future date and a non-date | `cli.py` | CLI checks exist. No test calls them. |
+| P2 | gap | Characterization test: `--every` overrides the 5-minute and 30-minute watch intervals | `cli.py`, `watch/loop.py` | `docs/features/scan-and-watch.md` R10 states the override. `test_market_hours_set_the_interval` checks 5 and 30 only. |
+| P2 | security | Report links accept any URL scheme, including `javascript:` | `desk/html_report.py` `_link` | The URL is escaped, so it cannot break out of the attribute. The scheme is not limited to http(s). |
+| P2 | refactor | Characterization tests, then split `html_report.py` into card, Massive rail, and page shell | `desk/html_report.py` | Same HTML. Locked by `tests/test_outlook.py` and `tests/test_catalyst_massive.py`. |
+| P3 | refactor | Split `decision.py` into the sentiment board and the chance/gates math | `desk/decision.py` | Numbers stay put. Locked by `tests/test_outlook.py` and `tests/test_street.py`. |
+| P3 | refactor | Fetch Reddit RSS with `requests` instead of `urlopen` | `dataflows/vendors/reddit.py` | URL stays `https://www.reddit.com`. Tests patch `urlopen` today. |
+
+## Tool notes
+How the AI tools behaved (surprised, failed, impressed). /ship asks once per change. Becomes rules, habits, and product opinions.
+
+| Date | Plan | What happened | Takeaway |
+|---|---|---|---|
+| 2026-10-08 | onboarding | README odds wording and leftover key-prompt comments were aligned to the code. The News row now keeps Yahoo headlines at strength 0 when Massive has no articles, so that weight still dilutes. | Yahoo has no sentiment score, so it must not invent a direction. |

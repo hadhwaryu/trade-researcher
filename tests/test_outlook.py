@@ -148,6 +148,7 @@ def test_yahoo_outlets_count_toward_coverage():
     finally:
         events.get_news_yfinance = events_news
     assert [e["source"] for e in block.timeline] == ["Barron's", "The Wall Street Journal"]
+    assert block.metrics["articles"] == 2 and block.metrics["source"] == "yahoo"
     r = _result()
     r.dossier.blocks["news"] = block
     coverage = {i.label: i for i in r.outlook.verification}["Independent coverage"]
@@ -555,8 +556,32 @@ def test_the_board_reads_each_source_in_words():
     assert net_sentiment(list(rows.values())) > 40
 
 
+def test_yahoo_headlines_hold_the_news_row_when_massive_has_no_tone():
+    from catalyst_desk.desk.decision import Reading, board, net_sentiment
+
+    r = _result()
+    d = r.dossier
+    del d.blocks["massive_news"]
+    d.blocks["news"] = Block("News", True, {"articles": 2, "source": "yahoo"})
+    row = {x.source: x for x in board(d)}["News"]
+    assert row.direction == 0 and row.strength == 0 and row.has_data
+    assert row.detail == "2 Yahoo headlines this week, no scored tone"
+    # Strength 0 still sits in the average, so a loud StockTwits row is diluted.
+    alone = net_sentiment([Reading("StockTwits", 1, 1.0, "x")])
+    assert net_sentiment([Reading("StockTwits", 1, 1.0, "x"), row]) < alone
+    d.blocks["massive_news"] = Block("n", True, {"articles": 4, "net_tone": 0.6})
+    scored = {x.source: x for x in board(d)}["News"]
+    assert "tone +0.60" in scored.detail and "Yahoo" not in scored.detail
+
+
 def test_setups_need_odds_evidence_and_agreeing_sources():
-    from catalyst_desk.desk.decision import Reading, classify_bias, classify_action, decide, tradability_gates
+    from catalyst_desk.desk.decision import (
+        Reading,
+        classify_action,
+        classify_bias,
+        decide,
+        tradability_gates,
+    )
 
     r = _result(similar_10d_n=200, similar_10d_up_pct=58, similar_10d_median_pct=1.0, similar_10d_p25_pct=-3.0,
                 similar_10d_p75_pct=5.0, ret_20d_pct=25.0, above_50d_avg=True, normal_week_pct=6.0,

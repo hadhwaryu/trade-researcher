@@ -1,0 +1,95 @@
+# Architecture
+
+_Last updated: 2026-10-08_
+
+## What this is
+
+Catalyst Desk is a local research tool for one person screening stocks. For each ticker it collects consumer attention, social chatter, filings, and the market's reaction, then writes a short call: what is going on, what is being missed, and what it thinks happens next. The call is a research signal, not advice. Scenario text comes from a model; the chance, bias, and action are computed in code.
+
+## How it works
+
+A run starts at `catalyst` (`catalyst_desk/cli.py`). Named tickers go through `desk/runner.py`. No tickers means a scan: `watch/loop.py` detects names, `watch/verify.py` cross-checks them, and the best few get the full desk.
+
+```mermaid
+flowchart LR
+  CLI[catalyst CLI] --> Collect[signals.collect]
+  CLI --> Scan[watch detect and verify]
+  Scan --> Collect
+  Collect --> Flags[compute_signals]
+  Flags --> Graph[LangGraph analysts, bull, bear, judge]
+  Graph --> Math[decision.decide]
+  Math --> HTML[report.html and calls.jsonl]
+  HTML --> Dash[localhost dashboard]
+```
+
+1. **Collect, in code.** `desk/signals.py` `collect()` fetches every source in parallel and builds a `Dossier`. A missing source is a gap, not silence.
+2. **Score, in code.** `compute_signals()` writes finance-attention, consumer, and event scores (0–100) plus flags such as `AWARENESS_GAP` and `CROWDED_BULLISH`.
+3. **Agents.** `desk/runner.py` `build_graph()` runs five analysts in parallel on the quick model (Trend Spotter, Social Pulse, Event Scanner, Flow Reader, Radar), then a bull and a bear debate, then the Catalyst Judge on the deep model. The judge is sampled (`judge_samples`, default 2) and averaged in `desk/schemas.py`.
+4. **Arithmetic, in code.** `desk/decision.py` turns the judge's scenarios plus the sentiment board into raw chance, usable chance, bias (Up / Down / Mixed / Flat), and action (Setup / Wait / No edge, or Crowded when hype is pump risk). Weights and gates are also written in `docs/features/decision.md`. The older copy is `docs/archive/DESK_SPEC.md`.
+5. **Write.** `desk/html_report.py` and `desk/report.py` write `report.html`, `summary.md`, per-ticker markdown, and `run.json` under `~/.catalyst-desk/reports/` (override `CATALYST_RESULTS_DIR`). `desk/track.py` appends the call to `track/calls.jsonl`. `catalyst --dashboard` (alias `datalish`) serves the newest report at `http://127.0.0.1:8787/catalyst-desk`.
+
+## Modules
+
+| Path | Responsibility |
+|---|---|
+| `catalyst_desk/cli.py` | Commands: analyze, scan, `--watch`, `--check`, `--review`, `--dashboard` |
+| `catalyst_desk/default_config.py` | Defaults and `CATALYST_*` env overrides |
+| `catalyst_desk/desk/signals.py` | Dossier collection and flag scoring |
+| `catalyst_desk/desk/runner.py` | LangGraph and batch runs |
+| `catalyst_desk/desk/agents.py` | Analyst, bull, bear, and judge prompts |
+| `catalyst_desk/desk/decision.py` | Sentiment board, chance, bias, action |
+| `catalyst_desk/desk/hype.py` | Platform table, phase, pump vs building |
+| `catalyst_desk/desk/outlook.py` | Plain-language brief and evidence checklist |
+| `catalyst_desk/desk/html_report.py` | The HTML card |
+| `catalyst_desk/desk/dashboard.py` | Localhost report browser (stdlib HTTP server) |
+| `catalyst_desk/desk/track.py` | Saved calls and later scorecard |
+| `catalyst_desk/dataflows/sources/` | Consumer, social, hype, events, Massive, price/options, Street |
+| `catalyst_desk/dataflows/vendors/` | Yahoo, SEC EDGAR, Reddit, Polymarket HTTP |
+| `catalyst_desk/llm_clients/` | Provider clients (DeepSeek default; OpenAI-compatible, Anthropic, Google, Bedrock) |
+| `catalyst_desk/watch/` | Continuous and one-shot detection, cross-check, triage |
+| `tests/` | Offline suite; network calls are refused |
+
+## External services
+
+| Service | Used for | Env vars (names only) |
+|---|---|---|
+| DeepSeek (default models) | Analysts, debate, judge | `DEEPSEEK_API_KEY` |
+| Other LLM providers | Same roles when `CATALYST_LLM_PROVIDER` is set | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `AZURE_OPENAI_API_KEY`, `XAI_API_KEY`, `DASHSCOPE_API_KEY`, `ZHIPU_API_KEY`, `MINIMAX_API_KEY`, `OPENROUTER_API_KEY`, `MISTRAL_API_KEY`, `MOONSHOT_API_KEY`, `GROQ_API_KEY`, `NVIDIA_API_KEY`, `OPENAI_COMPATIBLE_API_KEY`; Bedrock uses the AWS credential chain (`AWS_BEARER_TOKEN_BEDROCK`, `AWS_REGION`) |
+| Massive (formerly Polygon) | Profile, news sentiment, peers, short interest/volume, wire rail | `MASSIVE_API_KEY` or `POLYGON_API_KEY`, `MASSIVE_CALLS_PER_MINUTE` |
+| Reddit API | Week of search, scores, comment threads | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` |
+| YouTube Data API | New videos in the last 7 days | `YOUTUBE_API_KEY` |
+| X | Recent cashtag posts and followed accounts | `X_BEARER_TOKEN` |
+| SEC EDGAR | Filings, revenue; client identification | `SEC_EDGAR_USER_AGENT` |
+| StockTwits, Yahoo, Wikipedia, Wikidata, App Store, Polymarket, ApeWisdom, Truth Social archive | Keyless sources | none |
+| Local paths | Reports, cache, brand-page overrides | `CATALYST_RESULTS_DIR`, `CATALYST_CACHE_DIR`, `CATALYST_BRANDS_FILE` |
+
+Model choice and timeouts are `CATALYST_LLM_PROVIDER`, `CATALYST_QUICK_THINK_LLM`, `CATALYST_DEEP_THINK_LLM`, `CATALYST_LLM_TIMEOUT`, and the other `CATALYST_*` keys in `default_config.py`.
+
+## Tech debt (highest risk first)
+
+| Item | Where | Risk | Notes |
+|---|---|---|---|
+| Chance math, gates, and the HTML card can drift from each other and from `docs/features/decision.md` | `desk/decision.py`, `desk/html_report.py`, `docs/features/decision.md` | High | Nothing checks that the three still match. |
+| Past-dated runs drop live-only sources | `dataflows/date_window.py`, options and discovery | Low | Options, short-interest snapshots, discovery, and the peer list are today-only. A blank block means "not read," not "nothing unusual." |
+
+## Refactor roadmap
+
+No code moves in this list. Each step is its own Plan → Build → /ship, and none of them change what a report says.
+
+1. Pin the CLI date checks and the `--every` override with characterization tests (backlog). Coverage on `cli.py` is thin.
+2. Split `desk/html_report.py` into the card, the Massive rail, and the page shell. Same HTML. Tests in `tests/test_outlook.py` and `tests/test_catalyst_massive.py` already lock the text.
+3. Split `desk/decision.py` into the sentiment board and the chance/gates math. `tests/test_outlook.py` and `tests/test_street.py` lock the numbers.
+4. Replace the remaining `urllib.request.urlopen` Reddit fetch with `requests`, which the rest of the vendors already use. The URL stays `https://www.reddit.com`.
+
+## Decisions
+
+Confirmed 2026-10-08.
+
+- 2026-10-08 · Probabilities are computed in code from the judge's scenarios, the sentiment board, and the stock's own similar-week history · So a model cannot invent the headline chance · Alternative: ask the judge for the final percent. The code path is `decision.py` and `schemas.derive`.
+- 2026-10-08 · The News row uses Massive `net_tone` when that source rated articles · If Massive has no articles, Yahoo headlines occupy the row at strength 0 and do not invent a direction · Alternative: drop News entirely without a Massive key, or score Yahoo headlines with a lexicon.
+- 2026-10-08 · Default models are DeepSeek: `deepseek-flash` for analysts and debaters, `deepseek-v4-pro` for the judge · One required key; other providers are optional · Alternative: OpenAI as the default.
+- 2026-10-08 · The agent graph is LangGraph, five analysts in parallel, then bull/bear, then judge · Matches `desk/agents.py` · Alternative: a single prompt over the dossier.
+- 2026-10-08 · Hype can mark Action Crowded and haircut usable chance; it does not flip Bias · `decision.classify_action` · Alternative: hype as a directional vote.
+- 2026-10-08 · Reports and the dashboard stay on the machine (`~/.catalyst-desk`, `127.0.0.1:8787`) · No host, no accounts · Alternative: a deployed web app.
+- 2026-10-08 · Tests refuse the network and stub keyed sources · `tests/` can run without API keys · Alternative: live integration tests in the default suite.
+- 2026-10-08 · API keys are read from the environment. Nothing prompts for them · `llm_clients/api_key_env.py` · Alternative: an interactive CLI prompt. That module is not in this repo.

@@ -1,0 +1,73 @@
+# Security
+
+_Last reviewed: 2026-10-08_
+
+Single-user local tool. No accounts, no hosted app. The things worth protecting are API keys, the reports on disk, and the narrative the model writes from untrusted vendor text.
+
+## Assets
+
+- API keys in `.env` (LLM, Massive, Reddit, YouTube, X).
+- Saved reports, caches, and `track/calls.jsonl` under `~/.catalyst-desk` (or `CATALYST_RESULTS_DIR` / `CATALYST_CACHE_DIR`).
+- The research write-up. Vendor text is untrusted and is shown to the model and, after escaping, in `report.html`.
+
+## Secrets inventory
+
+| Secret (env var name) | Used by | Where it's stored | Scope / least privilege | Rotation |
+|---|---|---|---|---|
+| `DEEPSEEK_API_KEY` | Default analyst and judge models | local `.env` (gitignored) | That provider's account | In the provider console. There is no production environment. |
+| `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `AZURE_OPENAI_API_KEY`, `XAI_API_KEY`, `DASHSCOPE_API_KEY`, `DASHSCOPE_CN_API_KEY`, `ZHIPU_API_KEY`, `ZHIPU_CN_API_KEY`, `MINIMAX_API_KEY`, `MINIMAX_CN_API_KEY`, `OPENROUTER_API_KEY`, `MISTRAL_API_KEY`, `MOONSHOT_API_KEY`, `GROQ_API_KEY`, `NVIDIA_API_KEY`, `OPENAI_COMPATIBLE_API_KEY` | Optional LLM providers | local `.env` | That provider | Same |
+| `AWS_BEARER_TOKEN_BEDROCK`, `AWS_REGION` | Bedrock, when selected | local `.env` or the AWS credential chain | That AWS account | Same |
+| `MASSIVE_API_KEY` or `POLYGON_API_KEY` | Massive news, peers, short data | local `.env` | Market-data plan | Same |
+| `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` | Reddit search | local `.env` | Script app | Same |
+| `YOUTUBE_API_KEY` | YouTube search | local `.env` | Data API key | Same |
+| `X_BEARER_TOKEN` | X recent search and followed accounts | local `.env` | That X app | Same |
+| `SEC_EDGAR_USER_AGENT` | SEC client identification | local `.env` | A name and email, not a credential | Update the string if the contact changes |
+
+Keys are read from the environment. The CLI does not prompt for them. There is no separate production key store because the desk is not deployed.
+
+## Trust boundaries
+
+**Untrusted inputs**
+
+- CLI ticker strings and `--date`.
+- Dashboard query `run` and `/run/<id>/...` paths.
+- Vendor payloads: Yahoo, Massive, SEC, Reddit, StockTwits, X, Wikipedia, App Store, Polymarket, ApeWisdom, YouTube, Truth Social archive.
+- Model output (scenarios, analyst prose) written into the report.
+
+**Output channels**
+
+- Terminal (Rich tables and errors).
+- `report.html`, per-ticker markdown, `summary.md`, `run.json`, `track/calls.jsonl`.
+- The localhost dashboard (`127.0.0.1:8787` by default).
+- Outbound HTTP to vendors and LLM providers.
+
+## Threats and mitigations
+
+| Threat | Where | Mitigation | Test |
+|---|---|---|---|
+| A key lands in an error or a URL | `dataflows/net.py` `get_scrubbed`; Massive client | Massive sends the key in a header. `get_scrubbed` replaces a query-string secret with `***` and drops the request object from the exception. X failure text is written without the bearer token. | `tests/test_catalyst_massive.py::test_requests_send_the_key_in_a_header_not_the_url`, `tests/test_catalyst_keyed_sources.py::test_x_failures_say_what_they_mean_without_the_token`. Category 1 still needs a dashboard/report sweep (E7). |
+| A ticker escapes the cache or results directory | `symbols.safe_ticker_component` | Letters, digits, and `. _ - ^ = +` only. `..` and over-long values raise. Used for the OHLCV cache path and the per-ticker markdown filename. | `tests/test_safe_ticker_component.py` |
+| A dashboard path reads outside the reports folder | `desk/dashboard.py` `_serve_run` | Run ids must match `YYYY-MM-DD_HHMMSS`. `..` segments are dropped. Resolved paths must stay under the reports root. | Not yet. Category 5 test in E7. |
+| Vendor text is rendered as HTML | `desk/html_report.py` `escape`, `desk/dashboard.py` `_escape` | Headlines, names, and details go through `html.escape`. The page test asserts a `<b>` in source text is escaped. | `tests/test_outlook.py::test_the_report_page_tells_the_story_card_by_card` |
+| A vendor URL is `javascript:` or `data:` | `html_report._link` | The URL is escaped, so it cannot break out of the attribute. The scheme is not allowlisted. | Gap. Backlog. |
+| News or posts steer the model | `desk/agents.py` | Fetched text is pasted into the analyst prompt. The model has no tools. Chance, bias, and action are computed in code from structured fields. The prose can still be steered. | Gap. Category 8 test in E7. |
+| A hung vendor stalls a run | vendor `timeout=` arguments; `CATALYST_LLM_TIMEOUT` (default 180s) | HTTP calls pass a timeout. One ticker's exception is stored on the result and does not stop the batch. | `tests/test_llm_timeout.py` |
+| XML from Reddit, SEC, or the Truth Social archive | `defusedxml` in the Reddit, social, and watch parsers | Feeds are parsed with `defusedxml`, not the stdlib parser. The Reddit fetch still uses `urlopen` on a fixed `https://www.reddit.com` URL. | Bandit is clean at medium and above after that change. |
+
+## Required security test categories
+
+1. **No secrets in output.** Applies. Header auth and the X-failure test cover two paths. A broader "fake key never appears in the report or dashboard" test is still to be written (E7).
+2. **Secrets from environment only.** Applies. `.env` is gitignored and was never committed. Missing keys are named, not printed, by `catalyst --check` (`desk/health.py`). Hygiene test: `tests/security/test_repo_hygiene.py`.
+3. **Input validation.** Applies to tickers, report paths, and `--date`. Ticker paths are tested. The CLI date checks and the dashboard path checks are not tested yet (backlog).
+4. **Authentication and authorization.** N/A. There are no user accounts. The dashboard is a local file browser. Binding it somewhere other than loopback would expose reports to anyone who can open the port; the default host is `127.0.0.1`.
+5. **Injection.** Applies. No shell or SQL is built from input. HTML is escaped. Path traversal on tickers is rejected. Dashboard run paths are constrained. `javascript:` links are the open gap.
+6. **Safe failure.** Applies. Vendor and model calls set timeouts. User-facing ticker errors are `ExceptionType: message`, not a raw traceback, in `desk/runner.py` `analyze`.
+7. **Dependencies and supply chain.** Applies. `pyproject.toml` uses minimum versions (`>=`), not a lockfile. `pip-audit` runs in E7; findings go on the backlog.
+8. **Prompt injection.** Applies. External articles and posts are in the prompt. The model cannot call tools. Numbers on the card are not taken from free text. Residual risk: the written story can follow instructions hidden in a headline.
+9. **Web hardening.** Applies only to the localhost dashboard. It is GET-only, sets `Cache-Control: no-store`, and has no cookies or cross-origin API. It does not send a Content-Security-Policy. That is accepted for a page that is already self-contained (no third-party scripts) and bound to loopback.
+
+## Accepted risks
+
+- The model’s prose can be influenced by text in news and social posts. The act-on numbers cannot. Revisit if an agent is given tools.
+- The dashboard has no login and no CSP. Safe while it stays on `127.0.0.1`. Do not pass `--host 0.0.0.0`.
+- Report links do not yet reject non-http(s) URLs. Tracked on the backlog.

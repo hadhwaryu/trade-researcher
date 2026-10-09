@@ -1,0 +1,51 @@
+# Operations
+
+Not deployed. Catalyst Desk runs on this machine. Nothing is shipped to a host, and there is no staging or production environment.
+
+## How you run it
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e .
+cp .env.example .env    # then fill in keys locally
+catalyst --check
+```
+
+| Command | What it does |
+|---|---|
+| `catalyst NVDA,PLTR` | Full desk on those tickers |
+| `catalyst` | One scan, then a full desk on the best names |
+| `catalyst --watch` | Keep scanning until stopped |
+| `catalyst --dashboard` or `datalish` | Report browser at http://127.0.0.1:8787/catalyst-desk |
+| `catalyst --review` | Score saved calls against later prices |
+| `pytest` | Offline suite. Network calls are refused. |
+
+Reports, caches, and the call log default to `~/.catalyst-desk/`. Override with `CATALYST_RESULTS_DIR` and `CATALYST_CACHE_DIR`. `CATALYST_NO_BROWSER=1` skips opening a browser.
+
+## Environments
+
+| Environment | URL | Deploys when | Secrets live in |
+|---|---|---|---|
+| local | http://127.0.0.1:8787/catalyst-desk | you run `catalyst` or `datalish` | `.env` (gitignored) |
+
+There is no staging and no production. Do not put these keys in GitHub Actions. CI, when it is turned on, should run `pytest` only.
+
+## Roll back
+
+There is no deploy to undo. To return to an older desk, check out that commit and run it again. Reports already written under `~/.catalyst-desk/reports/` stay on disk until you delete them. `track/calls.jsonl` is append-only.
+
+## Config and data changes
+
+New environment variables go in `.env.example` with an empty value, and in the secrets table in `docs/security.md`, in the same change. There is no database.
+
+## Health and monitoring
+
+No `/health` endpoint and no uptime monitor. The desk is healthy when `catalyst --check` says each configured source and model answered, and when `pytest` passes.
+
+Logs are the terminal. The dashboard stays quiet unless `CATALYST_DASHBOARD_VERBOSE` or `DATALISH_VERBOSE` is set. Do not log key values.
+
+## When it breaks
+
+1. Re-run `catalyst --check` and read the ticker error on the result (`ExceptionType: message` in the run).
+2. If a dependency upgrade caused it, reinstall the previous package versions from git history and run `pytest`.
+3. Fix through Plan → Build → /ship with a test that reproduces the failure.

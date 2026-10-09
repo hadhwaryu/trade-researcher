@@ -1,0 +1,66 @@
+# Feature: Report and dashboard
+
+- Status: built
+- Risk: medium
+- Key files: `catalyst_desk/desk/html_report.py`, `catalyst_desk/desk/report.py`, `catalyst_desk/desk/outlook.py`, `catalyst_desk/desk/dashboard.py`
+
+## Problem and goal
+
+A terminal table is not enough to judge a call. Each run needs one page per batch, with the decision, the evidence, and the price, and a local page that keeps the older runs.
+
+## Requirements
+
+As-built.
+
+- R1. When a report page is rendered, the app shall include, per ticker, the sentiment board, the timeline, the evidence checklist, what the price has done, what usually follows, the two-week chance, the hype read, and the catalyst view.
+- R2. When Street, related links, or top Reddit threads are present, the page shall show them.
+- R3. When text from a source contains markup, the page shall escape it.
+- R4. When Massive blocks are on the dossier, the page shall include the wire-and-tape rail with deal tags.
+- R5. When the dashboard is opened, the app shall embed the newest report and list the older runs, newest first.
+- R6. When a saved run has no setup counts in `run.json`, the dashboard shall read them from the report HTML.
+- R7. The dashboard home URL shall be `http://127.0.0.1:8787/catalyst-desk`.
+
+Each run also writes `summary.md`, one markdown file per ticker, and `run.json` under the results directory. `CATALYST_NO_BROWSER=1` skips opening the HTML. The dashboard is a stdlib HTTP server bound to localhost. `datalish` is an alias for the same server. There is no login.
+
+The card order is the decision box, related tickers and Street, the Massive rail when present, where the name is talked about, then what happened, evidence, timeline, price chart, and outlook. The theme is light, white with red brand accents. Setup colors stay blue, red, and green by meaning.
+
+## Out of scope
+
+- A public host, accounts, or editing a report in the browser.
+- Recomputing a call. The page renders what the run already decided.
+
+## Experience
+
+Leave `catalyst --dashboard` running. Refresh after a new run to see it at the top. Click an older run to open it.
+
+## Data and interfaces
+
+Reports default to `~/.catalyst-desk/reports/` (`CATALYST_RESULTS_DIR`). The dashboard only reads those files. It does not fetch market data.
+
+## Security
+
+Report HTML is built from vendor text. R3 requires escaping. The server listens on 127.0.0.1. Paths are constrained to the reports root.
+
+## Verification
+
+`tests/test_outlook.py` for the page, `tests/test_dashboard.py` for the shell, `tests/test_catalyst_massive.py` for the rail.
+
+## Open questions
+
+## How it works
+
+`outlook.build` turns a `CatalystResult` into a `Brief`. `html_report.render` lays out the page. `report.write_reports` writes the files and `track.record` appends the call. `dashboard.serve` lists run folders and returns the shell plus the selected HTML.
+
+## Tests
+
+- R1 → `tests/test_outlook.py::test_the_report_page_tells_the_story_card_by_card`
+- R2 → `tests/test_outlook.py::test_the_report_page_tells_the_story_card_by_card`
+- R3 → `tests/test_outlook.py::test_the_report_page_tells_the_story_card_by_card` (asserts escaped markup)
+- R4 → `tests/test_catalyst_massive.py::test_rail_from_dossier_and_html_section`
+- R5 → `tests/test_dashboard.py::test_dashboard_page_embeds_latest_and_lists_others`, `tests/test_dashboard.py::test_list_runs_newest_first`
+- R6 → `tests/test_dashboard.py::test_setup_mix_from_report_when_run_json_lacks_setup`
+- R7 → `tests/test_dashboard.py::test_home_url`
+
+## History
+
+- 2026-10-08 · onboarding · as-built
