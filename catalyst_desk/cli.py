@@ -64,6 +64,36 @@ def _sources_line() -> str:
             "Consumer: Wikipedia pageviews + App Store chart")
 
 
+def _run_slot(deep: int, parallel: int, rounds: int, save: bool, provider: str | None, quick: str | None,
+              deep_model: str | None) -> None:
+    from catalyst_desk.desk.schedule import MT, run_due
+
+    config = run_config(provider, quick, deep_model)
+
+    def _scan() -> None:
+        scan(deep, parallel, rounds, save, provider, quick, deep_model)
+
+    status = run_due(datetime.now(MT), _scan, config["results_dir"])
+    if status == "missed":
+        console.print("[yellow]Slot missed (more than 20 minutes late). No scan.[/yellow]")
+    elif status == "failed":
+        console.print("[red]Scheduled scan failed. The next slot can still run.[/red]")
+    elif status == "skip":
+        console.print("[dim]No weekday slot is due.[/dim]")
+
+
+def _install_schedule() -> None:
+    import sys
+    from pathlib import Path
+
+    from catalyst_desk.desk.schedule import LABEL, install_schedule
+
+    dest = Path.home() / "Library" / "LaunchAgents" / f"{LABEL}.plist"
+    install_schedule(dest, [sys.argv[0], "--slot"], os.getcwd())
+    console.print(str(dest))
+    console.print(f"launchctl bootstrap gui/{os.getuid()} {dest}")
+
+
 @app.command()
 def main(
     tickers: str = typer.Argument(None, help="Comma-separated tickers, e.g. NVDA,PLTR; none: scan what is in play "
@@ -87,6 +117,9 @@ def main(
                                                               "(http://127.0.0.1:8787/catalyst-desk)"),
     deep: int = typer.Option(15, "--deep", min=1, help="With no tickers: how many of the scan's best finds get a full "
                                                       "desk run (the rest land in Also checked)"),
+    slot: bool = typer.Option(False, "--slot", help="Run the weekday slot for now, or record it missed"),
+    install_schedule: bool = typer.Option(False, "--install-schedule",
+                                           help="Write the weekday LaunchAgent and print how to load it"),
 ):
     """Analyze tickers for catalysts and say what might happen next."""
     if check:
@@ -98,6 +131,12 @@ def main(
         from catalyst_desk.desk.dashboard import serve
 
         serve()
+        return
+    if install_schedule:
+        _install_schedule()
+        return
+    if slot:
+        _run_slot(deep, parallel, rounds, save, provider, quick_model, deep_model)
         return
     if watch:
         watch_loop(provider, quick_model, deep_model, every, max_runs, rounds, once)

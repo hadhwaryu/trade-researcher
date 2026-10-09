@@ -30,7 +30,7 @@ Keys are read from the environment. The CLI does not prompt for them. There is n
 **Untrusted inputs**
 
 - CLI ticker strings and `--date`.
-- Dashboard query `run` and `/run/<id>/...` paths.
+- Dashboard query `run`, `day` (`YYYY-MM-DD`), `slot` (`YYYY-MM-DDTHH:MM`), and `/run/<id>/...` paths.
 - Vendor payloads: Yahoo, Massive, SEC, Reddit, StockTwits, X, Wikipedia, App Store, Polymarket, ApeWisdom, YouTube, Truth Social archive.
 - Model output (scenarios, analyst prose) written into the report.
 
@@ -49,6 +49,7 @@ Keys are read from the environment. The CLI does not prompt for them. There is n
 | A ticker escapes the cache or results directory | `symbols.safe_ticker_component` | Letters, digits, and `. _ - ^ = +` only. `..` and over-long values raise. Used for the OHLCV cache path and the per-ticker markdown filename. | `tests/test_safe_ticker_component.py` |
 | A dashboard path reads outside the reports folder | `desk/dashboard.py` `_serve_run` | Run ids must match `YYYY-MM-DD_HHMMSS`. `..` segments are dropped. Resolved paths must stay under the reports root. | Not yet. Category 5 test in E7. |
 | Vendor text is rendered as HTML | `desk/html_report.py` `escape`, `desk/dashboard.py` `_escape` | Headlines, names, and details go through `html.escape`. The page test asserts a `<b>` in source text is escaped. | `tests/test_outlook.py::test_the_report_page_tells_the_story_card_by_card` |
+| A dashboard `day` or `slot` query is used as a path or as HTML | `desk/dashboard.py` `_shell` | Both must match a date or `YYYY-MM-DDTHH:MM`, or they are ignored. Missed and failed text are those fixed words. Labels go through `_escape`. | `tests/test_dashboard.py::test_a_missed_slot_says_missed_and_has_no_report` |
 | A vendor URL is `javascript:` or `data:` | `html_report._link` | The URL is escaped, so it cannot break out of the attribute. The scheme is not allowlisted. | Gap. Backlog. |
 | News or posts steer the model | `desk/agents.py` | Fetched text is pasted into the analyst prompt. The model has no tools. Chance, bias, and action are computed in code from structured fields. The prose can still be steered. | Gap. Category 8 test in E7. |
 | A hung vendor stalls a run | vendor `timeout=` arguments; `CATALYST_LLM_TIMEOUT` (default 180s) | HTTP calls pass a timeout. One ticker's exception is stored on the result and does not stop the batch. | `tests/test_llm_timeout.py` |

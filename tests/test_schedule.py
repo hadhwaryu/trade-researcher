@@ -1,0 +1,63 @@
+"""Weekday scan slots: on time runs, a late wake is missed, a failure does not block the next slot."""
+
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+MT = ZoneInfo("America/Denver")
+
+
+def test_weekday_slots_are_three_scan_times():
+    from catalyst_desk.desk.schedule import SLOTS, launchd_plist
+
+    assert SLOTS == ((7, 0), (9, 0), (14, 15))
+    plist = launchd_plist(["/usr/bin/catalyst", "--slot"])
+    assert "<integer>7</integer>" in plist
+    assert "<integer>9</integer>" in plist
+    assert "<integer>14</integer>" in plist
+    assert "<integer>15</integer>" in plist
+    assert "--watch" not in plist
+    assert "--slot" in plist
+    with_dir = launchd_plist(["/usr/bin/catalyst", "--slot"], workdir="/Users/me/catalyst-desk")
+    assert "<key>WorkingDirectory</key><string>/Users/me/catalyst-desk</string>" in with_dir
+    assert "API_KEY" not in with_dir
+    # Monday through Friday only (launchd Weekday 1–5). Three slots each day.
+    import re
+    weekdays = re.findall(r"<key>Weekday</key>\s*<integer>(\d+)</integer>", plist)
+    assert weekdays and set(weekdays) == {"1", "2", "3", "4", "5"}
+    assert len(weekdays) == 15
+    saturday = datetime(2026, 10, 10, 7, 0, tzinfo=MT)
+    calls = []
+    from catalyst_desk.desk.schedule import run_due
+
+    assert run_due(saturday, lambda: calls.append("scan"), "/tmp/unused-schedule") == "skip"
+    assert calls == []
+
+
+def test_a_late_start_is_missed_and_does_not_scan(tmp_path):
+    from catalyst_desk.desk.schedule import load_slots, run_due
+
+    calls = []
+    late = datetime(2026, 10, 9, 7, 21, tzinfo=MT)
+    assert run_due(late, lambda: calls.append("scan"), str(tmp_path)) == "missed"
+    assert calls == []
+    assert load_slots(str(tmp_path)) == [{"date": "2026-10-09", "slot": "07:00", "status": "missed"}]
+
+    on_time = datetime(2026, 10, 9, 7, 20, tzinfo=MT)
+    assert run_due(on_time, lambda: calls.append("scan"), str(tmp_path)) == "ran"
+    assert calls == ["scan"]
+
+
+def test_a_failed_scan_is_recorded_and_the_next_slot_still_runs(tmp_path):
+    from catalyst_desk.desk.schedule import load_slots, run_due
+
+    def boom():
+        raise RuntimeError("vendor down")
+
+    morning = datetime(2026, 10, 9, 7, 1, tzinfo=MT)
+    assert run_due(morning, boom, str(tmp_path)) == "failed"
+    calls = []
+    later = datetime(2026, 10, 9, 9, 0, tzinfo=MT)
+    assert run_due(later, lambda: calls.append("scan"), str(tmp_path)) == "ran"
+    assert calls == ["scan"]
+    statuses = [row["status"] for row in load_slots(str(tmp_path))]
+    assert statuses == ["failed", "ran"]
