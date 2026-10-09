@@ -27,7 +27,7 @@ Verified from this checkout:
 
 - Tiny (one sentence): Agent mode, with a test, then `/ship`.
 - Change: Plan mode, save the plan under `.cursor/plans/`, Build, `/ship`.
-- Feature: `/spec`, approve `docs/features/<feature>.md`, new chat, Plan mode from the spec, Build, `/ship`.
+- Feature: one worktree agent: `/spec`, approve `docs/features/<feature>.md`, same agent, Plan mode from the spec, Build, `/ship`.
 
 One change type per PR: behavior, refactor, dependencies, formatting, or docs.
 
