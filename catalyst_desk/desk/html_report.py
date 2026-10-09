@@ -886,9 +886,7 @@ def _judge_shorts(rail: dict, lean: int) -> tuple[str, str, str]:
         if kind == "mixed":
             if lean > 0 and shift > 0:
                 kind = "fight"
-            elif lean > 0 and shift < 0:
-                kind = "support"
-            elif lean < 0 and shift > 0:
+            elif (lean > 0 and shift < 0) or (lean < 0 and shift > 0):
                 kind = "support"
             elif lean < 0 and shift < 0:
                 kind = "fight"
@@ -1155,10 +1153,7 @@ def _checks(card) -> str:
     parts = []
     for i in card.verification:
         label = _link(justify, i.label) if (i.hit and justify) else escape(i.label)
-        if i.hit and justify:
-            label = f"<b>{label}</b>"
-        else:
-            label = f"<b>{label}</b>"
+        label = f"<b>{label}</b>"
         parts.append(
             f'<div class="check"><span class="{"ok" if i.hit else "no"}">{"✓" if i.hit else "–"}</span>'
             f'<span>{label}<br><span class="small muted">{escape(i.detail)}</span></span>'

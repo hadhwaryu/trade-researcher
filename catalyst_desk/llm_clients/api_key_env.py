@@ -1,12 +1,11 @@
 """Canonical provider -> API-key env-var mapping.
 
 A single source of truth for which environment variable holds the API
-key for each supported LLM provider. Used by the CLI's interactive key
-prompt (cli/prompts.ensure_api_key) and by anything else that needs to
-ask "does this provider require a key, and which env var is it?".
+key for each supported LLM provider. ``desk/health.py`` (``catalyst --check``)
+and the OpenAI-compatible client read it. This CLI does not prompt for keys;
+a missing key fails the check or the first model call.
 
-When adding a new provider, register its env var here so the CLI flow
-prompts for it automatically instead of failing on first API call.
+When adding a new provider, register its env var here.
 """
 
 from __future__ import annotations

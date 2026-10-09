@@ -192,7 +192,7 @@ class ProviderSpec:
     different APIs) and are intentionally NOT in this registry.
 
     The API-key env var stays in ``api_key_env.PROVIDER_API_KEY_ENV`` (the single
-    source consulted by both this client and the CLI prompt); only behavior that
+    source consulted by this client and by ``catalyst --check``); only behavior that
     is provider-specific (base URL, key optionality, wire-format quirks via
     ``chat_class``) lives here.
     """
@@ -200,7 +200,7 @@ class ProviderSpec:
     chat_class: type = NormalizedChatOpenAI   # provider quirks live in the subclass
     base_url: str | None = None            # default endpoint (None -> SDK default)
     base_url_env: str | None = None        # env var that overrides base_url (e.g. OLLAMA_BASE_URL)
-    key_optional: bool = False                # don't require/prompt; send a placeholder if unset
+    key_optional: bool = False                # key not required; send a placeholder if unset
     placeholder_key: str = "EMPTY"            # sent when no key is available (keyless local servers)
     require_base_url: bool = False            # error if no base_url is resolved (generic endpoint)
     use_responses_api: bool = False           # native OpenAI Responses API

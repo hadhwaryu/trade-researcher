@@ -24,11 +24,11 @@ import os
 import re
 import threading
 import time
-import xml.etree.ElementTree as ET
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
+import defusedxml.ElementTree as ET
 import requests
 
 from catalyst_desk.dataflows.date_window import is_historical

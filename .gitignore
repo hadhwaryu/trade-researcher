@@ -14,3 +14,21 @@ dist/
 # Reports and caches live under ~/.catalyst-desk by default; keep any local copies out too.
 reports/
 cache/
+
+# --- dev-kit: secrets ---
+!.env.sample
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+secrets/
+# --- dev-kit: local tooling ---
+.cursor/kit-updates/
+# --- dev-kit: test output ---
+playwright-report/
+test-results/
+coverage/
+.coverage
