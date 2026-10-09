@@ -17,6 +17,7 @@ catalyst --check
 | `catalyst` | One scan, then a full desk on the best names |
 | `catalyst --watch` | Keep scanning until stopped |
 | `catalyst --dashboard` or `datalish` | Report browser at http://127.0.0.1:8787/catalyst-desk |
+| `catalyst --install-schedule` | Write a LaunchAgent for one scan at 7:00, 9:00, and 2:15 PM America/Denver, Monday through Friday. A start more than 20 minutes late is recorded as missed and does not scan. |
 | `catalyst --review` | Score saved calls against later prices |
 | `pytest` | Offline suite. Network calls are refused. |
 
