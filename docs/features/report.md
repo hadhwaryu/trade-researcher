@@ -22,7 +22,7 @@ As-built.
 
 Each run also writes `summary.md`, one markdown file per ticker, and `run.json` under the results directory. `CATALYST_NO_BROWSER=1` skips opening the HTML. The dashboard is a stdlib HTTP server bound to localhost. `datalish` is an alias for the same server. There is no login.
 
-The card order is the decision box, related tickers and Street, the Massive rail when present, where the name is talked about, then what happened, evidence, timeline, price chart, and outlook. The theme is light, white with red brand accents. Setup colors stay blue, red, and green by meaning.
+The landing list is seven columns: rank, ticker, price, today's move, decision, usable chance, and a one-line why. The card opens from a row and has a sticky bar to Decision, Evidence, Chatter, and Price, plus Board, Previous, and Next. Card order is the decision box, related tickers and Street, where the name is talked about, the Massive rail when present, statements, why and against, evidence, timeline, price chart (with the three horizon targets), and outlook. The theme is light, white with red brand accents. Setup colors stay blue, red, and green by meaning.
 
 ## Out of scope
 

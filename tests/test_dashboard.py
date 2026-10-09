@@ -88,6 +88,13 @@ def test_dashboard_page_embeds_latest_and_lists_others(tmp_path):
     assert "1 Bearish" in older
 
 
+def test_dashboard_without_reports_says_to_run_catalyst():
+    page = dashboard._shell([], None, host="127.0.0.1", port=8787)
+    assert "catalyst" in page
+    assert "refresh" in page
+    assert "<iframe" not in page
+
+
 def test_home_url():
     assert dashboard.home_url() == "http://127.0.0.1:8787/catalyst-desk"
 
