@@ -161,34 +161,80 @@ def list_runs(root: Path) -> list[dict]:
     return out
 
 
-def _shell(runs: list[dict], selected: str | None, *, host: str, port: int) -> str:
+def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
+           day: str | None = None, slots: list[dict] | None = None,
+           selected_slot: str | None = None) -> str:
     del host, port  # URL lives in the address bar; keep the header human.
-    latest = next((r for r in runs if r["has_report"]), None)
-    chosen = selected if selected and any(r["id"] == selected and r["has_report"] for r in runs) else (
-        latest["id"] if latest else None)
-    chosen_row = next((r for r in runs if r["id"] == chosen), None)
+    slots = [s for s in (slots or []) if s.get("status") in {"missed", "failed", "ran"}]
+    if day and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
+        day = None
+    if selected_slot and not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", selected_slot):
+        selected_slot = None
+    reported = [r for r in runs if r["has_report"]]
+    days = sorted({r["as_of"] for r in reported} | {s["date"] for s in slots if s.get("date")}, reverse=True)
+    missed_hit = None
+    if selected_slot:
+        slot_day, _, slot_hm = selected_slot.partition("T")
+        missed_hit = next((s for s in slots if s["date"] == slot_day and s["slot"] == slot_hm
+                            and s["status"] in {"missed", "failed"}), None)
+        if missed_hit:
+            day = slot_day
+    if day not in days:
+        day = None
+    latest = next((r for r in reported), None)
+    if missed_hit:
+        chosen = None
+    elif selected and any(r["id"] == selected and r["has_report"] for r in reported):
+        chosen = selected
+    elif day:
+        chosen = next((r["id"] for r in reported if r["as_of"] == day), None)
+    else:
+        chosen = latest["id"] if latest else None
+    chosen_row = next((r for r in reported if r["id"] == chosen), None)
+    active_day = day or (chosen_row["as_of"] if chosen_row else (days[0] if days else None))
     rows = []
-    for r in runs:
-        if not r["has_report"]:
-            continue
-        active = " active" if r["id"] == chosen else ""
-        names = ", ".join(r["tickers"][:8]) + ("…" if len(r["tickers"]) > 8 else "")
-        mix = setup_mix_label(r.get("setups") or {})
-        sub = mix or (names or "no tickers")
-        n = len(r["tickers"])
+    for when in days:
+        active = " active" if when == active_day else ""
         rows.append(
-            f'<a class="run{active}" href="{DASHBOARD_PATH}?run={r["id"]}" '
-            f'title="{_escape(r["id"])}">'
-            f'<span class="when">{_escape(r["label"])}</span>'
-            f'<span class="mix">{_escape(sub)}</span>'
-            f'<span class="meta">{n} ticker{"s" if n != 1 else ""}</span></a>'
+            f'<a class="day{active}" href="{DASHBOARD_PATH}?day={when}">{_escape(when)}</a>'
         )
-    iframe = (
-        f'<iframe title="Catalyst report" src="/run/{chosen}/report.html"></iframe>'
-        if chosen else
-        '<div class="empty">No reports yet. Run <code>catalyst NVDA,AAPL</code> '
-        "(or a scan) and refresh this page.</div>"
-    )
+        if when != active_day:
+            continue
+        times = [("run", r["id"].split("_", 1)[-1], r) for r in reported if r["as_of"] == when]
+        for note in slots:
+            if note["date"] == when and note["status"] != "ran":
+                times.append(("slot", note["slot"].replace(":", "") + "00", note))
+        times.sort(key=lambda item: item[1], reverse=True)
+        for kind, _key, item in times:
+            if kind == "run":
+                on = " active" if item["id"] == chosen else ""
+                names = ", ".join(item["tickers"][:8]) + ("…" if len(item["tickers"]) > 8 else "")
+                mix = setup_mix_label(item.get("setups") or {})
+                sub = mix or (names or "no tickers")
+                n = len(item["tickers"])
+                rows.append(
+                    f'<a class="run{on}" href="{DASHBOARD_PATH}?run={item["id"]}" '
+                    f'title="{_escape(item["id"])}">'
+                    f'<span class="when">{_escape(item["label"])}</span>'
+                    f'<span class="mix">{_escape(sub)}</span>'
+                    f'<span class="meta">{n} ticker{"s" if n != 1 else ""}</span></a>'
+                )
+            else:
+                stamp = f'{item["date"]}T{item["slot"]}'
+                word = "missed" if item["status"] == "missed" else "failed"
+                rows.append(
+                    f'<a class="run missed" href="{DASHBOARD_PATH}?slot={_escape(stamp)}">'
+                    f'{_escape(item["slot"])} {word}</a>'
+                )
+    if missed_hit:
+        iframe = f'<div class="empty">{missed_hit["status"]}</div>'
+    elif chosen:
+        iframe = f'<iframe title="Catalyst report" src="/run/{chosen}/report.html"></iframe>'
+    else:
+        iframe = (
+            '<div class="empty">No reports yet. Run <code>catalyst NVDA,AAPL</code> '
+            "(or a scan) and refresh this page.</div>"
+        )
     if chosen_row:
         n = len(chosen_row["tickers"])
         latest_bit = " · latest" if latest and chosen == latest["id"] else ""
@@ -240,6 +286,11 @@ aside.runs-pane h2 {{
   color: var(--muted); margin: 2px 6px 6px; font-weight: 600;
 }}
 .runs {{ display: grid; gap: 4px; }}
+a.day {{
+  display: block; margin: 8px 6px 2px; font-size: .72rem; font-weight: 700;
+  letter-spacing: .04em; text-transform: uppercase; color: var(--muted); text-decoration: none;
+}}
+a.day.active {{ color: var(--ink); }}
 a.run {{
   display: grid; gap: 1px; text-decoration: none; color: inherit;
   padding: 6px 8px; background: var(--card); border: 1px solid var(--line);
@@ -312,7 +363,12 @@ class DashboardHandler(BaseHTTPRequestHandler):
             runs = list_runs(self.root)
             qs = parse_qs(parsed.query)
             selected = (qs.get("run") or [None])[0]
-            body = _shell(runs, selected, host=self.host, port=self.port).encode("utf-8")
+            day = (qs.get("day") or [None])[0]
+            selected_slot = (qs.get("slot") or [None])[0]
+            from catalyst_desk.desk.schedule import load_slots
+            slots = load_slots(str(self.root.parent))
+            body = _shell(runs, selected, host=self.host, port=self.port, day=day, slots=slots,
+                          selected_slot=selected_slot).encode("utf-8")
             self._send(200, "text/html; charset=utf-8", body)
             return
 
