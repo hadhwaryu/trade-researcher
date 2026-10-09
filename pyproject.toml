@@ -43,8 +43,11 @@ include = ["catalyst_desk*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra --strict-markers -m \"not integration\""
-markers = ["unit: fast isolated unit tests"]
+addopts = "-ra --strict-markers -m \"not integration and not e2e\""
+markers = [
+    "unit: fast isolated unit tests",
+    "e2e: browser smoke; needs Playwright Chromium and is not part of the default suite",
+]
 # Some tests deliberately configure models outside the catalog (gpt-4.1, deepseek-chat); the warning is expected.
 filterwarnings = ["ignore:Model '.*' is not in the known model list:RuntimeWarning"]
 

@@ -65,7 +65,7 @@ def pytest_runtest_call(item):
 
 
 def pytest_configure(config):
-    for marker in ("unit", "integration", "smoke"):
+    for marker in ("unit", "integration", "smoke", "e2e"):
         config.addinivalue_line("markers", f"{marker}: {marker}-level tests")
     # yfinance caches each symbol's time zone on disk, in the home directory
     # by default; the suite keeps it in a directory of its own.
@@ -78,8 +78,8 @@ def pytest_configure(config):
 
 @pytest.fixture(autouse=True)
 def _no_network(request, monkeypatch):
-    """Tests do not reach the network; one that must is marked integration."""
-    if request.node.get_closest_marker("integration"):
+    """Tests do not reach the network; one that must is marked integration or e2e."""
+    if request.node.get_closest_marker("integration") or request.node.get_closest_marker("e2e"):
         return
 
     def refuse(*args, **kwargs):
