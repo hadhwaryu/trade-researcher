@@ -42,6 +42,7 @@ flowchart LR
 | `catalyst_desk/desk/outlook.py` | Plain-language brief and evidence checklist |
 | `catalyst_desk/desk/html_report.py` | The HTML card |
 | `catalyst_desk/desk/desk_home.py` | `desk.json` builders and board/detail HTML for the dashboard home |
+| `catalyst_desk/desk/watchlist.py` | Personal watchlist file load and batch merge |
 | `catalyst_desk/desk/dashboard.py` | Localhost desk shell (stdlib HTTP server; board from `desk.json`) |
 | `catalyst_desk/desk/track.py` | Saved calls and later scorecard |
 | `catalyst_desk/dataflows/sources/` | Consumer, social, hype, events, Massive, price/options, Street |
@@ -56,7 +57,7 @@ flowchart LR
 |---|---|---|
 | DeepSeek (default models) | Analysts, debate, judge | `DEEPSEEK_API_KEY` |
 | Other LLM providers | Same roles when `CATALYST_LLM_PROVIDER` is set | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `AZURE_OPENAI_API_KEY`, `XAI_API_KEY`, `DASHSCOPE_API_KEY`, `ZHIPU_API_KEY`, `MINIMAX_API_KEY`, `OPENROUTER_API_KEY`, `MISTRAL_API_KEY`, `MOONSHOT_API_KEY`, `GROQ_API_KEY`, `NVIDIA_API_KEY`, `OPENAI_COMPATIBLE_API_KEY`; Bedrock uses the AWS credential chain (`AWS_BEARER_TOKEN_BEDROCK`, `AWS_REGION`) |
-| Massive (formerly Polygon) | Profile, news sentiment, peers, short interest/volume, wire rail | `MASSIVE_API_KEY` or `POLYGON_API_KEY`, `MASSIVE_CALLS_PER_MINUTE` |
+| Massive (formerly Polygon) | Profile, news sentiment, peers, short interest/volume, wire rail, earnings calendar | `MASSIVE_API_KEY` or `POLYGON_API_KEY`, `MASSIVE_CALLS_PER_MINUTE` |
 | Reddit API | Week of search, scores, comment threads | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` |
 | YouTube Data API | New videos in the last 7 days | `YOUTUBE_API_KEY` |
 | X | Recent cashtag posts and followed accounts | `X_BEARER_TOKEN` |
@@ -86,6 +87,7 @@ No code moves in this list. Each step is its own Plan → Build → /ship, and n
 
 Confirmed 2026-10-08; desk home added 2026-11-21.
 
+- 2026-11-21 · Massive board enrichment (rel volume, 5D/20D, Massive earnings date, trigger badge, watchlist, detail strip) is written into `desk.json` at report time · Dashboard still never calls Massive · Absolute returns, not vs-peers, on the board · Spec: `docs/features/massive-board-enrichment.md`.
 - 2026-11-21 · Dashboard home is a signal board from saved `desk.json`, not the report iframe · Dashboard stays a file server with no live vendors; older runs without `desk.json` fall back to the iframe · Alternative: enrich only `report.html` and keep the iframe as home. Spec: `docs/features/desk-home.md`.
 - 2026-10-08 · Probabilities are computed in code from the judge's scenarios, the sentiment board, and the stock's own similar-week history · So a model cannot invent the headline chance · Alternative: ask the judge for the final percent. The code path is `decision.py` and `schemas.derive`.
 - 2026-10-08 · The News row uses Massive `net_tone` when that source rated articles · If Massive has no articles, Yahoo headlines occupy the row at strength 0 and do not invent a direction · Alternative: drop News entirely without a Massive key, or score Yahoo headlines with a lexicon.

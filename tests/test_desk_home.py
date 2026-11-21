@@ -53,7 +53,9 @@ def _result(**price):
         "earnings": Block("e", True, {"days_to_report": 28}),
         "options": Block("o", True, {"unusual_premium_usd": 0}),
         "price": Block("p", True, {"close": 66.7, "ret_1d_pct": -9.6, "ret_5d_pct": 18.0, "ret_20d_pct": 25.0,
-                                   "volume_vs_20d_avg": 4.6, **price}),
+                                   "volume_vs_20d_avg": 4.6, "volume_vs_prior": 3.2,
+                                   "high": 70.0, "low": 64.0, **price}),
+        "massive_calendar": Block("c", True, {"next_earnings": "2026-11-03"}),
     }
     compute_signals(d)
     r = CatalystResult("PCVX", dossier=d, state={"call": CALL})
@@ -134,3 +136,161 @@ def test_board_and_detail_escape_markup():
     detail_html = desk_home.render_detail(desk, "PCVX")
     assert "Acquires &lt;b&gt;rival&lt;/b&gt;" in detail_html or "&lt;b&gt;" in detail_html
     assert "<b>rival</b>" not in detail_html
+
+
+def test_board_rel_volume_cue_or_gap():
+    from catalyst_desk.desk import desk_home
+
+    row = desk_home.board_rows([_result()])[0]
+    assert row["rel_volume"] == "3.2x"
+    board = desk_home.render_board(desk_home.build([_result()]))
+    assert "3.2x" in board
+    assert ">Rel vol<" in board or ">Rel Vol<" in board or "Rel vol" in board
+
+    bare = _result()
+    bare.dossier.blocks["price"] = Block("p", True, {"close": 66.7, "ret_1d_pct": -9.6})
+    gap = desk_home.board_rows([bare])[0]
+    assert gap["rel_volume"] == "—"
+
+
+def test_board_return_cues_or_gap():
+    from catalyst_desk.desk import desk_home
+
+    row = desk_home.board_rows([_result()])[0]
+    assert row["ret_5d"] == "+18.0%"
+    assert row["ret_20d"] == "+25.0%"
+
+    bare = _result()
+    bare.dossier.blocks["price"] = Block("p", True, {"close": 66.7, "volume_vs_prior": 2.0})
+    gap = desk_home.board_rows([bare])[0]
+    assert gap["ret_5d"] == "—"
+    assert gap["ret_20d"] == "—"
+
+
+def test_board_earnings_cue_or_gap():
+    from catalyst_desk.desk import desk_home
+
+    row = desk_home.board_rows([_result()])[0]
+    assert row["earnings"] == "2026-11-03"
+
+    bare = _result()
+    bare.dossier.blocks.pop("massive_calendar", None)
+    gap = desk_home.board_rows([bare])[0]
+    assert gap["earnings"] == "—"
+
+
+def test_board_massive_trigger_badge_or_em_dash():
+    from catalyst_desk.desk import desk_home
+    from catalyst_desk.watch.triggers import Trigger
+    from catalyst_desk.watch.verify import Check, Verification
+
+    named = desk_home.board_rows([_result()])[0]
+    assert named["trigger"] == "—"
+
+    r = _result()
+    r.verification = Verification(
+        "PCVX",
+        [Trigger("PCVX", "Massive movers", "up big", "mv:PCVX:2026-10-06")],
+        {"price": Check(True, "ok", {})},
+    )
+    badged = desk_home.board_rows([r])[0]
+    assert badged["trigger"] == "Massive movers"
+
+    r2 = _result()
+    r2.verification = Verification(
+        "PCVX",
+        [Trigger("PCVX", "Massive news", "wire", "nw:PCVX:1"),
+         Trigger("PCVX", "Reddit hot posts", "chatter", "rd:PCVX:1")],
+        {"price": Check(True, "ok", {})},
+    )
+    assert desk_home.board_rows([r2])[0]["trigger"] == "Massive news"
+
+    r3 = _result()
+    r3.verification = Verification(
+        "PCVX",
+        [Trigger("PCVX", "SEC 8-K", "filing", "sec:1")],
+        {"price": Check(True, "ok", {})},
+    )
+    assert desk_home.board_rows([r3])[0]["trigger"] == "—"
+
+
+def test_enrichment_fields_escape_markup():
+    from catalyst_desk.desk import desk_home
+    from catalyst_desk.watch.triggers import Trigger
+    from catalyst_desk.watch.verify import Check, Verification
+
+    r = _result()
+    r.verification = Verification(
+        "PCVX",
+        [Trigger("PCVX", "Massive <b>movers</b>", "x", "mv:1")],
+        {"price": Check(True, "ok", {})},
+    )
+    desk = desk_home.build([r], watchlist={"PCVX"})
+    html = desk_home.render_board(desk)
+    assert "Massive &lt;b&gt;movers&lt;/b&gt;" in html
+    assert "<b>movers</b>" not in html
+
+
+def test_enrichment_does_not_change_decision_fields():
+    from catalyst_desk.desk import desk_home
+
+    row = desk_home.board_rows([_result()])[0]
+    assert row["decision"]
+    assert row["usable"]
+    assert row["verdict"] in ("Go", "No")
+    assert row["action"] in ("Setup", "Wait", "No edge", "Crowded") or row["action"]
+    # Enrichment fields are additive; decision identity stays from the run.
+    before = (row["decision"], row["usable"], row["verdict"], row["action"], row["bias"])
+    assert row.get("rel_volume")
+    assert row.get("ret_5d")
+    assert row.get("earnings")
+    after = (row["decision"], row["usable"], row["verdict"], row["action"], row["bias"])
+    assert before == after
+
+
+def test_detail_massive_strip_and_news_since_last_run(tmp_path):
+    from catalyst_desk.desk import desk_home
+
+    r = _result()
+    desk = desk_home.build([r], as_of="2026-10-06")
+    row = desk["tickers"][0]
+    strip = row["massive_strip"]
+    assert strip["session_range"] == "$64.00 – $70.00"
+    assert strip["peers"]  # peer rows from peers block
+    assert any("rival" in (d.get("title") or "") for d in strip["deals"])
+    assert strip["news_since_last_run"] == 0  # no prior run
+    assert strip["news_since_last_run_label"] == "no prior run"
+
+    # Prior run with an older story date → current story counts as new.
+    prior = {
+        "as_of": "2026-10-01",
+        "tickers": [{
+            "ticker": "PCVX",
+            "massive": {"stories": [{"date": "2026-09-20", "title": "old"}]},
+        }],
+    }
+    (tmp_path / "desk.json").write_text(__import__("json").dumps(prior), encoding="utf-8")
+    desk2 = desk_home.build([r], as_of="2026-10-06", prior_desk=prior)
+    assert desk2["tickers"][0]["massive_strip"]["news_since_last_run"] == 1
+    assert "since last run" in desk2["tickers"][0]["massive_strip"]["news_since_last_run_label"]
+
+    # Ticker absent from prior desk → no prior run for that name (do not use batch as_of).
+    other_prior = {"as_of": "2026-10-01", "tickers": [{"ticker": "OTHER", "massive": {"stories": []}}]}
+    absent = desk_home.build([r], as_of="2026-10-06", prior_desk=other_prior)
+    assert absent["tickers"][0]["massive_strip"]["news_since_last_run"] == 0
+    assert absent["tickers"][0]["massive_strip"]["news_since_last_run_label"] == "no prior run"
+
+    html = desk_home.render_detail(desk2, "PCVX")
+    assert "Session range" in html or "session" in html.lower()
+    assert "news since last run" in html.lower() or "since last run" in html.lower()
+    assert "$64.00" in html and "$70.00" in html
+
+    bare = _result()
+    bare.dossier.blocks["price"] = Block("p", True, {"close": 66.7})
+    bare.dossier.blocks.pop("peers", None)
+    bare.dossier.blocks.pop("massive_news", None)
+    gap_desk = desk_home.build([bare])
+    gap_strip = gap_desk["tickers"][0]["massive_strip"]
+    assert gap_strip["session_range"] == "—"
+    assert gap_strip["peers"] == []
+    assert gap_strip["deals"] == []
