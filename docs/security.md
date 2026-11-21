@@ -1,6 +1,6 @@
 # Security
 
-_Last reviewed: 2026-10-08_
+_Last reviewed: 2026-11-21_
 
 Single-user local tool. No accounts, no hosted app. The things worth protecting are API keys, the reports on disk, and the narrative the model writes from untrusted vendor text.
 
@@ -50,6 +50,7 @@ Keys are read from the environment. The CLI does not prompt for them. There is n
 | A ticker escapes the cache or results directory | `symbols.safe_ticker_component` | Letters, digits, and `. _ - ^ = +` only. `..` and over-long values raise. Used for the OHLCV cache path and the per-ticker markdown filename. | `tests/test_safe_ticker_component.py` |
 | Watchlist lines invent tickers or path escapes | `desk/watchlist.py` `load` | Invalid lines skipped; valid names through `safe_ticker_component`. Missing/empty file → no names. | `tests/test_watchlist.py::test_watchlist_skips_invalid_lines` |
 | Remote publish leaks API keys into `state` | `desk/remote_publish.py` | Scrubs known secret env values from desk/schedule JSON before write; Actions publish step mirrors scrub env names. | `tests/test_remote_publish.py::test_publish_writes_board_and_day_schedule_without_secrets` |
+| Secrets or vulnerable deps land in git / CI without a gate | `.github/workflows/ci.yml`, Dependabot, pre-commit gitleaks | CI security job fails on gitleaks, bandit medium+, pip-audit; weekly Dependabot; hygiene tests. Native GitHub secret scanning is **not** available on this private personal-repo plan — CI gitleaks is the gate. Vulnerability alerts should stay enabled (see `docs/operations.md`). | `tests/security/test_github_security_gates.py`, `tests/security/test_repo_hygiene.py` |
 | A dashboard path reads outside the reports folder | `desk/dashboard.py` `_serve_run` | Run ids must match `YYYY-MM-DD_HHMMSS`. `..` segments are dropped. Resolved paths must stay under the reports root. | Not yet. Category 5 test in E7. |
 | Vendor text is rendered as HTML | `desk/html_report.py` `escape`, `desk/dashboard.py` `_escape`, `desk/desk_home.py` `_escape` | Headlines, names, Massive titles, gap strings, scenario labels, and suggestion/kill text go through `html.escape` on the report card and on the desk board/workspace. | `tests/test_outlook.py::test_the_report_page_tells_the_story_card_by_card`, `tests/test_desk_home.py::test_board_and_detail_escape_markup`, `tests/test_desk_home.py::test_workspace_escapes_scenario_and_suggestion_markup` |
 | A dashboard `day` or `slot` query is used as a path or as HTML | `desk/dashboard.py` `_shell` | Both must match a date or `YYYY-MM-DDTHH:MM`, or they are ignored. Missed and failed text are those fixed words. Labels go through `_escape`. | `tests/test_dashboard.py::test_a_missed_slot_says_missed_and_has_no_report` |
@@ -66,7 +67,7 @@ Keys are read from the environment. The CLI does not prompt for them. There is n
 4. **Authentication and authorization.** N/A. There are no user accounts. The dashboard is a local file browser. Binding it somewhere other than loopback would expose reports to anyone who can open the port; the default host is `127.0.0.1`.
 5. **Injection.** Applies. No shell or SQL is built from input. HTML is escaped. Path traversal on tickers is rejected. Dashboard run paths are constrained. `javascript:` links are the open gap.
 6. **Safe failure.** Applies. Vendor and model calls set timeouts. User-facing ticker errors are `ExceptionType: message`, not a raw traceback, in `desk/runner.py` `analyze`.
-7. **Dependencies and supply chain.** Applies. `pyproject.toml` uses minimum versions (`>=`), not a lockfile. `pip-audit` runs in E7; findings go on the backlog.
+7. **Dependencies and supply chain.** Applies. `pyproject.toml` uses minimum versions (`>=`), not a lockfile. `pip-audit` runs in the CI security job; Dependabot opens weekly PRs. GitHub vulnerability alerts should be on (see ops checklist). Findings go on the backlog.
 8. **Prompt injection.** Applies. External articles and posts are in the prompt. The model cannot call tools. Numbers on the card are not taken from free text. Residual risk: the written story can follow instructions hidden in a headline.
 9. **Web hardening.** Applies only to the localhost dashboard. It is GET-only, sets `Cache-Control: no-store`, and has no cookies or cross-origin API. It does not send a Content-Security-Policy. That is accepted for a page that is already self-contained (no third-party scripts) and bound to loopback.
 
