@@ -82,4 +82,4 @@ Open `catalyst --dashboard` after a run. Board rows still show decision and chan
 
 ## History
 
-- 2026-11-21 · `.cursor/plans/archive/massive-board-enrichment.md` · (PR pending)
+- 2026-11-21 · `.cursor/plans/archive/massive-board-enrichment.md` · https://github.com/hadhwaryu/catalyst-desk/pull/11
