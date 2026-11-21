@@ -174,9 +174,14 @@ def test_desk_home_shows_signal_board_not_report_iframe(tmp_path):
     page = dashboard._shell(
         dashboard.list_runs(root), None, host="127.0.0.1", port=8787, root=root)
     assert 'class="desk-board"' in page
+    assert "desk-overview" in page  # command board overview strip (R1/R2)
     assert "NVDA" in page and "META" in page
     assert 'src="/run/2026-10-07_174511/report.html"' not in page
     assert "<iframe" not in page
+    # R11: stdlib HTML only — no SPA bundle paths.
+    assert "react" not in page.lower()
+    assert "/assets/" not in page
+    assert "vite" not in page.lower()
 
 
 def test_serving_desk_does_not_call_massive(tmp_path, monkeypatch):
@@ -248,7 +253,7 @@ def test_detail_pane_shows_judgment_massive_board_gaps(tmp_path):
         host="127.0.0.1", port=8787, root=root, ticker="NVDA")
     assert 'class="desk-detail"' in page
     assert "Go" in page and "61% usable up" in page
-    assert "Wire &amp; tape (Massive)" in page
+    assert "Massive mosaic" in page
     assert "Session range" in page and "$95.00" in page
     assert "News since last run" in page
     assert "Sentiment board" in page

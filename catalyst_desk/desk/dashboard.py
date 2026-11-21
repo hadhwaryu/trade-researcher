@@ -335,6 +335,16 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: #fff; }}
 .desk-main {{
   flex: 1; min-height: 0; overflow: auto; padding: 12px 16px 24px; background: #fff;
 }}
+.desk-overview {{
+  display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: baseline;
+  margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--chip, #f6f5f1);
+}}
+.desk-overview .ov-stat .k {{
+  font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+}}
+.desk-overview .ov-stat .v {{ font-size: 1.25rem; font-weight: 700; margin-left: 6px; }}
+.desk-overview .ov-massive {{ font-size: .85rem; color: var(--muted); margin-left: auto; }}
 .desk-board {{ width: 100%; border-collapse: collapse; font-size: .82rem; }}
 .desk-board th, .desk-board td {{
   border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left;
@@ -344,8 +354,34 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: #fff; }}
 .desk-board .t {{ font-weight: 700; }}
 .desk-board .why {{ max-width: 18rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
 .desk-board tr.desk-pick:hover {{ background: var(--accent-soft); }}
+.desk-board .mosaic {{ white-space: nowrap; }}
+.desk-board .chip, .desk-detail .chip {{
+  display: inline-block; font-size: .72rem; padding: 2px 6px; border-radius: 4px;
+  border: 1px solid var(--line); background: #fff; margin: 0 2px 2px 0;
+}}
+.desk-board .chip .chip-k, .desk-detail .chip .chip-k {{
+  color: var(--muted); font-size: .62rem; text-transform: uppercase;
+}}
+.desk-board .chip.gap, .desk-detail .chip.gap {{ color: var(--muted); background: transparent; }}
 .desk-detail .verdict {{ font-size: 1.6rem; font-weight: 700; margin: 0 0 4px; }}
 .desk-detail .massive .tape {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }}
+.desk-detail .workspace-judgment,
+.desk-detail .workspace-mosaic,
+.desk-detail .workspace-scenarios,
+.desk-detail .workspace-suggestions {{
+  margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line);
+}}
+.desk-detail .mosaic-row {{ display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 10px; }}
+.desk-detail .scenario-path {{ margin: 0 0 10px; }}
+.desk-detail .scenario-label {{ font-size: .85rem; margin: 0 0 4px; }}
+.desk-detail .scenario-bar {{
+  height: 10px; max-width: 100%; background: var(--accent); border-radius: 4px;
+}}
+.desk-detail .scenario-gates {{ display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }}
+.desk-detail .gate-mark {{
+  font-size: .75rem; padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px;
+}}
+.desk-detail .workspace-suggestions ul {{ margin: 0; padding-left: 1.1rem; }}
 .desk-back {{ margin: 0 0 12px; }}
 .desk-back a, a.full-card {{ color: var(--accent); }}
 .empty {{
