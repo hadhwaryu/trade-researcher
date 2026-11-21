@@ -65,4 +65,4 @@ None.
 
 ## History
 
-- 2026-11-21 · plan `.cursor/plans/archive/readme.md` · PR pending
+- 2026-11-21 · plan `.cursor/plans/archive/readme.md` · [PR #13](https://github.com/hadhwaryu/catalyst-desk/pull/13)
