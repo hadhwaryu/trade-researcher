@@ -83,4 +83,4 @@ At report write, `desk_home.build` / `write_desk_json` freezes an `overview` (Go
 
 ## History
 
-- 2026-11-21 · `.cursor/plans/archive/interactive-desk.md` · (PR pending)
+- 2026-11-21 · `.cursor/plans/archive/interactive-desk.md` · [#14](https://github.com/hadhwaryu/catalyst-desk/pull/14)
