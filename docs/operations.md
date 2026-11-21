@@ -21,7 +21,7 @@ catalyst --check
 | `catalyst --review` | Score saved calls against later prices |
 | `pytest` | Offline suite. Network calls are refused. |
 
-Reports, caches, and the call log default to `~/.catalyst-desk/`. Override with `CATALYST_RESULTS_DIR` and `CATALYST_CACHE_DIR`. `CATALYST_NO_BROWSER=1` skips opening a browser.
+Reports, caches, and the call log default to `~/.catalyst-desk/`. Override with `CATALYST_RESULTS_DIR` and `CATALYST_CACHE_DIR`. Optional personal watchlist: `~/.catalyst-desk/watchlist.txt` (one ticker per line), or `CATALYST_WATCHLIST_FILE`. Those names are always merged into analyze/scan batches and marked on the signal board. `CATALYST_NO_BROWSER=1` skips opening a browser.
 
 ## Environments
 

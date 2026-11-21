@@ -59,8 +59,12 @@ def price_action(ticker: str, frame: pd.DataFrame | None, benchmark: pd.DataFram
         "ret_60d_pct": _ret(close, 60),
         "gap_today_pct": round(100 * (open_.iloc[-1] / close.iloc[-2] - 1), 2),
         "volume_vs_20d_avg": round(volume.iloc[-1] / vol20.mean(), 2) if vol20.mean() else None,
+        "volume_vs_prior": round(float(volume.iloc[-1] / volume.iloc[-2]), 2)
+        if len(volume) >= 2 and volume.iloc[-2] else None,
         "volume_z_20d": round(z, 2) if z is not None else None,
         "volume_5d_vs_60d": round(volume.tail(5).mean() / vol60.mean(), 2) if vol60.mean() else None,
+        "high": round(float(high.iloc[-1]), 2),
+        "low": round(float(low.iloc[-1]), 2),
         "atr14_pct": round(100 * atr14 / close.iloc[-1], 2),
         "realized_vol_20d_ann_pct": round(100 * daily.tail(20).std() * math.sqrt(252), 1),
         "from_52w_high_pct": round(100 * (close.iloc[-1] / year.max() - 1), 1),
