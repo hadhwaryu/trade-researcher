@@ -20,6 +20,7 @@ from catalyst_desk.desk.discover import discover
 from catalyst_desk.desk.outlook import _REAL
 from catalyst_desk.desk.report import COLUMNS, LEGEND, row_cells, summary_rows, write_reports
 from catalyst_desk.desk.runner import run_batch
+from catalyst_desk.desk.watchlist import load as load_watchlist, merge_into as merge_watchlist
 from catalyst_desk.llm_clients.model_catalog import get_model_options
 
 console = Console()
@@ -179,6 +180,10 @@ def run(tickers: str | None, discover_n: int, date: str | None, parallel: int, r
                 names.append(c.ticker)
             listing = ", ".join(f"{t} ({why})" for t, why in discovered.items()) or "nothing found"
             console.print(f"Discovered: {listing}")
+    watch = load_watchlist(config.get("watchlist_file"))
+    if watch:
+        names = merge_watchlist(names, watch)
+        console.print(f"[dim]Watchlist: {', '.join(watch)}[/dim]")
     if not names:
         console.print("[red]No tickers: pass them (e.g. NVDA,PLTR) and/or --discover N.[/red]")
         return
@@ -192,7 +197,7 @@ def run(tickers: str | None, discover_n: int, date: str | None, parallel: int, r
     results = run_batch(names, as_of, config, parallel=parallel, debate_rounds=rounds, on_stage=on_stage)
     show(results)
     if save:
-        folder = write_reports(results, as_of, config["results_dir"], discovered)
+        folder = write_reports(results, as_of, config["results_dir"], discovered, watchlist=set(watch))
         _open(folder)
         console.print(f"\nReports: [bold]{folder}[/bold] (summary.md, one file per ticker, run.json)")
 
@@ -243,24 +248,31 @@ def scan(deep: int, parallel: int, rounds: int, save: bool, provider: str | None
     console.print(f"[dim]Alerts log: {w.log_folder() / 'alerts.md'}[/dim]")
 
     chosen = {v.ticker: v for v, why in triaged if why == "deep"}
-    if not chosen:
+    verified = {v.ticker: v for v, _ in triaged}
+    watch = load_watchlist(config.get("watchlist_file"))
+    deep_names = merge_watchlist(list(chosen), watch)
+    if not deep_names:
         console.print("Nothing worth a deep run: no find has a hard source or a real move behind it.")
         return
-    console.print(f"[dim]3/3 Deep runs (analysts, bull/bear debate, judge) on {', '.join(chosen)}[/dim]")
+    if watch:
+        console.print(f"[dim]Watchlist: {', '.join(watch)}[/dim]")
+    console.print(f"[dim]3/3 Deep runs (analysts, bull/bear debate, judge) on {', '.join(deep_names)}[/dim]")
     lock, started = threading.Lock(), time.monotonic()
 
     def on_stage(ticker: str, stage: str) -> None:
         with lock:
             console.print(f"[dim]{time.monotonic() - started:6.0f}s  {ticker:<8} {stage}[/dim]")
 
-    results = run_batch(list(chosen), as_of, config, parallel=parallel, debate_rounds=rounds, on_stage=on_stage)
+    results = run_batch(deep_names, as_of, config, parallel=parallel, debate_rounds=rounds, on_stage=on_stage)
     for r in results:
-        r.verification = chosen.get(r.ticker)
+        r.verification = verified.get(r.ticker)
     show(results)
     if save:
         why = {t: f"{v.verdict}: {v.reason}. Flagged by {', '.join(v.sources)}" for t, v in chosen.items()}
+        for t in watch:
+            why.setdefault(t, "watchlist")
         screened = [(v.ticker, PLAIN.get(v.verdict, v.verdict), reason) for v, reason in triaged if reason != "deep"]
-        folder = write_reports(results, as_of, config["results_dir"], why, screened)
+        folder = write_reports(results, as_of, config["results_dir"], why, screened, watchlist=set(watch))
         _open(folder)
         console.print(f"\nReports: [bold]{folder}[/bold] (summary.md, one file per ticker, run.json)")
 

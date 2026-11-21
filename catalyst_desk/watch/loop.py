@@ -257,6 +257,7 @@ class Watch:
     def _desk_run(self, v: Verification) -> None:
         from catalyst_desk.desk.report import write_reports
         from catalyst_desk.desk.runner import run_batch
+        from catalyst_desk.desk.watchlist import load as load_watchlist
 
         try:
             today = get_current_date()
@@ -264,7 +265,9 @@ class Watch:
             for r in results:
                 r.verification = v
             why = f"{v.verdict}: {v.reason}. Flagged by {', '.join(v.sources)}"
-            folder = write_reports(results, today, self.config["results_dir"], {v.ticker: why})
+            watch = set(load_watchlist(self.config.get("watchlist_file")))
+            folder = write_reports(
+                results, today, self.config["results_dir"], {v.ticker: why}, watchlist=watch)
             self.on_report(v.ticker, results[0] if results else None, folder)
         except Exception:  # noqa: BLE001 - a failed desk run is logged; the loop goes on
             logger.exception("desk run failed for %s", v.ticker)
