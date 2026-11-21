@@ -294,3 +294,191 @@ def test_detail_massive_strip_and_news_since_last_run(tmp_path):
     assert gap_strip["session_range"] == "—"
     assert gap_strip["peers"] == []
     assert gap_strip["deals"] == []
+
+
+def test_run_overview_strip_counts_and_massive_gaps():
+    """R2: desk.json overview has Go/No counts and Massive cue present vs gap tallies."""
+    from catalyst_desk.desk import desk_home
+
+    rich = _result()
+    rich.ticker = "RICH"
+    thin = _result()
+    thin.ticker = "THIN"
+    for key in ("massive_news", "peers", "short_flow", "short"):
+        thin.dossier.blocks.pop(key, None)
+
+    desk = desk_home.build([rich, thin])
+    overview = desk["overview"]
+    assert overview["go"] + overview["no"] == 2
+    assert overview["go"] >= 0 and overview["no"] >= 0
+    mosaic = overview["massive"]
+    assert mosaic["with_cues"] >= 1
+    assert mosaic["gap"] >= 1
+    assert mosaic["with_cues"] + mosaic["gap"] == 2
+
+
+def test_scenarios_and_invalidation_on_ticker_payload():
+    """R4/R6 data: scenarios + invalidation frozen on the ticker; empty when missing."""
+    from catalyst_desk.desk import desk_home
+
+    row = desk_home.board_rows([_result()])[0]
+    assert row["invalidation"] == "close above $72"
+    paths = row["scenarios"]
+    assert len(paths) == 4
+    assert {p["name"] for p in paths} >= {"Vol crush", "Reclaims $72"}
+    for p in paths:
+        assert "probability_pct" in p and "direction" in p and "move_pct" in p
+        assert "trigger" in p
+        assert isinstance(p["probability_pct"], (int, float))
+
+    # Helpers must not invent paths or kill text when the call has none.
+    class _EmptyCall:
+        call = {"scenarios": [], "invalidation": ""}
+        derived = {"scenario_probabilities": []}
+
+    assert desk_home._scenario_paths(_EmptyCall()) == []
+    assert desk_home._invalidation_text(_EmptyCall(), type("C", (), {"wrong_if": "", "decision": None})()) == ""
+
+
+def test_suggestions_strip_from_existing_fields_only():
+    """R5: suggestions list only kill/gates/gaps/news derived from run fields."""
+    from catalyst_desk.desk import desk_home
+
+    r = _result()
+    r.dossier.social["reddit"] = Feed("Reddit", False, {}, note="timed out")
+    prior = {
+        "as_of": "2026-10-01",
+        "tickers": [{
+            "ticker": "PCVX",
+            "massive": {"stories": [{"date": "2026-09-20", "title": "old"}]},
+        }],
+    }
+    row = desk_home.board_rows([r], prior_desk=prior)[0]
+    kinds = {s["kind"] for s in row["suggestions"]}
+    assert "kill" in kinds
+    assert any(s["kind"] == "kill" and "72" in s["text"] for s in row["suggestions"])
+    assert "gaps" in kinds
+    assert "news" in kinds
+    for s in row["suggestions"]:
+        assert s["kind"] in ("kill", "gate", "gaps", "news")
+        assert s["text"]
+        # No invented free-form advice kinds.
+        assert "buy" not in s["text"].lower()
+        assert "sell" not in s["text"].lower()
+
+
+def test_interactive_fields_do_not_change_decision_fields():
+    """R10: scenarios/suggestions/overview do not alter chance/bias/action fields."""
+    from catalyst_desk.desk import desk_home
+
+    row = desk_home.board_rows([_result()])[0]
+    before = (row["decision"], row["usable"], row["verdict"], row["action"], row["bias"])
+    assert row.get("scenarios") is not None
+    assert row.get("suggestions") is not None
+    assert row.get("invalidation") is not None
+    after = (row["decision"], row["usable"], row["verdict"], row["action"], row["bias"])
+    assert before == after
+    desk = desk_home.build([_result()])
+    assert "overview" in desk
+    row2 = desk["tickers"][0]
+    assert (row2["decision"], row2["usable"], row2["verdict"], row2["action"], row2["bias"]) == before
+
+
+def test_command_board_overview_strip():
+    """R1/R2: board HTML opens with a run overview strip (Go/No + Massive mosaic summary)."""
+    from catalyst_desk.desk import desk_home
+
+    rich = _result()
+    rich.ticker = "RICH"
+    thin = _result()
+    thin.ticker = "THIN"
+    for key in ("massive_news", "peers", "short_flow", "short"):
+        thin.dossier.blocks.pop(key, None)
+    desk = desk_home.build([rich, thin])
+    html = desk_home.render_board(desk)
+    assert 'class="desk-overview"' in html or "desk-overview" in html
+    assert "Go" in html and "No" in html
+    assert "Massive" in html or "massive" in html.lower()
+    assert "desk-board" in html  # still the multi-ticker table
+
+
+def test_board_renders_massive_mosaic_chips():
+    """R3: each row keeps decision columns and shows Massive cues as mosaic chips."""
+    from catalyst_desk.desk import desk_home
+
+    desk = desk_home.build([_result()])
+    html = desk_home.render_board(desk)
+    assert "mosaic" in html
+    assert "chip" in html
+    # Decision columns still present.
+    for label in ("Ticker", "Price", "Today", "Decision", "Usable", "Why"):
+        assert label in html
+    # Markup in why still escaped when rendered as mosaic board.
+    r = _result()
+    r.state = {"call": {**CALL, "headline": "Raise <script>x</script>"}}
+    esc = desk_home.render_board(desk_home.build([r]))
+    assert "&lt;script&gt;" in esc
+    assert "<script>x</script>" not in esc
+
+    thin = _result()
+    thin.ticker = "THIN"
+    for key in ("massive_news", "peers", "short_flow", "short"):
+        thin.dossier.blocks.pop(key, None)
+    gap_html = desk_home.render_board(desk_home.build([thin]))
+    assert "mosaic" in gap_html
+    assert "gap" in gap_html or "—" in gap_html
+
+
+def test_workspace_has_judgment_mosaic_scenarios():
+    """R4: detail pane is a workspace with judgment, Massive mosaic, and scenario diagram."""
+    from catalyst_desk.desk import desk_home
+
+    desk = desk_home.build([_result()])
+    html = desk_home.render_detail(desk, "PCVX", run_id="2026-10-06_120000")
+    assert 'class="workspace-judgment"' in html or "workspace-judgment" in html
+    assert 'class="workspace-mosaic"' in html or "workspace-mosaic" in html
+    assert 'class="workspace-scenarios"' in html or "workspace-scenarios" in html
+    assert "scenario-bar" in html or "scenario-path" in html
+    assert "scenario-gates" in html or "gate-mark" in html  # R4: gates frame the path diagram
+    assert "Vol crush" in html or "Reclaims" in html
+    assert "Open full card" in html
+
+
+def test_workspace_suggestions_strip_and_empty_scenarios():
+    """R5/R6: suggestions strip from run fields; empty scenario region when none."""
+    from catalyst_desk.desk import desk_home
+
+    r = _result()
+    r.dossier.social["reddit"] = Feed("Reddit", False, {}, note="timed out")
+    desk = desk_home.build([r])
+    html = desk_home.render_detail(desk, "PCVX")
+    assert "workspace-suggestions" in html or "suggestions" in html
+    assert "kill" in html.lower() or "72" in html or "Invalidat" in html or "close above" in html
+
+    empty = desk_home.build([_result()])
+    empty["tickers"][0]["scenarios"] = []
+    empty_html = desk_home.render_detail(empty, "PCVX")
+    assert "workspace-scenarios" in empty_html
+    assert "No scenarios" in empty_html or "no scenarios" in empty_html.lower()
+    assert "scenario-bar" not in empty_html
+
+
+def test_workspace_escapes_scenario_and_suggestion_markup():
+    """R9: scenario names and suggestion/kill text are escaped in the workspace."""
+    from catalyst_desk.desk import desk_home
+
+    r = _result()
+    r.state = {"call": {**CALL,
+                        "invalidation": "break <img src=x>",
+                        "scenarios": [
+                            {"name": "Up <b>fast</b>", "direction": "up",
+                             "probability_pct": 60, "move_pct": 10, "trigger": "t <i>1</i>"},
+                            {"name": "Down", "direction": "down",
+                             "probability_pct": 40, "move_pct": -8, "trigger": "t2"},
+                        ]}}
+    desk = desk_home.build([r])
+    html = desk_home.render_detail(desk, "PCVX")
+    assert "Up &lt;b&gt;fast&lt;/b&gt;" in html
+    assert "<b>fast</b>" not in html
+    assert "&lt;img" in html
+    assert "<img src=x>" not in html

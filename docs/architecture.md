@@ -19,14 +19,14 @@ flowchart LR
   Flags --> Graph[LangGraph analysts, bull, bear, judge]
   Graph --> Math[decision.decide]
   Math --> HTML[report.html desk.json calls.jsonl]
-  HTML --> Dash[localhost dashboard board]
+  HTML --> Dash[localhost command board + workspace]
 ```
 
 1. **Collect, in code.** `desk/signals.py` `collect()` fetches every source in parallel and builds a `Dossier`. A missing source is a gap, not silence.
 2. **Score, in code.** `compute_signals()` writes finance-attention, consumer, and event scores (0–100) plus flags such as `AWARENESS_GAP` and `CROWDED_BULLISH`.
 3. **Agents.** `desk/runner.py` `build_graph()` runs five analysts in parallel on the quick model (Trend Spotter, Social Pulse, Event Scanner, Flow Reader, Radar), then a bull and a bear debate, then the Catalyst Judge on the deep model. The judge is sampled (`judge_samples`, default 2) and averaged in `desk/schemas.py`.
 4. **Arithmetic, in code.** `desk/decision.py` turns the judge's scenarios plus the sentiment board into raw chance, usable chance, bias (Up / Down / Mixed / Flat), and action (Setup / Wait / No edge, or Crowded when hype is pump risk). Weights and gates are also written in `docs/features/decision.md`. The older copy is `docs/archive/DESK_SPEC.md`.
-5. **Write.** `desk/html_report.py` and `desk/report.py` write `report.html`, `summary.md`, per-ticker markdown, and `run.json` under `~/.catalyst-desk/reports/` (override `CATALYST_RESULTS_DIR`). `desk/desk_home.py` also writes `desk.json` (board + detail payloads). `desk/track.py` appends the call to `track/calls.jsonl`. `catalyst --dashboard` (alias `datalish`) opens the signal board for the newest run at `http://127.0.0.1:8787/catalyst-desk` (full card via `report.html`).
+5. **Write.** `desk/html_report.py` and `desk/report.py` write `report.html`, `summary.md`, per-ticker markdown, and `run.json` under `~/.catalyst-desk/reports/` (override `CATALYST_RESULTS_DIR`). `desk/desk_home.py` also writes `desk.json` (command-board overview, mosaic cues, scenarios, suggestions). `desk/track.py` appends the call to `track/calls.jsonl`. `catalyst --dashboard` (alias `datalish`) opens the command board for the newest run at `http://127.0.0.1:8787/catalyst-desk` (ticker workspace on click; full card via `report.html`).
 
 ## Modules
 
@@ -41,9 +41,9 @@ flowchart LR
 | `catalyst_desk/desk/hype.py` | Platform table, phase, pump vs building |
 | `catalyst_desk/desk/outlook.py` | Plain-language brief and evidence checklist |
 | `catalyst_desk/desk/html_report.py` | The HTML card |
-| `catalyst_desk/desk/desk_home.py` | `desk.json` builders and board/detail HTML for the dashboard home |
+| `catalyst_desk/desk/desk_home.py` | `desk.json` builders and command-board / ticker-workspace HTML |
 | `catalyst_desk/desk/watchlist.py` | Personal watchlist file load and batch merge |
-| `catalyst_desk/desk/dashboard.py` | Localhost desk shell (stdlib HTTP server; board from `desk.json`) |
+| `catalyst_desk/desk/dashboard.py` | Localhost desk shell (stdlib HTTP server; board + workspace from `desk.json`) |
 | `catalyst_desk/desk/track.py` | Saved calls and later scorecard |
 | `catalyst_desk/dataflows/sources/` | Consumer, social, hype, events, Massive, price/options, Street |
 | `catalyst_desk/dataflows/vendors/` | Yahoo, SEC EDGAR, Reddit, Polymarket HTTP |
@@ -85,8 +85,9 @@ No code moves in this list. Each step is its own Plan → Build → /ship, and n
 
 ## Decisions
 
-Confirmed 2026-10-08; desk home added 2026-11-21.
+Confirmed 2026-10-08; desk home added 2026-11-21; interactive desk 2026-11-21.
 
+- 2026-11-21 · Interactive desk: command board (overview + Massive mosaic chips) and ticker workspace (judgment, mosaic, scenario bars + gate marks, suggestions from frozen fields) · Stdlib HTML/CSS only; still no live Massive from the dashboard · Alternative: SPA + chart library. Spec: `docs/features/interactive-desk.md`.
 - 2026-11-21 · Remote desk produce/store: GitHub Actions weekday slots publish schedule + `desk.json` to a private `state` branch · Worker view is a follow-up · Spec: `docs/features/remote-desk-board.md`.
 - 2026-11-21 · Massive board enrichment (rel volume, 5D/20D, Massive earnings date, trigger badge, watchlist, detail strip) is written into `desk.json` at report time · Dashboard still never calls Massive · Absolute returns, not vs-peers, on the board · Spec: `docs/features/massive-board-enrichment.md`.
 - 2026-11-21 · Dashboard home is a signal board from saved `desk.json`, not the report iframe · Dashboard stays a file server with no live vendors; older runs without `desk.json` fall back to the iframe · Alternative: enrich only `report.html` and keep the iframe as home. Spec: `docs/features/desk-home.md`.
