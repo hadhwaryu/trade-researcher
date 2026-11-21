@@ -77,4 +77,4 @@ Open the Worker dashboard URL on phone or laptop. Enter the access secret once. 
 
 ## History
 
-- 2026-11-21 · `.cursor/plans/archive/remote-desk-publish.md` · publish slice (R1–R3); Worker R4–R11 still open
+- 2026-11-21 · `.cursor/plans/archive/remote-desk-publish.md` · https://github.com/hadhwaryu/catalyst-desk/pull/12 · publish slice (R1–R3); Worker R4–R11 still open
