@@ -135,3 +135,190 @@ def test_human_when():
     assert dashboard.human_when("2026-10-07_174511") == "7 Oct · 5:45 PM MDT"
     # January is standard time.
     assert dashboard.human_when("2026-01-15_093000") == "15 Jan · 9:30 AM MST"
+
+
+def _desk_json(folder: Path, tickers: list[str]) -> None:
+    rows = []
+    for i, t in enumerate(tickers, 1):
+        rows.append({
+            "rank": i, "ticker": t, "price": "$10.00", "today": "+1.0%",
+            "decision": "Up · Setup (3/3)", "usable": "60% usable up",
+            "why": f"{t} catalyst", "verdict": "Go", "action": "Setup", "bias": "Up",
+            "target": "$11.00", "gates": [], "sentiment": 20, "sentiment_lean": "leans up",
+            "board": [{"source": "News", "arrow": "↑", "detail": "tone", "has_data": True}],
+            "gaps": [], "gap_count": 0, "has_gaps": False,
+            "massive": {
+                "available": True,
+                "tone": {"kind": "support", "head": "leans up", "sub": ""},
+                "shorts": {"kind": "mixed", "head": "—", "sub": ""},
+                "peers": {"kind": "mixed", "head": "+0.0 pts", "sub": ""},
+                "stories": [], "deals": [],
+            },
+            "rel_volume": "2.0x", "ret_5d": "+1.0%", "ret_20d": "+3.0%",
+            "earnings": "2026-11-01", "trigger": "Massive movers", "watchlist": False,
+            "massive_strip": {
+                "session_range": "$9.00 – $10.50",
+                "peers": [], "deals": [],
+                "news_since_last_run": 0, "news_since_last_run_label": "no prior run",
+            },
+        })
+    (folder / "desk.json").write_text(
+        json.dumps({"as_of": folder.name[:10], "tickers": rows}), encoding="utf-8")
+
+
+def test_desk_home_shows_signal_board_not_report_iframe(tmp_path):
+    root = tmp_path / "catalyst"
+    folder = _run(root, "2026-10-07_174511", ["NVDA", "META"],
+                  setups=["Up · Setup", "Up · Wait"])
+    _desk_json(folder, ["NVDA", "META"])
+    page = dashboard._shell(
+        dashboard.list_runs(root), None, host="127.0.0.1", port=8787, root=root)
+    assert 'class="desk-board"' in page
+    assert "NVDA" in page and "META" in page
+    assert 'src="/run/2026-10-07_174511/report.html"' not in page
+    assert "<iframe" not in page
+
+
+def test_serving_desk_does_not_call_massive(tmp_path, monkeypatch):
+    from catalyst_desk.dataflows.sources import massive
+
+    root = tmp_path / "catalyst"
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up · Setup"])
+    _desk_json(folder, ["NVDA"])
+
+    def boom(*_a, **_k):
+        raise AssertionError("dashboard must not call Massive")
+
+    monkeypatch.setattr(massive, "rail_from_dossier", boom)
+    monkeypatch.setattr(massive, "get", boom)
+    monkeypatch.setattr(massive, "calendar", boom)
+    page = dashboard._shell(
+        dashboard.list_runs(root), "2026-10-07_174511",
+        host="127.0.0.1", port=8787, root=root)
+    assert 'class="desk-board"' in page
+    assert "Rel vol" in page
+    assert "2.0x" in page
+
+
+def test_desk_home_falls_back_to_iframe_without_desk_json(tmp_path):
+    root = tmp_path / "catalyst"
+    _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up · Setup"])
+    page = dashboard._shell(
+        dashboard.list_runs(root), None, host="127.0.0.1", port=8787, root=root)
+    assert 'src="/run/2026-10-07_174511/report.html"' in page
+    assert 'class="desk-board"' not in page
+
+
+def test_detail_pane_shows_judgment_massive_board_gaps(tmp_path):
+    root = tmp_path / "catalyst"
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up · Setup"])
+    payload = {
+        "as_of": "2026-10-07",
+        "tickers": [{
+            "rank": 1, "ticker": "NVDA", "price": "$100.00", "today": "+2.0%",
+            "decision": "Up · Setup (3/3)", "usable": "61% usable up",
+            "why": "Chips <b>hot</b>", "verdict": "Go", "action": "Setup", "bias": "Up",
+            "target": "$110.00",
+            "gates": [{"name": "Chance", "mark": "✓", "detail": "ok"}],
+            "sentiment": 22, "sentiment_lean": "leans up",
+            "board": [{"source": "News", "arrow": "↑", "detail": "wire", "has_data": True}],
+            "gaps": ["Reddit: timed out"], "gap_count": 1, "has_gaps": True,
+            "massive": {
+                "available": True,
+                "tone": {"kind": "support", "head": "leans up", "sub": "skew"},
+                "shorts": {"kind": "mixed", "head": "8%", "sub": ""},
+                "peers": {"kind": "fight", "head": "-2.0 pts", "sub": "lagging"},
+                "stories": [{"date": "2026-10-06", "publisher": "Reuters",
+                             "title": "Deal <i>done</i>", "kind": "wire", "url": "", "tags": ["M&A"]}],
+                "deals": [],
+            },
+            "rel_volume": "—", "ret_5d": "—", "ret_20d": "—",
+            "earnings": "—", "trigger": "—", "watchlist": False,
+            "massive_strip": {
+                "session_range": "$95.00 – $102.00",
+                "peers": [{"ticker": "AMD", "ret_5d_pct": 1.0}],
+                "deals": [],
+                "news_since_last_run": 0, "news_since_last_run_label": "no prior run",
+            },
+        }],
+    }
+    (folder / "desk.json").write_text(json.dumps(payload), encoding="utf-8")
+    page = dashboard._shell(
+        dashboard.list_runs(root), "2026-10-07_174511",
+        host="127.0.0.1", port=8787, root=root, ticker="NVDA")
+    assert 'class="desk-detail"' in page
+    assert "Go" in page and "61% usable up" in page
+    assert "Wire &amp; tape (Massive)" in page
+    assert "Session range" in page and "$95.00" in page
+    assert "News since last run" in page
+    assert "Sentiment board" in page
+    assert "Data gaps" in page and "Reddit: timed out" in page
+    assert "Chips &lt;b&gt;hot&lt;/b&gt;" in page
+    assert "<b>hot</b>" not in page
+    assert "Deal &lt;i&gt;done&lt;/i&gt;" in page
+
+
+def test_detail_offers_full_card_link(tmp_path):
+    root = tmp_path / "catalyst"
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up · Setup"])
+    _desk_json(folder, ["NVDA"])
+    page = dashboard._shell(
+        dashboard.list_runs(root), "2026-10-07_174511",
+        host="127.0.0.1", port=8787, root=root, ticker="NVDA")
+    assert 'href="/run/2026-10-07_174511/report.html#NVDA"' in page
+    assert "Open full card" in page
+    assert "← Board" in page
+
+
+def test_detail_renders_gates(tmp_path):
+    root = tmp_path / "catalyst"
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up · Setup"])
+    payload = {
+        "as_of": "2026-10-07",
+        "tickers": [{
+            "rank": 1, "ticker": "NVDA", "price": "$1", "today": "—",
+            "decision": "Up · Setup (3/3)", "usable": "61% usable up",
+            "why": "", "verdict": "Go", "gates": [
+                {"name": "Chance", "mark": "✓", "detail": "edge clear"},
+            ],
+            "sentiment": 0, "sentiment_lean": "mixed", "board": [],
+            "gaps": [], "gap_count": 0, "has_gaps": False,
+            "massive": {"available": False, "gap": "—"},
+        }],
+    }
+    (folder / "desk.json").write_text(json.dumps(payload), encoding="utf-8")
+    page = dashboard._shell(
+        dashboard.list_runs(root), "2026-10-07_174511",
+        host="127.0.0.1", port=8787, root=root, ticker="NVDA")
+    assert "Chance" in page and "edge clear" in page
+
+
+def test_board_row_href_encodes_plus_in_ticker(tmp_path):
+    """`+` in a query value is a space unless percent-encoded."""
+    from catalyst_desk.desk import desk_home
+
+    desk = {"tickers": [{
+        "rank": 1, "ticker": "BRK+B", "price": "—", "today": "—",
+        "decision": "Flat · No edge", "usable": "—", "why": "",
+        "sentiment": 0, "sentiment_lean": "mixed",
+        "gaps": [], "gap_count": 0, "has_gaps": False,
+        "massive": {"available": False, "gap": "—"},
+    }]}
+    board = desk_home.render_board(
+        desk, run_id="2026-10-07_174511", board_path="/catalyst-desk")
+    assert "ticker=BRK%2BB" in board
+    assert "ticker=BRK+B" not in board
+
+    root = tmp_path / "catalyst"
+    folder = _run(root, "2026-10-07_174511", ["BRK+B"], setups=["Flat · No edge"])
+    payload = {"as_of": "2026-10-07", "tickers": [desk["tickers"][0] | {
+        "verdict": "No", "gates": [], "board": [], "target": "—",
+    }]}
+    (folder / "desk.json").write_text(json.dumps(payload), encoding="utf-8")
+    from urllib.parse import parse_qs
+    qs = parse_qs("run=2026-10-07_174511&ticker=BRK%2BB")
+    page = dashboard._shell(
+        dashboard.list_runs(root), qs["run"][0],
+        host="127.0.0.1", port=8787, root=root, ticker=qs["ticker"][0])
+    assert 'class="desk-detail"' in page
+    assert 'data-ticker="BRK+B"' in page

@@ -200,6 +200,33 @@ def _rating_action_headlines(articles: list) -> list[dict]:
     return out
 
 
+# ------------------------------------------------------------------- calendar
+
+def calendar(ticker: str, as_of: str) -> Block:
+    """Next earnings date from Massive (Benzinga earnings), when the plan includes it."""
+    title = "Massive earnings calendar"
+    try:
+        data = get("/benzinga/v1/earnings", {
+            "ticker": ticker.upper(),
+            "date.gte": as_of,
+            "limit": 5,
+            "sort": "date.asc",
+        })
+    except (requests.RequestException, ValueError) as exc:
+        return _unavailable(title, exc)
+    rows = data.get("results") or data.get("data") or []
+    next_date = None
+    for row in rows:
+        raw = row.get("date") or row.get("earnings_date") or row.get("reportDate") or ""
+        day = str(raw)[:10]
+        if len(day) == 10 and day >= as_of:
+            next_date = day
+            break
+    if not next_date:
+        return Block(title, True, {"next_earnings": None}, note="no upcoming Massive earnings date")
+    return Block(title, True, {"next_earnings": next_date})
+
+
 # --------------------------------------------------------------------- profile
 
 def profile(ticker: str, as_of: str) -> Block:

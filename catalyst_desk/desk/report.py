@@ -122,7 +122,8 @@ def _ticker_markdown(r: CatalystResult) -> str:
 
 
 def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, discovered: dict | None = None,
-                  screened: list[tuple[str, str, str]] | None = None) -> Path:
+                  screened: list[tuple[str, str, str]] | None = None,
+                  watchlist: set[str] | None = None) -> Path:
     """summary.md, report.html (the page to read), one Markdown file per ticker and run.json, in a new folder."""
     from zoneinfo import ZoneInfo
     folder = Path(results_dir) / "catalyst" / f"{as_of}_{datetime.now(ZoneInfo('America/Denver')):%H%M%S}"
@@ -152,6 +153,13 @@ def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, d
     record = track.review(results_dir, today, flow.prices).html()
     (folder / "report.html").write_text(
         render(results, as_of, screened, record, lookback=lookback_html), encoding="utf-8")
+    from .desk_home import find_prior_desk, write_desk_json
+
+    write_desk_json(
+        folder, results, as_of,
+        watchlist=watchlist,
+        prior_desk=find_prior_desk(results_dir, folder),
+    )
     for r in results:
         (folder / f"{safe_ticker_component(r.ticker)}.md").write_text(_ticker_markdown(r), encoding="utf-8")
     payload = [{"ticker": r.ticker, "error": r.error, "seconds": r.seconds, "call": r.call, "derived": r.derived,
