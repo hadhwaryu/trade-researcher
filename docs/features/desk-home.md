@@ -79,4 +79,4 @@ No new secrets or env vars. No live vendor I/O from the dashboard. Each new run 
 
 ## History
 
-- 2026-11-21 · `.cursor/plans/archive/desk-home.md` · built; awaiting PR
+- 2026-11-21 · `.cursor/plans/archive/desk-home.md` · [#10](https://github.com/hadhwaryu/catalyst-desk/pull/10)
