@@ -152,6 +152,8 @@ def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, d
     record = track.review(results_dir, today, flow.prices).html()
     (folder / "report.html").write_text(
         render(results, as_of, screened, record, lookback=lookback_html), encoding="utf-8")
+    from .desk_home import write_desk_json
+    write_desk_json(folder, results, as_of)
     for r in results:
         (folder / f"{safe_ticker_component(r.ticker)}.md").write_text(_ticker_markdown(r), encoding="utf-8")
     payload = [{"ticker": r.ticker, "error": r.error, "seconds": r.seconds, "call": r.call, "derived": r.derived,

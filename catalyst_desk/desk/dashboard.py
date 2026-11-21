@@ -1,8 +1,9 @@
 """Localhost dashboard for Catalyst Desk reports.
 
 Serves ``http://127.0.0.1:8787/catalyst-desk`` (default): two-pane desk chrome —
-runs on the left, the selected ``report.html`` filling the rest. No extra
-packages — stdlib ``http.server`` only. The ``datalish`` console script is a thin alias.
+runs on the left, the signal board (from ``desk.json``) or detail pane on the
+right; full card via ``report.html``. No extra packages — stdlib ``http.server``
+only. The ``datalish`` console script is a thin alias.
 """
 
 from __future__ import annotations
@@ -161,9 +162,37 @@ def list_runs(root: Path) -> list[dict]:
     return out
 
 
+def _main_pane(root: Path | None, chosen: str | None, ticker: str | None) -> str:
+    """Signal board / detail from desk.json, or report iframe when desk.json is missing."""
+    if not chosen:
+        return (
+            '<div class="empty">No reports yet. Run <code>catalyst NVDA,AAPL</code> '
+            "(or a scan) and refresh this page.</div>"
+        )
+    desk = None
+    if root is not None:
+        from catalyst_desk.desk import desk_home
+        desk = desk_home.load_desk(Path(root) / chosen)
+    if not desk:
+        return f'<iframe title="Catalyst report" src="/run/{chosen}/report.html"></iframe>'
+    from catalyst_desk.desk import desk_home
+    if ticker:
+        detail = desk_home.render_detail(desk, ticker, run_id=chosen)
+        back = f'<p class="desk-back"><a href="{DASHBOARD_PATH}?run={chosen}">← Board</a></p>'
+        return f'<div class="desk-main">{back}{detail}</div>'
+    board = desk_home.render_board(desk, run_id=chosen, board_path=DASHBOARD_PATH)
+    script = (
+        "<script>(function(){document.querySelectorAll('tr.desk-pick[data-href]').forEach("
+        "function(row){row.style.cursor='pointer';row.addEventListener('click',function(){"
+        "location.href=row.getAttribute('data-href');});});})();</script>"
+    )
+    return f'<div class="desk-main">{board}{script}</div>'
+
+
 def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
            day: str | None = None, slots: list[dict] | None = None,
-           selected_slot: str | None = None) -> str:
+           selected_slot: str | None = None, root: Path | None = None,
+           ticker: str | None = None) -> str:
     del host, port  # URL lives in the address bar; keep the header human.
     slots = [s for s in (slots or []) if s.get("status") in {"missed", "failed", "ran"}]
     if day and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
@@ -228,13 +257,11 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
                 )
     if missed_hit:
         iframe = f'<div class="empty">{missed_hit["status"]}</div>'
-    elif chosen:
-        iframe = f'<iframe title="Catalyst report" src="/run/{chosen}/report.html"></iframe>'
     else:
-        iframe = (
-            '<div class="empty">No reports yet. Run <code>catalyst NVDA,AAPL</code> '
-            "(or a scan) and refresh this page.</div>"
-        )
+        safe_ticker = None
+        if ticker and re.fullmatch(r"[A-Za-z0-9._^=+-]{1,32}", ticker):
+            safe_ticker = ticker
+        iframe = _main_pane(root, chosen, safe_ticker)
     if chosen_row:
         n = len(chosen_row["tickers"])
         latest_bit = " · latest" if latest and chosen == latest["id"] else ""
@@ -305,6 +332,22 @@ a.run .meta {{ font-size: .65rem; color: var(--ink3, #8a8984); }}
   min-width: 0; min-height: 0; background: #fff; display: flex; flex-direction: column;
 }}
 iframe {{ flex: 1; width: 100%; border: 0; display: block; background: #fff; }}
+.desk-main {{
+  flex: 1; min-height: 0; overflow: auto; padding: 12px 16px 24px; background: #fff;
+}}
+.desk-board {{ width: 100%; border-collapse: collapse; font-size: .82rem; }}
+.desk-board th, .desk-board td {{
+  border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left;
+  vertical-align: top; font-variant-numeric: tabular-nums;
+}}
+.desk-board th {{ font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }}
+.desk-board .t {{ font-weight: 700; }}
+.desk-board .why {{ max-width: 18rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+.desk-board tr.desk-pick:hover {{ background: var(--accent-soft); }}
+.desk-detail .verdict {{ font-size: 1.6rem; font-weight: 700; margin: 0 0 4px; }}
+.desk-detail .massive .tape {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }}
+.desk-back {{ margin: 0 0 12px; }}
+.desk-back a, a.full-card {{ color: var(--accent); }}
 .empty {{
   margin: auto; padding: 48px 24px; text-align: center; color: var(--muted); max-width: 28rem;
 }}
@@ -365,10 +408,11 @@ class DashboardHandler(BaseHTTPRequestHandler):
             selected = (qs.get("run") or [None])[0]
             day = (qs.get("day") or [None])[0]
             selected_slot = (qs.get("slot") or [None])[0]
+            ticker = (qs.get("ticker") or [None])[0]
             from catalyst_desk.desk.schedule import load_slots
             slots = load_slots(str(self.root.parent))
             body = _shell(runs, selected, host=self.host, port=self.port, day=day, slots=slots,
-                          selected_slot=selected_slot).encode("utf-8")
+                          selected_slot=selected_slot, root=self.root, ticker=ticker).encode("utf-8")
             self._send(200, "text/html; charset=utf-8", body)
             return
 

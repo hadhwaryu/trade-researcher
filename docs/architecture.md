@@ -1,6 +1,6 @@
 # Architecture
 
-_Last updated: 2026-10-08_
+_Last updated: 2026-11-21_
 
 ## What this is
 
@@ -18,15 +18,15 @@ flowchart LR
   Collect --> Flags[compute_signals]
   Flags --> Graph[LangGraph analysts, bull, bear, judge]
   Graph --> Math[decision.decide]
-  Math --> HTML[report.html and calls.jsonl]
-  HTML --> Dash[localhost dashboard]
+  Math --> HTML[report.html desk.json calls.jsonl]
+  HTML --> Dash[localhost dashboard board]
 ```
 
 1. **Collect, in code.** `desk/signals.py` `collect()` fetches every source in parallel and builds a `Dossier`. A missing source is a gap, not silence.
 2. **Score, in code.** `compute_signals()` writes finance-attention, consumer, and event scores (0–100) plus flags such as `AWARENESS_GAP` and `CROWDED_BULLISH`.
 3. **Agents.** `desk/runner.py` `build_graph()` runs five analysts in parallel on the quick model (Trend Spotter, Social Pulse, Event Scanner, Flow Reader, Radar), then a bull and a bear debate, then the Catalyst Judge on the deep model. The judge is sampled (`judge_samples`, default 2) and averaged in `desk/schemas.py`.
 4. **Arithmetic, in code.** `desk/decision.py` turns the judge's scenarios plus the sentiment board into raw chance, usable chance, bias (Up / Down / Mixed / Flat), and action (Setup / Wait / No edge, or Crowded when hype is pump risk). Weights and gates are also written in `docs/features/decision.md`. The older copy is `docs/archive/DESK_SPEC.md`.
-5. **Write.** `desk/html_report.py` and `desk/report.py` write `report.html`, `summary.md`, per-ticker markdown, and `run.json` under `~/.catalyst-desk/reports/` (override `CATALYST_RESULTS_DIR`). `desk/track.py` appends the call to `track/calls.jsonl`. `catalyst --dashboard` (alias `datalish`) serves the newest report at `http://127.0.0.1:8787/catalyst-desk`.
+5. **Write.** `desk/html_report.py` and `desk/report.py` write `report.html`, `summary.md`, per-ticker markdown, and `run.json` under `~/.catalyst-desk/reports/` (override `CATALYST_RESULTS_DIR`). `desk/desk_home.py` also writes `desk.json` (board + detail payloads). `desk/track.py` appends the call to `track/calls.jsonl`. `catalyst --dashboard` (alias `datalish`) opens the signal board for the newest run at `http://127.0.0.1:8787/catalyst-desk` (full card via `report.html`).
 
 ## Modules
 
@@ -41,7 +41,8 @@ flowchart LR
 | `catalyst_desk/desk/hype.py` | Platform table, phase, pump vs building |
 | `catalyst_desk/desk/outlook.py` | Plain-language brief and evidence checklist |
 | `catalyst_desk/desk/html_report.py` | The HTML card |
-| `catalyst_desk/desk/dashboard.py` | Localhost report browser (stdlib HTTP server) |
+| `catalyst_desk/desk/desk_home.py` | `desk.json` builders and board/detail HTML for the dashboard home |
+| `catalyst_desk/desk/dashboard.py` | Localhost desk shell (stdlib HTTP server; board from `desk.json`) |
 | `catalyst_desk/desk/track.py` | Saved calls and later scorecard |
 | `catalyst_desk/dataflows/sources/` | Consumer, social, hype, events, Massive, price/options, Street |
 | `catalyst_desk/dataflows/vendors/` | Yahoo, SEC EDGAR, Reddit, Polymarket HTTP |
@@ -83,8 +84,9 @@ No code moves in this list. Each step is its own Plan → Build → /ship, and n
 
 ## Decisions
 
-Confirmed 2026-10-08.
+Confirmed 2026-10-08; desk home added 2026-11-21.
 
+- 2026-11-21 · Dashboard home is a signal board from saved `desk.json`, not the report iframe · Dashboard stays a file server with no live vendors; older runs without `desk.json` fall back to the iframe · Alternative: enrich only `report.html` and keep the iframe as home. Spec: `docs/features/desk-home.md`.
 - 2026-10-08 · Probabilities are computed in code from the judge's scenarios, the sentiment board, and the stock's own similar-week history · So a model cannot invent the headline chance · Alternative: ask the judge for the final percent. The code path is `decision.py` and `schemas.derive`.
 - 2026-10-08 · The News row uses Massive `net_tone` when that source rated articles · If Massive has no articles, Yahoo headlines occupy the row at strength 0 and do not invent a direction · Alternative: drop News entirely without a Massive key, or score Yahoo headlines with a lexicon.
 - 2026-10-08 · Default models are DeepSeek: `deepseek-flash` for analysts and debaters, `deepseek-v4-pro` for the judge · One required key; other providers are optional · Alternative: OpenAI as the default.
