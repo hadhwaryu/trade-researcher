@@ -64,6 +64,8 @@ def build_default_config() -> dict:
         "data_cache_dir": os.getenv("CATALYST_CACHE_DIR") or os.path.join(_HOME, "cache"),
         # {"TICKER": ["Wikipedia title", ...]}: the brand pages to read, in place of the Wikidata lookup.
         "brands_file": os.getenv("CATALYST_BRANDS_FILE") or os.path.join(_HOME, "brands.json"),
+        # One ticker per line; always included in analyze/scan batches when the file exists.
+        "watchlist_file": os.getenv("CATALYST_WATCHLIST_FILE") or os.path.join(_HOME, "watchlist.txt"),
         # Models: the quick tier serves the analysts and debaters, the deep tier the judge.
         "llm_provider": "deepseek",
         "quick_think_llm": "deepseek-flash",

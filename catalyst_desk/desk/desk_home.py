@@ -34,6 +34,114 @@ def _price_today(dossier) -> tuple[str, str]:
     return price, today
 
 
+def _pct_or_gap(value) -> str:
+    if value is None:
+        return "—"
+    try:
+        return f"{float(value):+.1f}%"
+    except (TypeError, ValueError):
+        return "—"
+
+
+def _rel_volume(dossier) -> str:
+    if not dossier:
+        return "—"
+    v = dossier.m("price").get("volume_vs_prior")
+    if v is None:
+        return "—"
+    try:
+        return f"{float(v):.1f}x"
+    except (TypeError, ValueError):
+        return "—"
+
+
+def _earnings_cue(dossier) -> str:
+    if not dossier:
+        return "—"
+    day = (dossier.m("massive_calendar") or {}).get("next_earnings")
+    if not day or not str(day)[0:1].isdigit():
+        return "—"
+    return str(day)[:10]
+
+
+def _massive_trigger_badge(result: CatalystResult) -> str:
+    verification = getattr(result, "verification", None)
+    sources = list(getattr(verification, "sources", None) or [])
+    for src in sources:
+        if str(src).startswith("Massive"):
+            return str(src)
+    return "—"
+
+
+def _session_range(dossier) -> str:
+    if not dossier:
+        return "—"
+    p = dossier.m("price")
+    high, low = p.get("high"), p.get("low")
+    if high is None or low is None:
+        return "—"
+    try:
+        return f"${float(low):,.2f} – ${float(high):,.2f}"
+    except (TypeError, ValueError):
+        return "—"
+
+
+def _peer_strip(dossier) -> list[dict[str, Any]]:
+    if not dossier:
+        return []
+    rows = (dossier.m("peers") or {}).get("peer_rows") or []
+    out = []
+    for row in rows[:6]:
+        out.append({
+            "ticker": row.get("ticker") or "",
+            "ret_5d_pct": row.get("ret_5d_pct"),
+            "ret_20d_pct": row.get("ret_20d_pct"),
+        })
+    return out
+
+
+def _prior_story_cutoff(prior_desk: dict[str, Any] | None, ticker: str) -> str | None:
+    """Latest story date for ``ticker`` in a prior desk.json; None if that ticker was absent."""
+    if not prior_desk:
+        return None
+    for row in prior_desk.get("tickers") or []:
+        if row.get("ticker") != ticker:
+            continue
+        dates = [str(s.get("date") or "")[:10] for s in (row.get("massive") or {}).get("stories") or []]
+        dates = [d for d in dates if len(d) == 10]
+        if dates:
+            return max(dates)
+        as_of = str(prior_desk.get("as_of") or "")[:10]
+        return as_of if len(as_of) == 10 else None
+    return None
+
+
+def _news_since_last_run(dossier, prior_desk: dict[str, Any] | None, ticker: str) -> tuple[int, str]:
+    if not prior_desk:
+        return 0, "no prior run"
+    cutoff = _prior_story_cutoff(prior_desk, ticker)
+    stories = []
+    if dossier:
+        stories = (dossier.m("massive_news") or {}).get("stories") or []
+    if cutoff is None:
+        return 0, "no prior run"
+    n = sum(1 for s in stories if str(s.get("date") or "")[:10] > cutoff)
+    return n, f"{n} since last run"
+
+
+def _massive_strip(dossier, prior_desk: dict[str, Any] | None, ticker: str,
+                   massive_cues: dict[str, Any]) -> dict[str, Any]:
+    deals = list((massive_cues or {}).get("deals") or [])
+    count, label = _news_since_last_run(dossier, prior_desk, ticker)
+    return {
+        "session_range": _session_range(dossier),
+        "peers": _peer_strip(dossier),
+        "deals": deals,
+        "news_since_last_run": count,
+        "news_since_last_run_label": label,
+    }
+
+
 def _cue(kind: str, head: str, sub: str = "") -> dict[str, str]:
     return {"kind": kind, "head": head, "sub": sub}
 
@@ -115,7 +223,8 @@ def _gates(dec) -> list[dict[str, str]]:
     return out
 
 
-def _ticker_payload(rank: int, result: CatalystResult) -> dict[str, Any] | None:
+def _ticker_payload(rank: int, result: CatalystResult, *, watchlist: set[str] | None = None,
+                    prior_desk: dict[str, Any] | None = None) -> dict[str, Any] | None:
     card = result.outlook
     if not card or not card.decision:
         return None
@@ -124,6 +233,8 @@ def _ticker_payload(rank: int, result: CatalystResult) -> dict[str, Any] | None:
     headline = (getattr(card, "headline", None) or "").strip()
     gaps = list(result.dossier.gaps()) if result.dossier else []
     usable = dec.usable_text() if hasattr(dec, "usable_text") else dec.chance_text()
+    p = result.dossier.m("price") if result.dossier else {}
+    massive = _massive_cues(result.dossier, dec)
     return {
         "rank": rank,
         "ticker": result.ticker,
@@ -143,11 +254,19 @@ def _ticker_payload(rank: int, result: CatalystResult) -> dict[str, Any] | None:
         "gaps": gaps,
         "gap_count": len(gaps),
         "has_gaps": bool(gaps),
-        "massive": _massive_cues(result.dossier, dec),
+        "massive": massive,
+        "rel_volume": _rel_volume(result.dossier),
+        "ret_5d": _pct_or_gap(p.get("ret_5d_pct")),
+        "ret_20d": _pct_or_gap(p.get("ret_20d_pct")),
+        "earnings": _earnings_cue(result.dossier),
+        "trigger": _massive_trigger_badge(result),
+        "watchlist": bool(watchlist and result.ticker in watchlist),
+        "massive_strip": _massive_strip(result.dossier, prior_desk, result.ticker, massive),
     }
 
 
-def board_rows(results: list[CatalystResult]) -> list[dict[str, Any]]:
+def board_rows(results: list[CatalystResult], *, watchlist: set[str] | None = None,
+               prior_desk: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     """One board row per analysed ticker, strongest-first (same order as the report landing)."""
     rows = summary_rows(results)
     by_ticker = {r.ticker: r for r in results}
@@ -156,22 +275,42 @@ def board_rows(results: list[CatalystResult]) -> list[dict[str, Any]]:
         r = by_ticker.get(row["ticker"])
         if not r:
             continue
-        payload = _ticker_payload(row["rank"], r)
+        payload = _ticker_payload(row["rank"], r, watchlist=watchlist, prior_desk=prior_desk)
         if payload:
             out.append(payload)
     return out
 
 
-def build(results: list[CatalystResult], *, as_of: str = "") -> dict[str, Any]:
+def build(results: list[CatalystResult], *, as_of: str = "",
+          watchlist: set[str] | None = None,
+          prior_desk: dict[str, Any] | None = None) -> dict[str, Any]:
     """Full desk.json payload for a run."""
-    tickers = board_rows(results)
+    tickers = board_rows(results, watchlist=watchlist, prior_desk=prior_desk)
     return {"as_of": as_of, "tickers": tickers}
 
 
-def write_desk_json(folder: Path, results: list[CatalystResult], as_of: str) -> Path:
+def find_prior_desk(results_dir: str | Path, current_folder: Path | None = None) -> dict[str, Any] | None:
+    """Newest desk.json under the catalyst reports tree that is not ``current_folder``."""
+    root = Path(results_dir) / "catalyst"
+    if not root.is_dir():
+        return None
+    folders = sorted((p for p in root.iterdir() if p.is_dir()), reverse=True)
+    for folder in folders:
+        if current_folder and folder.resolve() == Path(current_folder).resolve():
+            continue
+        data = load_desk(folder)
+        if data:
+            return data
+    return None
+
+
+def write_desk_json(folder: Path, results: list[CatalystResult], as_of: str,
+                    watchlist: set[str] | None = None,
+                    prior_desk: dict[str, Any] | None = None) -> Path:
     path = Path(folder) / "desk.json"
     path.write_text(
-        json.dumps(build(results, as_of=as_of), indent=2, ensure_ascii=False, default=str),
+        json.dumps(build(results, as_of=as_of, watchlist=watchlist, prior_desk=prior_desk),
+                   indent=2, ensure_ascii=False, default=str),
         encoding="utf-8",
     )
     return path
@@ -216,15 +355,23 @@ def render_board(desk: dict[str, Any], *, run_id: str = "",
                 f' data-href="{_escape(board_path)}?run={quote(run_id, safe="")}'
                 f'&ticker={quote(ticker, safe="")}"'
             )
+        watch_cell = _escape(ticker)
+        if row.get("watchlist"):
+            watch_cell = f'{watch_cell} <span class="wl">★</span>'
         body.append(
             f'<tr class="desk-pick" data-ticker="{_escape(ticker)}"{href}>'
             f'<td>{_escape(row.get("rank"))}</td>'
-            f'<td class="t">{_escape(ticker)}</td>'
+            f'<td class="t">{watch_cell}</td>'
             f'<td>{_escape(row.get("price") or "—")}</td>'
             f'<td class="small muted">{_escape(row.get("today") or "—")}</td>'
             f'<td>{_escape(row.get("decision") or "—")}</td>'
             f'<td>{_escape(row.get("usable") or "—")}</td>'
             f'<td class="why">{why_cell}</td>'
+            f'<td>{_escape(row.get("rel_volume") or "—")}</td>'
+            f'<td>{_escape(row.get("ret_5d") or "—")}</td>'
+            f'<td>{_escape(row.get("ret_20d") or "—")}</td>'
+            f'<td>{_escape(row.get("earnings") or "—")}</td>'
+            f'<td>{_escape(row.get("trigger") or "—")}</td>'
             f'<td>{_cue_cell(massive.get("tone"), gap=not available)}</td>'
             f'<td>{_cue_cell(massive.get("shorts"), gap=not available)}</td>'
             f'<td>{_cue_cell(massive.get("peers"), gap=not available)}</td>'
@@ -236,6 +383,7 @@ def render_board(desk: dict[str, Any], *, run_id: str = "",
         '<table class="desk-board"><thead><tr>'
         "<th>#</th><th>Ticker</th><th>Price</th><th>Today</th>"
         "<th>Decision</th><th>Usable</th><th>Why</th>"
+        "<th>Rel vol</th><th>5D</th><th>20D</th><th>Earn</th><th>Trigger</th>"
         "<th>Tone</th><th>Shorts</th><th>Peers</th>"
         "<th>Sentiment</th><th>Gaps</th>"
         f"</tr></thead><tbody>{''.join(body)}</tbody></table>"
@@ -272,6 +420,24 @@ def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "") -> str
         if gaps else '<p class="muted">No source gaps.</p>'
     )
     massive = row.get("massive") or {}
+    strip = row.get("massive_strip") or {}
+    range_html = (
+        f'<div class="stat"><div class="k">Session range</div>'
+        f'<div class="v">{_escape(strip.get("session_range") or "—")}</div></div>'
+    )
+    news_html = (
+        f'<div class="stat"><div class="k">News since last run</div>'
+        f'<div class="v">{_escape(strip.get("news_since_last_run_label") or "—")}</div></div>'
+    )
+    peer_bits = []
+    for p in strip.get("peers") or []:
+        peer_bits.append(
+            f'{_escape(p.get("ticker") or "")} {_escape(_pct_or_gap(p.get("ret_5d_pct")))}'
+        )
+    peers_html = (
+        f'<p class="small"><b>Peers</b>: {", ".join(peer_bits)}</p>'
+        if peer_bits else '<p class="small muted">Peers: —</p>'
+    )
     if massive.get("available"):
         cues = "".join(
             f'<div class="stat"><div class="k">{_escape(label)}</div>'
@@ -286,20 +452,24 @@ def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "") -> str
                 f'<li>{_escape(s.get("date"))} · {_escape(s.get("publisher"))}: {title}</li>'
             )
         deals = []
-        for s in massive.get("deals") or []:
+        for s in (strip.get("deals") or massive.get("deals") or []):
             deals.append(
                 f'<li>{_escape(s.get("date"))}: {_escape(s.get("title"))} '
                 f'[{_escape(", ".join(s.get("tags") or []))}]</li>'
             )
         massive_html = (
             f'<section class="massive"><h2>Wire &amp; tape (Massive)</h2>'
-            f'<div class="tape">{cues}</div>'
+            f'<div class="tape">{range_html}{news_html}{cues}</div>'
+            f'{peers_html}'
             + (f'<p class="small"><b>Stories</b></p><ul>{"".join(stories)}</ul>' if stories else "")
             + (f'<p class="small"><b>Deals</b></p><ul>{"".join(deals)}</ul>' if deals else "")
             + "</section>"
         )
     else:
-        massive_html = '<section class="massive"><h2>Wire &amp; tape (Massive)</h2><p>—</p></section>'
+        massive_html = (
+            f'<section class="massive"><h2>Wire &amp; tape (Massive)</h2>'
+            f'<div class="tape">{range_html}{news_html}</div>{peers_html}<p>—</p></section>'
+        )
 
     full_href = ""
     if run_id:

@@ -154,6 +154,13 @@ def _desk_json(folder: Path, tickers: list[str]) -> None:
                 "peers": {"kind": "mixed", "head": "+0.0 pts", "sub": ""},
                 "stories": [], "deals": [],
             },
+            "rel_volume": "2.0x", "ret_5d": "+1.0%", "ret_20d": "+3.0%",
+            "earnings": "2026-11-01", "trigger": "Massive movers", "watchlist": False,
+            "massive_strip": {
+                "session_range": "$9.00 – $10.50",
+                "peers": [], "deals": [],
+                "news_since_last_run": 0, "news_since_last_run_label": "no prior run",
+            },
         })
     (folder / "desk.json").write_text(
         json.dumps({"as_of": folder.name[:10], "tickers": rows}), encoding="utf-8")
@@ -184,10 +191,13 @@ def test_serving_desk_does_not_call_massive(tmp_path, monkeypatch):
 
     monkeypatch.setattr(massive, "rail_from_dossier", boom)
     monkeypatch.setattr(massive, "get", boom)
+    monkeypatch.setattr(massive, "calendar", boom)
     page = dashboard._shell(
         dashboard.list_runs(root), "2026-10-07_174511",
         host="127.0.0.1", port=8787, root=root)
     assert 'class="desk-board"' in page
+    assert "Rel vol" in page
+    assert "2.0x" in page
 
 
 def test_desk_home_falls_back_to_iframe_without_desk_json(tmp_path):
@@ -222,6 +232,14 @@ def test_detail_pane_shows_judgment_massive_board_gaps(tmp_path):
                              "title": "Deal <i>done</i>", "kind": "wire", "url": "", "tags": ["M&A"]}],
                 "deals": [],
             },
+            "rel_volume": "—", "ret_5d": "—", "ret_20d": "—",
+            "earnings": "—", "trigger": "—", "watchlist": False,
+            "massive_strip": {
+                "session_range": "$95.00 – $102.00",
+                "peers": [{"ticker": "AMD", "ret_5d_pct": 1.0}],
+                "deals": [],
+                "news_since_last_run": 0, "news_since_last_run_label": "no prior run",
+            },
         }],
     }
     (folder / "desk.json").write_text(json.dumps(payload), encoding="utf-8")
@@ -231,6 +249,8 @@ def test_detail_pane_shows_judgment_massive_board_gaps(tmp_path):
     assert 'class="desk-detail"' in page
     assert "Go" in page and "61% usable up" in page
     assert "Wire &amp; tape (Massive)" in page
+    assert "Session range" in page and "$95.00" in page
+    assert "News since last run" in page
     assert "Sentiment board" in page
     assert "Data gaps" in page and "Reddit: timed out" in page
     assert "Chips &lt;b&gt;hot&lt;/b&gt;" in page

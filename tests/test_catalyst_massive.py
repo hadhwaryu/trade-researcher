@@ -81,6 +81,20 @@ def test_deal_tags_buckets():
     assert massive.deal_tags("Market opens higher") == []
 
 
+def test_calendar_next_earnings(monkeypatch):
+    monkeypatch.setattr(massive, "get", lambda path, params=None: {
+        "results": [{"date": "2026-11-03", "ticker": "NVDA"}],
+    })
+    block = massive.calendar("NVDA", "2026-10-06")
+    assert block.available
+    assert block.metrics["next_earnings"] == "2026-11-03"
+
+    monkeypatch.setattr(massive, "get", lambda path, params=None: {"results": []})
+    empty = massive.calendar("NVDA", "2026-10-06")
+    assert empty.available
+    assert empty.metrics.get("next_earnings") is None
+
+
 def test_rail_from_dossier_and_html_section():
     from catalyst_desk.desk.html_report import _massive_rail
 
