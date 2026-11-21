@@ -18,7 +18,7 @@ The dashboard is a run list plus the report. The report opens on a 12-column boa
 - R6. When a ticker card is rendered, it shall show the analyst read (the existing Street block), the three horizon dollar targets, and the kill condition (the existing invalidated-if line). Hype and evidence stay on the card.
 - R7. When a ticker card is rendered, it shall show one sticky bar with Board, Previous, Next, and jumps to Decision, Evidence, Chatter, and Price on that same card. Section ids shall include the ticker so two cards do not share one.
 - R8. When a sentiment-board source has no data, the card shall show that source with no direction.
-- R9. When the dashboard has at least one report, it shall embed the newest `report.html` and list the other runs newest first.
+- R9. When the dashboard has at least one report, it shall show the newest run in the main pane and list the other runs newest first. (Signal board when `desk.json` exists; iframe fallback otherwise — `docs/features/desk-home.md`.)
 - R10. When the dashboard has no report, the page shall tell the user to run `catalyst` and refresh, and shall not embed a report.
 
 ## Out of scope
@@ -35,7 +35,7 @@ Open `catalyst --dashboard`. The run list is unchanged. The newest report's land
 
 ## Data and interfaces
 
-No new stored fields, files, or env vars. `html_report.render` changes the landing table and the card nav. The dashboard still iframes `/run/<id>/report.html`.
+No new stored fields, files, or env vars for this layout change. `html_report.render` changes the landing table and the card nav. The dashboard shell later gained a `desk.json` board home (`docs/features/desk-home.md`); older runs without that file still iframe `/run/<id>/report.html`.
 
 ## Security
 

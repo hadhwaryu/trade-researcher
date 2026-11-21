@@ -15,7 +15,7 @@ A person wants today's scans without starting them by hand, and wants each one o
 - R3. When a scan that started on time fails, the app shall record the failure, and the next slot shall still be allowed to run.
 - R4. When the dashboard lists runs, it shall group them under dates, newest date first.
 - R5. When a date is chosen, the dashboard shall list that day's times, newest first.
-- R6. When a time that has a report is chosen, the dashboard shall show that run's report.
+- R6. When a time that has a report is chosen, the dashboard shall show that run (signal board from `desk.json`, or the report iframe when that file is missing).
 - R7. When a slot is missed, the dashboard shall show that time as missed and shall not embed a report for it.
 - R8. The dashboard shall keep listening on `127.0.0.1` only.
 
@@ -27,7 +27,7 @@ A person wants today's scans without starting them by hand, and wants each one o
 
 ## Experience
 
-Leave `catalyst --dashboard` running. On a weekday the Mac runs a scan at the three times above if it is awake. The left side lists dates. Click a date to see that day's times. Click a time to open that report. A missed time is labeled missed and has no report. Refresh the page to see a run that finished while the page was open.
+Leave `catalyst --dashboard` running. On a weekday the Mac runs a scan at the three times above if it is awake. The left side lists dates. Click a date to see that day's times. Click a time to open that run's desk board (or the report iframe for older runs). A missed time is labeled missed and has no report. Refresh the page to see a run that finished while the page was open.
 
 ## Data and interfaces
 

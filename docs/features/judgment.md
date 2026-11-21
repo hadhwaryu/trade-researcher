@@ -35,7 +35,7 @@ Open the dashboard. The newest run still opens on the seven-column list. Click a
 
 ## Data and interfaces
 
-No new stored fields, files, or env vars. `html_report.render` adds the judgment screen in front of the existing card. The dashboard still iframes `/run/<id>/report.html`. Go and No are labels for the existing action. The about-two-week target is the decision's existing target.
+No new stored fields, files, or env vars for judgment. `html_report.render` adds the judgment screen in front of the existing card. The dashboard home is the desk board when `desk.json` exists (`docs/features/desk-home.md`); the full card (including judgment) is still in `/run/<id>/report.html`. Go and No are labels for the existing action. The about-two-week target is the decision's existing target.
 
 ## Security
 

@@ -114,6 +114,7 @@ def collect(ticker: str, as_of: str, benchmark: str = "SPY") -> Dossier:
         use_massive = massive.configured() and not is_crypto
         mnews_f = pool.submit(massive.news, ticker, as_of) if use_massive else None
         mshort_f = pool.submit(massive.short_flow, ticker, as_of) if use_massive else None
+        mcal_f = pool.submit(massive.calendar, ticker, as_of) if use_massive else None
 
         frame, bench = frame_f.result(), bench_f.result()
         earn_f = None if is_crypto else pool.submit(events.earnings, ticker, as_of, frame)
@@ -167,6 +168,7 @@ def collect(ticker: str, as_of: str, benchmark: str = "SPY") -> Dossier:
             "massive_news": mnews,
             "short_flow": mshort_f.result() if mshort_f else None,
             "peers": peers_f.result() if peers_f else None,
+            "massive_calendar": mcal_f.result() if mcal_f else None,
             "street": events.Block("Street / analyst (Yahoo)", bool(street_view.get("available")),
                                    street_view, note=street_view.get("note") or ""),
         }

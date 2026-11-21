@@ -16,12 +16,12 @@ catalyst --check
 | `catalyst NVDA,PLTR` | Full desk on those tickers |
 | `catalyst` | One scan, then a full desk on the best names |
 | `catalyst --watch` | Keep scanning until stopped |
-| `catalyst --dashboard` or `datalish` | Report browser at http://127.0.0.1:8787/catalyst-desk |
+| `catalyst --dashboard` or `datalish` | Local desk at http://127.0.0.1:8787/catalyst-desk (signal board from `desk.json`; full card in `report.html`) |
 | `catalyst --install-schedule` | Write a LaunchAgent for one scan at 7:00, 9:00, and 2:15 PM America/Denver, Monday through Friday. A start more than 20 minutes late is recorded as missed and does not scan. |
 | `catalyst --review` | Score saved calls against later prices |
 | `pytest` | Offline suite. Network calls are refused. |
 
-Reports, caches, and the call log default to `~/.catalyst-desk/`. Override with `CATALYST_RESULTS_DIR` and `CATALYST_CACHE_DIR`. `CATALYST_NO_BROWSER=1` skips opening a browser.
+Reports, caches, and the call log default to `~/.catalyst-desk/`. Override with `CATALYST_RESULTS_DIR` and `CATALYST_CACHE_DIR`. Optional personal watchlist: `~/.catalyst-desk/watchlist.txt` (one ticker per line), or `CATALYST_WATCHLIST_FILE`. Those names are always merged into analyze/scan batches and marked on the signal board. `CATALYST_NO_BROWSER=1` skips opening a browser.
 
 ## Environments
 
