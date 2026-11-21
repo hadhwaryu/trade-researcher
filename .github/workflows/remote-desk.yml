@@ -1,0 +1,133 @@
+# Weekday Catalyst scans → publish board + schedule status onto the private `state` branch.
+# Secrets (names only): MASSIVE_API_KEY or POLYGON_API_KEY, DEEPSEEK_API_KEY (or other LLM keys).
+# Never commit secret values.
+name: Remote desk scan
+
+on:
+  schedule:
+    # Both MST (UTC-7) and MDT (UTC-6) so Denver slots stay within the 20-minute grace year-round.
+    # MST: 7:00/9:00/14:15 → 14:00/16:00/21:15 UTC
+    - cron: "0 14 * * 1-5"
+    - cron: "0 16 * * 1-5"
+    - cron: "15 21 * * 1-5"
+    # MDT: 7:00/9:00/14:15 → 13:00/15:00/20:15 UTC
+    - cron: "0 13 * * 1-5"
+    - cron: "0 15 * * 1-5"
+    - cron: "15 20 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: remote-desk-state
+  cancel-in-progress: false
+
+jobs:
+  scan-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Seed state-out from existing state branch
+        run: |
+          mkdir -p state-out
+          git fetch origin state:refs/remotes/origin/state 2>/dev/null || true
+          if git rev-parse --verify origin/state >/dev/null 2>&1; then
+            git archive origin/state schedule boards 2>/dev/null | tar -x -C state-out || true
+          fi
+
+      - name: Guard Denver slot window
+        # Both MST and MDT UTC crons are listed; skip fires outside the 20-minute grace
+        # so the wrong-season cron does not append a false "missed" row.
+        run: |
+          python - <<'PY'
+          from datetime import datetime, timedelta
+          from zoneinfo import ZoneInfo
+          MT = ZoneInfo("America/Denver")
+          SLOTS = ((7, 0), (9, 0), (14, 15))
+          GRACE = timedelta(minutes=20)
+          local = datetime.now(MT)
+          if local.weekday() > 4:
+              print("weekend; skip")
+              raise SystemExit(0)
+          due = [datetime(local.year, local.month, local.day, h, m, tzinfo=MT)
+                 for h, m in SLOTS
+                 if datetime(local.year, local.month, local.day, h, m, tzinfo=MT) <= local]
+          if not due or (local - due[-1]) > GRACE:
+              print(f"outside grace at {local.isoformat()}; skip")
+              raise SystemExit(0)
+          print(f"in window for {due[-1].strftime('%H:%M')}")
+          PY
+
+      - name: Run weekday slot (scan, not watch)
+        id: scan
+        env:
+          MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
+          POLYGON_API_KEY: ${{ secrets.POLYGON_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          CATALYST_RESULTS_DIR: ${{ runner.temp }}/catalyst-results
+          CATALYST_NO_BROWSER: "1"
+        run: |
+          mkdir -p "$CATALYST_RESULTS_DIR"
+          set +e
+          catalyst --slot --save
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          set -e
+
+      - name: Publish board and schedule into ./state-out
+        env:
+          CATALYST_RESULTS_DIR: ${{ runner.temp }}/catalyst-results
+          MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
+          POLYGON_API_KEY: ${{ secrets.POLYGON_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f "$CATALYST_RESULTS_DIR/schedule/slots.jsonl" ]; then
+            python -m catalyst_desk.desk.remote_publish \
+              --results-dir "$CATALYST_RESULTS_DIR" \
+              --state-dir state-out
+          else
+            echo "No local schedule rows after slot; failing so the gap is visible."
+            exit 1
+          fi
+
+      - name: Commit publish tree to state branch
+        run: |
+          git fetch origin state:state 2>/dev/null || true
+          git checkout state 2>/dev/null || git checkout --orphan state
+          git reset
+          mkdir -p schedule boards
+          cp -a state-out/. .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add schedule boards
+          git diff --cached --quiet && echo "No state changes" && exit 0
+          git commit -m "Publish remote desk board $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do
+            git push origin HEAD:state && exit 0
+            git pull --rebase origin state || true
+          done
+          exit 1
