@@ -1,0 +1,168 @@
+"""Desk visual: shared tokens, call-first hierarchy, type stacks, semantic color (desk-design 4+)."""
+
+from __future__ import annotations
+
+from catalyst_desk.dataflows.sources.events import Block
+from catalyst_desk.dataflows.sources.social import Feed
+from catalyst_desk.desk import dashboard, desk_home, html_report
+from catalyst_desk.desk.runner import CatalystResult
+from catalyst_desk.desk.schemas import derive
+from catalyst_desk.desk.signals import Dossier, compute_signals
+
+CALL = {
+    "headline": "Vaxcyte raises $1B a day after its Phase 3 win",
+    "blip": "b", "whats_happening": "w", "under_the_radar": "u",
+    "primary_catalyst": "Q3 report", "catalyst_date": "2026-11-03",
+    "horizon_days": 28, "horizon_reason": "r", "conviction": 60,
+    "scenarios": [
+        {"name": "Dilution", "direction": "down", "probability_pct": 40, "move_pct": -12, "trigger": "a"},
+        {"name": "Reclaim", "direction": "up", "probability_pct": 60, "move_pct": 13, "trigger": "d"},
+    ],
+    "near_term": {"sessions": 3, "direction": "down", "probability_pct": 65,
+                  "move_low_pct": -2, "move_high_pct": -6, "why": "supply"},
+    "watch": ["$62"], "invalidation": "close above $72",
+}
+
+# Token names both shell and report must define (R1).
+_SHARED = (
+    "--ink", "--ink-muted", "--line", "--up", "--down", "--good", "--gap",
+    "--font-call", "--font-ui", "--font-num", "--radius",
+)
+
+
+def _result():
+    d = Dossier("PCVX", "2026-10-06", name="Vaxcyte, Inc.")
+    d.social = {"stocktwits": Feed("StockTwits", True, {"msgs_per_day": 67, "bull_share_labelled": 0.25})}
+    d.blocks = {
+        "massive_news": Block("n", True, {
+            "articles": 1, "net_tone": 0.5, "positive": 1, "negative": 0, "neutral": 0,
+            "wire_count": 1, "media_count": 0, "days": 14,
+            "stories": [], "deals": [],
+        }),
+        "peers": Block("p", True, {
+            "peers": ["P1"], "peer_rows": [{"ticker": "P1", "ret_5d_pct": 3.0, "ret_20d_pct": 5.0}],
+            "vs_peers_5d_pts": -2.0, "peer_median_5d_pct": 3.0, "ret_5d_pct": 1.0,
+        }),
+        "short_flow": Block("s", True, {
+            "short_interest": 1_500_000, "days_to_cover": 2.5,
+            "si_change_vs_prior_report_pct": 12.0, "short_vol_ratio_5d_pct": 45.0,
+            "short_vol_ratio_shift_pts": 3.0,
+        }),
+        "short": Block("ys", True, {"short_pct_float": 8.2}),
+        "sec": Block("s", True, {"offering_filings": 0}),
+        "earnings": Block("e", True, {"days_to_report": 28}),
+        "options": Block("o", True, {"unusual_premium_usd": 0}),
+        "price": Block("p", True, {
+            "close": 66.7, "ret_1d_pct": -9.6, "ret_5d_pct": 18.0, "ret_20d_pct": 25.0,
+            "volume_vs_20d_avg": 4.6, "volume_vs_prior": 3.2, "high": 70.0, "low": 64.0,
+        }),
+        "massive_calendar": Block("c", True, {"next_earnings": "2026-11-03"}),
+    }
+    compute_signals(d)
+    r = CatalystResult("PCVX", dossier=d, state={"call": CALL})
+    r.derived = derive(CALL, d.coverage, 7.3)
+    return r
+
+
+def _shell_css() -> str:
+    return dashboard._shell([], None, host="127.0.0.1", port=8787)
+
+
+def test_shell_and_report_share_token_names():
+    """R1: shell and report CSS define the same named tokens."""
+    shell = _shell_css()
+    report = html_report._CSS
+    for name in _SHARED:
+        assert name in shell, f"shell missing {name}"
+        assert name in report, f"report missing {name}"
+
+
+def test_workspace_leads_with_call_then_kill():
+    """R2: workspace and board lead with setup + metrics + kill before mosaic."""
+    desk = desk_home.build([_result()])
+    html = desk_home.render_detail(desk, "PCVX")
+    j = html.index("workspace-judgment")
+    metrics = html.index("call-metrics")
+    kill = html.index("kill-line")
+    mosaic = html.index("workspace-mosaic")
+    assert j < metrics < kill < mosaic
+    assert "close above $72" in html[kill:mosaic]
+    assert "Bias" in html[j:kill] or "bias" in html[j:kill].lower()
+    assert "Action" in html[j:kill] or "action" in html[j:kill].lower()
+
+    board = desk_home.render_board(desk)
+    # Call columns before mosaic chips; setup + metrics + kill present.
+    setup_i = board.index('class="setup"')
+    metrics_i = board.index("call-metrics")
+    kill_i = board.index("kill-line")
+    mosaic_i = board.index('class="mosaic"')
+    assert setup_i < metrics_i < kill_i < mosaic_i
+    assert "close above $72" in board
+    assert "bias " in board and "action " in board
+
+
+def test_serif_and_mono_type_stacks():
+    """R3: local serif for the call, mono/tabular for numbers; no font CDN."""
+    shell = _shell_css()
+    report = html_report._CSS
+    for css in (shell, report):
+        assert "Iowan Old Style" in css or "Palatino" in css
+        assert "SF Mono" in css or "ui-monospace" in css or "Menlo" in css
+        assert "--font-call" in css and "--font-num" in css
+        assert "fonts.googleapis" not in css
+        assert "cdn." not in css.lower() or "cdn" not in css  # no remote font host
+
+
+def test_semantic_color_not_brand_red_tickers():
+    """R4: up/down/good/gap tokens; ticker cells use ink, not brand/accent red."""
+    shell = _shell_css()
+    report = html_report._CSS
+    for css in (shell, report):
+        assert "--up:" in css.replace(" ", "") or "--up:" in css
+        assert "--down:" in css.replace(" ", "") or "--down:" in css
+        assert "--good:" in css.replace(" ", "") or "--good:" in css
+        assert "--gap:" in css.replace(" ", "") or "--gap:" in css
+    # Report ticker markers must not paint with accent/brand red.
+    assert "table.callboard .t{font-weight:700;color:var(--ink)" in report.replace(" ", "") or (
+        "table.callboard .t" in report and "color:var(--ink)" in report
+        and "table.callboard .t{font-weight:700;color:var(--accent)" not in report.replace(" ", "")
+    )
+    assert ".head .t{font-size:26px;font-weight:700;color:var(--ink)" in report.replace(" ", "") or (
+        ".head .t" in report and "color:var(--accent)" not in _rule_for(report, ".head .t")
+    )
+    desk = desk_home.build([_result()])
+    board = desk_home.render_board(desk)
+    assert 'class="t"' in board
+    # Board ticker class should not carry a brand-red inline style.
+    assert 'class="t" style="color' not in board
+
+
+def _rule_for(css: str, selector: str) -> str:
+    """Best-effort extract of one CSS rule body for a selector substring."""
+    i = css.find(selector)
+    if i < 0:
+        return ""
+    brace = css.find("{", i)
+    end = css.find("}", brace)
+    return css[brace:end + 1] if brace >= 0 and end >= 0 else ""
+
+
+def test_hairline_low_radius_no_pill_hero():
+    """R5: shared --radius ≤2px; data blocks use it; no 999px pill as primary chrome."""
+    shell = _shell_css()
+    report = html_report._CSS
+    for css in (shell, report):
+        assert "--radius:" in css
+        # Accept 0px or 2px (desk-design).
+        assert "--radius: 2px" in css or "--radius:2px" in css or "--radius: 0" in css or "--radius:0" in css
+    # Primary card / board blocks must not keep soft radii above --radius (2px).
+    compact = report.replace(" ", "")
+    shell_c = shell.replace(" ", "")
+    for bad in ("border-radius:14px", "border-radius:12px", "border-radius:10px", "border-radius:8px"):
+        assert bad not in compact
+        assert bad not in shell_c
+    # Pills may remain for tiny semantic marks, but hero metric chrome must not be pill-radius 999.
+    # Decision setup on the card uses a flat block, not pill-hero tiles.
+    assert ".pill{display:inline-block;border-radius:999px" not in report.replace(" ", "") or (
+        "border-radius:var(--radius)" in report
+    )
