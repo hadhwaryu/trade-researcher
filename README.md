@@ -1,12 +1,29 @@
 # Catalyst Desk
 
-A local research desk for one stock at a time. It reads consumer attention, social chatter, filings, and the market's reaction, then writes what is going on, what is being missed, and what it thinks happens next.
+A local research desk for one person, one stock at a time. It reads consumer attention, social chatter, filings, and the market's reaction, then writes what is going on, what is being missed, and what it thinks happens next.
 
-The judge proposes scenarios. The desk computes the chance, the bias, and the action in code from those scenarios, the sentiment board, and the stock's own history. It is a research signal, not advice.
+The judge proposes scenarios. The desk computes the **chance**, **bias**, and **action** in code from those scenarios, the sentiment board, and the stock's own history — not chosen by the model. It is a research signal, not advice.
 
 ```
 $ catalyst NLST,PLTR --discover 3
 ```
+
+## How a run works
+
+Named tickers go straight to the desk. No tickers means a scan first; the best names get the full run.
+
+```mermaid
+flowchart LR
+  CLI[catalyst CLI] --> Collect[collect and score]
+  CLI --> Scan[scan detect and verify]
+  Scan --> Collect
+  Collect --> Graph[LangGraph analysts debate judge]
+  Graph --> Math[decision math in code]
+  Math --> Out[report.html desk.json]
+  Out --> Dash[localhost dashboard]
+```
+
+Collect and score run in code. Analysts, bull/bear, and the judge write the narrative. Chance, bias, and action come from decision math — not from asking the model for a final percent. Details live in the docs linked below.
 
 ## Run
 
@@ -28,7 +45,11 @@ catalyst --review           # score saved calls against later prices
 pip install -e ".[dev]" && pytest
 ```
 
-How a run works, the decision math, and what each source can and cannot see are in [docs/architecture.md](docs/architecture.md) and [docs/features/](docs/features/).
+## Docs
+
+- [Architecture](docs/architecture.md) — modules, how a run works in depth, debt
+- [Operations](docs/operations.md) — local run book, paths, schedule
+- [Features](docs/features/) — living specs (decision math, scan, dashboard, …)
 
 ## License
 
