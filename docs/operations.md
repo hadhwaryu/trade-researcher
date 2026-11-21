@@ -28,8 +28,11 @@ Reports, caches, and the call log default to `~/.catalyst-desk/`. Override with 
 | Environment | URL | Deploys when | Secrets live in |
 |---|---|---|---|
 | local | http://127.0.0.1:8787/catalyst-desk | you run `catalyst` or `datalish` | `.env` (gitignored) |
+| remote produce | GitHub Actions `remote-desk.yml` | weekday crons + `workflow_dispatch` | GitHub Actions secrets (`MASSIVE_API_KEY`, LLM keys) |
 
-There is no staging and no production. Do not put these keys in GitHub Actions. CI, when it is turned on, should run `pytest` only.
+**Remote desk publish (slice 1):** `.github/workflows/remote-desk.yml` runs `catalyst --slot` (never `--watch`) at the Denver weekday slots, then `python -m catalyst_desk.desk.remote_publish` writes schedule + `desk.json` under a staging tree and commits them to the private `state` branch. The Cloudflare Worker dashboard (auth + HTML) is a follow-up feature slice. Do not put dashboard or vendor secrets in the published JSON.
+
+There is no hosted multi-tenant production. CI on PRs still runs `pytest` only; the remote-desk workflow is separate and needs repo secrets before it can scan.
 
 ## Roll back
 
