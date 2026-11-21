@@ -16,7 +16,7 @@ As-built.
 - R2. When Street, related links, or top Reddit threads are present, the page shall show them.
 - R3. When text from a source contains markup, the page shall escape it.
 - R4. When Massive blocks are on the dossier, the page shall include the wire-and-tape rail with deal tags.
-- R5. When the dashboard is opened, the app shall embed the newest report and list the older runs, newest first.
+- R5. When the dashboard is opened, the app shall show the newest run in the main pane and list the older runs, newest first. (Home view is the desk signal board when `desk.json` exists; see `docs/features/desk-home.md`.)
 - R6. When a saved run has no setup counts in `run.json`, the dashboard shall read them from the report HTML.
 - R7. The dashboard home URL shall be `http://127.0.0.1:8787/catalyst-desk`.
 
