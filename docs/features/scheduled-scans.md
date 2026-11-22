@@ -54,7 +54,7 @@ No new input from the network. The schedule is a local clock. Threat: a missed-s
 
 ## How it works
 
-`trade-researcher --install-schedule` writes a LaunchAgent whose working directory is the folder you ran it from, so the existing `.env` load still finds the keys. The plist is not given the key values. At 7:00, 9:00, and 14:15 America/Denver, Monday through Friday, it runs `trade-researcher --slot`. `run_due` scans when the clock is at most 20 minutes after that slot. Later than that, it appends `missed` to `<results_dir>/schedule/slots.jsonl` and does not scan. A scan that raises appends `failed`. The next fire is a new process, so a failure does not block it. The dashboard groups report folders by date and lists that day's times. A missed or failed slot is a label, not an iframe.
+`trade-researcher --install-schedule` writes a LaunchAgent whose working directory is the folder you ran it from, so the existing `.env` load still finds the keys. It also deletes `com.catalystdesk.scan.plist` from that LaunchAgents folder when the file is present. The plist is not given the key values. At 7:00, 9:00, and 14:15 America/Denver, Monday through Friday, it runs `trade-researcher --slot`. `run_due` scans when the clock is at most 20 minutes after that slot. Later than that, it appends `missed` to `<results_dir>/schedule/slots.jsonl` and does not scan. A scan that raises appends `failed`. The next fire is a new process, so a failure does not block it. The dashboard groups report folders by date and lists that day's times. A missed or failed slot is a label, not an iframe.
 
 ## Tests
 
