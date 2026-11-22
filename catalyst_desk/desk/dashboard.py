@@ -337,119 +337,173 @@ body {{
   display: flex; flex-direction: column; overflow: hidden;
 }}
 header {{
-  flex: 0 0 auto; padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 8px 18px;
+  flex: 0 0 auto; padding: 14px 22px; display: flex; flex-wrap: wrap; gap: 8px 18px;
   align-items: baseline; border-bottom: 1px solid var(--line);
   background: var(--bg);
 }}
 header .brand {{
-  font-size: 1.35rem; font-weight: 700; letter-spacing: -.02em; margin: 0; color: var(--brand);
+  font-size: 1.05rem; font-weight: 650; letter-spacing: 0; margin: 0; color: var(--brand);
 }}
 header .brand span {{ color: var(--brand); }}
-header .meta {{ color: var(--ink-muted); font-size: .92rem; }}
+header .meta {{ color: var(--ink-muted); font-size: 1rem; }}
 .schedule-strip {{
-  display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline;
-  margin-left: auto; font-size: .78rem; font-variant-numeric: tabular-nums;
+  display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline;
+  margin-left: auto; font-size: .9rem; font-variant-numeric: tabular-nums;
 }}
 .schedule-strip .slot {{ display: inline-flex; gap: 6px; align-items: baseline; }}
 .schedule-strip .t {{ font-weight: 650; color: var(--ink); }}
 .schedule-strip .s {{ color: var(--ink-muted); }}
 .desk {{
-  flex: 1; min-height: 0; display: grid; grid-template-columns: 196px 1fr;
+  flex: 1; min-height: 0; display: grid; grid-template-columns: 232px 1fr;
 }}
 aside.runs-pane {{
   border-right: 1px solid var(--line); overflow: auto; background: var(--chip);
-  padding: 8px 6px 16px;
+  padding: 14px 10px 24px;
 }}
 aside.runs-pane h2 {{
-  font-size: .68rem; letter-spacing: .06em; text-transform: uppercase;
-  color: var(--ink-muted); margin: 2px 6px 6px; font-weight: 600;
+  font-size: 14px; letter-spacing: 0; text-transform: none;
+  color: var(--ink); margin: 0 8px 8px; font-weight: 650;
 }}
-.runs {{ display: grid; gap: 4px; }}
+.runs {{ display: grid; gap: 2px; }}
 a.day {{
-  display: block; margin: 8px 6px 2px; font-size: .72rem; font-weight: 700;
-  letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); text-decoration: none;
+  display: block; margin: 14px 8px 4px; font-size: 13px; font-weight: 650;
+  letter-spacing: 0; text-transform: none; color: var(--ink-muted); text-decoration: none;
 }}
 a.day.active {{ color: var(--ink); }}
 a.run {{
-  display: grid; gap: 1px; text-decoration: none; color: inherit;
-  padding: 6px 8px; background: var(--card); border: 1px solid var(--line);
-  border-radius: var(--radius);
+  display: grid; gap: 2px; text-decoration: none; color: inherit;
+  padding: 8px 10px; background: transparent; border: 0;
+  border-left: 2px solid transparent; border-radius: 0;
 }}
-a.run:hover {{ border-color: var(--up); background: var(--card); }}
-a.run.active {{ border-color: var(--up); background: var(--accent-soft); }}
-a.run .when {{ font-variant-numeric: tabular-nums; font-weight: 650; font-size: .78rem; }}
-a.run .mix {{ font-size: .7rem; color: var(--ink-muted); line-height: 1.3; }}
-a.run .meta {{ font-size: .65rem; color: var(--ink3); }}
+a.run:hover {{ background: var(--card); }}
+a.run.active {{ border-left-color: var(--ink); background: var(--card); }}
+a.run .when {{ font-variant-numeric: tabular-nums; font-weight: 650; font-size: 14px; }}
+a.run .mix {{ font-size: 13px; color: var(--ink-muted); line-height: 1.4; }}
+a.run .meta {{ font-size: 12px; color: var(--ink-muted); }}
 .frame {{
   min-width: 0; min-height: 0; background: var(--bg); display: flex; flex-direction: column;
 }}
 iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg); }}
 .desk-main {{
-  flex: 1; min-height: 0; overflow: auto; padding: 12px 16px 24px; background: var(--bg);
+  flex: 1; min-height: 0; overflow: auto; padding: 18px 22px 48px; background: var(--bg);
 }}
 .desk-overview {{
-  display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: baseline;
-  margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--line);
-  border-radius: var(--radius); background: var(--chip);
+  display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline;
+  margin: 0 0 16px; padding: 0 0 12px; border: 0;
+  border-bottom: 1px solid var(--line); border-radius: 0; background: transparent;
 }}
 .desk-overview .ov-stat .k {{
-  font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-muted);
+  font-size: 14px; text-transform: none; letter-spacing: 0; color: var(--ink-muted);
 }}
-.desk-overview .ov-stat .v {{ font-size: 1.25rem; font-weight: 700; margin-left: 6px; }}
-.desk-overview .ov-massive {{ font-size: .85rem; color: var(--ink-muted); margin-left: auto; }}
-.desk-board {{ width: 100%; border-collapse: collapse; font-size: .82rem; }}
+.desk-overview .ov-stat .v {{
+  font-family: var(--font-num); font-size: 1.35rem; font-weight: 650; margin-left: 6px;
+}}
+.desk-overview .ov-massive {{ font-size: 14px; color: var(--ink-muted); margin-left: auto; }}
+.desk-board {{
+  width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0;
+  font-size: 15px; line-height: 1.45;
+}}
 .desk-board th, .desk-board td {{
-  border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left;
-  vertical-align: top; font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--line); padding: 10px 8px; text-align: left;
+  vertical-align: baseline; background: var(--bg); font-variant-numeric: tabular-nums;
 }}
-.desk-board th {{ font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-muted); }}
-.desk-board .t {{ font-weight: 700; color: var(--ink); }}
-.desk-board .why {{ max-width: 18rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
-.desk-board tr.desk-pick:hover {{ background: var(--accent-soft); }}
-.desk-board .mosaic {{ white-space: nowrap; }}
-.desk-board .chip, .desk-detail .chip {{
-  display: inline-block; font-size: .72rem; padding: 2px 6px; border-radius: var(--radius);
-  border: 1px solid var(--line); background: var(--card); margin: 0 2px 2px 0;
+.desk-board th {{
+  font-size: 13px; font-weight: 650; text-transform: none; letter-spacing: 0;
+  color: var(--ink-muted); position: sticky; top: 0; z-index: 2;
 }}
-.desk-board .chip .chip-k, .desk-detail .chip .chip-k {{
-  color: var(--ink-muted); font-size: .62rem; text-transform: uppercase;
+.desk-board th.num, .desk-board td.num {{ text-align: right; }}
+.desk-board td.up {{ color: var(--up); }}
+.desk-board td.down {{ color: var(--down); }}
+.desk-board .t {{ font-weight: 700; color: var(--ink); font-size: 15px; }}
+.desk-board td.setup {{ font-size: 16px; line-height: 1.35; min-width: 8.5rem; }}
+.desk-board .why {{
+  min-width: 12rem; max-width: 18rem; white-space: normal; line-height: 1.4;
+  font-family: var(--font-ui);
 }}
-.desk-board .chip.gap, .desk-detail .chip.gap {{
-  color: var(--gap); background: transparent; border-color: transparent;
+.desk-board .kill-line {{
+  min-width: 8rem; max-width: 14rem; color: var(--ink-muted); font-size: 14px; line-height: 1.4;
 }}
+.desk-board tr.desk-pick:hover td {{ background: var(--accent-soft); }}
+.desk-board th:nth-child(1), .desk-board td:nth-child(1) {{
+  position: sticky; left: 0; z-index: 1; min-width: 2.5rem;
+}}
+.desk-board th:nth-child(2), .desk-board td:nth-child(2) {{
+  position: sticky; left: 2.5rem; z-index: 1; min-width: 4.75rem;
+  box-shadow: 1px 0 0 var(--line);
+}}
+.desk-board thead th:nth-child(1), .desk-board thead th:nth-child(2) {{ z-index: 3; }}
+.desk-board [data-edge="tape"] {{ border-left: 1px solid var(--line); }}
+.desk-board .chip {{
+  display: inline; font-size: inherit; padding: 0; border: 0; border-radius: 0;
+  background: transparent; margin: 0;
+}}
+.desk-board .chip .chip-k {{ display: none; }}
+.desk-board .chip.gap, .desk-detail .chip.gap {{ color: var(--gap); }}
 .desk-detail .workspace-judgment .ticker-call {{
-  font-family: var(--font-call); font-size: 1.5rem; font-weight: 700; margin: 0 0 4px; color: var(--ink);
+  font-family: var(--font-call); font-size: 2.15rem; font-weight: 650;
+  line-height: 1.1; margin: 0; color: var(--ink);
+}}
+.desk-detail .workspace-judgment .verdict {{
+  font-size: 14px; font-weight: 650; margin: 12px 0 0; color: var(--ink-muted);
+}}
+.desk-detail .workspace-judgment .decision.setup {{
+  font-size: 1.45rem; line-height: 1.3; margin: 2px 0 12px; max-width: 40rem; color: var(--ink);
 }}
 .desk-detail .workspace-judgment .call-metrics {{
-  font-size: .88rem; margin: 8px 0; color: var(--ink);
+  font-size: 1rem; margin: 0 0 8px; color: var(--ink);
 }}
 .desk-detail .workspace-judgment .kill-line {{
-  font-size: .85rem; margin: 0 0 10px; color: var(--down); font-weight: 600;
+  font-size: 15px; line-height: 1.45; margin: 0 0 12px; color: var(--down); font-weight: 600;
+  max-width: 42rem;
 }}
 .desk-detail .workspace-judgment .kill-line.muted {{ color: var(--gap); font-weight: 400; }}
-.desk-detail .verdict {{ font-size: 1.6rem; font-weight: 700; margin: 0 0 4px; }}
-.desk-detail .massive .tape {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }}
+.desk-detail .expect {{ font-size: 17px; line-height: 1.5; max-width: 42rem; margin: 12px 0 4px; }}
+.desk-detail h2 {{
+  font-size: 16px; font-weight: 650; letter-spacing: 0; text-transform: none;
+  color: var(--ink); margin: 0 0 10px;
+}}
+.desk-detail section {{ margin: 0 0 28px; }}
+.desk-detail .massive .tape {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px 18px; }}
 .desk-detail .workspace-judgment,
 .desk-detail .workspace-mosaic,
 .desk-detail .workspace-scenarios,
-.desk-detail .workspace-suggestions {{
-  margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line);
+.desk-detail .workspace-suggestions,
+.desk-detail .sentiment,
+.desk-detail .gaps {{
+  margin: 0 0 28px; padding-bottom: 8px; border-bottom: 1px solid var(--line);
 }}
-.desk-detail .mosaic-row {{ display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 10px; }}
-.desk-detail .scenario-path {{ margin: 0 0 10px; }}
-.desk-detail .scenario-label {{ font-size: .85rem; margin: 0 0 4px; }}
+.desk-detail .mosaic-row {{
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 14px 18px; margin: 0 0 16px;
+}}
+.desk-detail .chip {{
+  display: block; font-size: 15px; padding: 0 0 8px; margin: 0;
+  border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent;
+}}
+.desk-detail .chip .chip-k {{
+  display: block; color: var(--ink-muted); font-size: 13px; font-weight: 650;
+  text-transform: none; letter-spacing: 0; margin-bottom: 2px;
+}}
+.desk-detail .scenario-path {{ margin: 0 0 14px; max-width: 36rem; }}
+.desk-detail .scenario-label {{ font-size: 15px; margin: 0 0 6px; }}
 .desk-detail .scenario-bar {{
-  height: 8px; max-width: 100%; background: var(--up); border-radius: var(--radius);
+  height: 4px; max-width: 100%; background: var(--ink3); border-radius: 0;
 }}
-.desk-detail .scenario-gates {{ display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }}
+.desk-detail .scenario-bar.up {{ background: var(--up); }}
+.desk-detail .scenario-bar.down {{ background: var(--down); }}
+.desk-detail .scenario-bar.flat {{ background: var(--ink3); }}
+.desk-detail .scenario-gates {{ display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 12px; }}
 .desk-detail .gate-mark {{
-  font-size: .75rem; padding: 2px 8px; border: 1px solid var(--line); border-radius: var(--radius);
+  font-size: 14px; padding: 0; border: 0; border-radius: 0; color: var(--ink);
 }}
-.desk-detail .workspace-suggestions ul {{ margin: 0; padding-left: 1.1rem; }}
-.desk-back {{ margin: 0 0 12px; }}
+.desk-detail .gate {{ font-size: 15px; line-height: 1.45; margin: 3px 0; }}
+.desk-detail li {{ margin: 5px 0; line-height: 1.45; }}
+.desk-detail .workspace-suggestions ul {{ margin: 0; padding-left: 1.15rem; }}
+.desk-back {{ margin: 0 0 14px; font-size: 14px; }}
 .desk-back a, a.full-card {{ color: var(--up); }}
 .empty {{
-  margin: auto; padding: 48px 24px; text-align: center; color: var(--ink-muted); max-width: 28rem;
+  margin: 32px 0; padding: 0; text-align: left; color: var(--ink-muted); max-width: 32rem;
+  font-size: 16px; line-height: 1.5;
 }}
 .empty code {{ background: var(--chip); padding: 2px 6px; border-radius: var(--radius); }}
 @media (max-width: 820px) {{
@@ -457,7 +511,7 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg)
   .desk {{ grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: auto; min-height: calc(100vh - 52px); }}
   aside.runs-pane {{
     border-right: 0; border-bottom: 1px solid var(--line);
-    max-height: 38vh; padding-bottom: 12px;
+    max-height: 28vh; padding-bottom: 12px;
   }}
   .frame {{ min-height: 62vh; }}
   iframe {{ min-height: 62vh; }}
