@@ -73,3 +73,16 @@ it("maps desk.json tickers without recomputing chance/bias/action (R10)", () => 
   expect(row.action).toBe("Setup");
   expect(row.chips.some((c) => c.label === "Tone" && c.head === "wire lean +")).toBe(true);
 });
+
+it("names a GitHub 403 as a Worker token Contents:Read problem", () => {
+  const view = buildDeskView({
+    kind: "fetch_error",
+    reason: "HTTP 403",
+    status: 403,
+  });
+  expect(view.kind).toBe("error");
+  if (view.kind !== "error") return;
+  expect(view.message).toMatch(/CATALYST_GITHUB_STATE_TOKEN/i);
+  expect(view.message).toMatch(/Contents:\s*Read/i);
+  expect(view.message).not.toMatch(/^Could not load state branch \(HTTP 403\)\.$/);
+});
