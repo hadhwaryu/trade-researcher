@@ -66,6 +66,9 @@ def test_write_reports_creates_the_readable_folder(tmp_path, monkeypatch):
         def html(self):
             return ""
 
+        def decision_record(self):
+            return "No calls saved yet."
+
     monkeypatch.setattr("catalyst_desk.desk.track.lookback", lambda *a, **k: _Html())
     monkeypatch.setattr("catalyst_desk.desk.track.review", lambda *a, **k: _Html())
     monkeypatch.setattr("catalyst_desk.desk.html_report.render", lambda *a, **k: "<html></html>")
@@ -87,6 +90,9 @@ def test_write_reports_adds_seconds_when_the_name_is_taken(tmp_path, monkeypatch
     class _Html:
         def html(self):
             return ""
+
+        def decision_record(self):
+            return "No calls saved yet."
 
     monkeypatch.setattr("catalyst_desk.desk.track.lookback", lambda *a, **k: _Html())
     monkeypatch.setattr("catalyst_desk.desk.track.review", lambda *a, **k: _Html())
