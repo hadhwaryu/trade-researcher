@@ -78,7 +78,7 @@ def _quote_run(run_id: str) -> str:
 
 
 def human_when(run_id: str) -> str:
-    """Run folder (legacy ``YYYY-MM-DD_HHMMSS`` or ``November 21, 2026 NVDA 7.23 PM``) → ``21 Nov · 7:23 PM MST``."""
+    """Run folder (legacy ``YYYY-MM-DD_HHMMSS`` or ``November 21, 2026 NVDA 7.23.36 PM``) → ``21 Nov · 7:23 PM MST``."""
     parsed = parse_run_stamp(run_id)
     if not parsed:
         return run_id

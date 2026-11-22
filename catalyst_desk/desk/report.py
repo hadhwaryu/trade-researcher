@@ -155,9 +155,10 @@ def _clock_24(hour: int, minute: int, second: int, ampm: str) -> str | None:
     return f"{hour24:02d}{minute:02d}{second:02d}"
 
 
-def run_folder_name(as_of: str, when: datetime, tickers: list[str], *, seconds: bool = False) -> str:
-    """``November 21, 2026 NVDA 7.23 PM`` — the date, the stocks, then the Denver clock.
+def run_folder_name(as_of: str, when: datetime, tickers: list[str]) -> str:
+    """``November 21, 2026 NVDA 7.23.36 PM`` — the date, the stocks, then the Denver clock.
 
+    Seconds stay in the name so two runs in the same minute sort by save time.
     Tickers stay in the order given (strongest signal first). A name that cannot
     sit in a path is left out. At most six symbols, then ``and N more``.
     """
@@ -165,10 +166,7 @@ def run_folder_name(as_of: str, when: datetime, tickers: list[str], *, seconds: 
     when = _denver(when)
     ampm = "AM" if when.hour < 12 else "PM"
     hour12 = when.hour % 12 or 12
-    clock = f"{hour12}.{when.minute:02d}"
-    if seconds:
-        clock = f"{clock}.{when.second:02d}"
-    clock = f"{clock} {ampm}"
+    clock = f"{hour12}.{when.minute:02d}.{when.second:02d} {ampm}"
     safe: list[str] = []
     for raw in tickers:
         if not isinstance(raw, str) or not raw or raw == "?":
@@ -227,13 +225,11 @@ def iter_run_dirs(root: Path) -> list[Path]:
 
 
 def allocate_run_folder(results_dir: str, as_of: str, when: datetime, tickers: list[str]) -> Path:
-    """Pick a new folder. A same-minute name gains seconds, then a numeric suffix."""
+    """Pick a new folder. The same second gains a numeric suffix."""
     root = Path(results_dir) / "catalyst"
     root.mkdir(parents=True, exist_ok=True)
     when = _denver(when)
     name = run_folder_name(as_of, when, tickers)
-    if (root / name).exists():
-        name = run_folder_name(as_of, when, tickers, seconds=True)
     folder = root / name
     suffix = 2
     while folder.exists():
