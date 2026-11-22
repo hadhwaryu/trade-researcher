@@ -54,3 +54,5 @@ flowchart LR
 `docs/features/multi-stock-report.md`, `docs/architecture.md`, `docs/security.md`, `docs/operations.md`. Not `AGENTS.md`.
 
 ## Notes
+
+Done — shipped 2026-11-22. Merged main's desk-readability board classes into the ticker-cell link.
