@@ -55,7 +55,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
   font-variant-numeric:tabular-nums}
 .num,.call-metrics,.stat .v,.head .p,td.num,td.mosaic{
   font-family:var(--font-num);font-variant-numeric:tabular-nums}
-.setup,.call,.verdict,.decision .setup,.head .t,.ticker-call,td.setup{
+.setup,.call,.verdict,.decision .setup,.ticker-call,td.setup{
   font-family:var(--font-call)}
 h2,th,.k,.chip-k{letter-spacing:0;text-transform:none}
 """.strip()
