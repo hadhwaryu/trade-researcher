@@ -1,0 +1,725 @@
+{
+  "as_of": "2026-11-21",
+  "tickers": [
+    {
+      "rank": 1,
+      "ticker": "PLTR",
+      "price": "$143.49",
+      "today": "-6.6%",
+      "decision": "Up · Wait (2/3)",
+      "usable": "55% usable up",
+      "why": "PLTR's next real catalyst is the Feb 1 Q4 print — a 72-day event vacuum after a -27% month and $79M of insider sales",
+      "verdict": "No",
+      "action": "Wait",
+      "bias": "Up",
+      "target": "$143.63",
+      "gates": [
+        {
+          "name": "Chance",
+          "mark": "✗",
+          "detail": "49% (need ≥60)",
+          "passed": false
+        },
+        {
+          "name": "Evidence",
+          "mark": "✓",
+          "detail": "75/100 ≥ 50",
+          "passed": true
+        },
+        {
+          "name": "Sources",
+          "mark": "✓",
+          "detail": "2 agreeing",
+          "passed": true
+        }
+      ],
+      "sentiment": -17,
+      "sentiment_lean": "leans down",
+      "board": [
+        {
+          "source": "News",
+          "arrow": "↑",
+          "detail": "42 articles this week, tone +0.21 (mostly positive)",
+          "has_data": true
+        },
+        {
+          "source": "StockTwits",
+          "arrow": "→",
+          "detail": "100.1 messages a day, 59% bullish (+20 pts lately)",
+          "has_data": true
+        },
+        {
+          "source": "ApeWisdom",
+          "arrow": "→",
+          "detail": "3 Reddit/4chan mentions, 0.2× its usual (WSB 1, stocks 1, investing 1, 4chan 1)",
+          "has_data": true
+        },
+        {
+          "source": "Reddit",
+          "arrow": "→",
+          "detail": "0 posts (how loud, not which way)",
+          "has_data": false
+        },
+        {
+          "source": "Street",
+          "arrow": "↑",
+          "detail": "Buy · 29 analysts; Bullish: mean target $222.90 (+55.3%); 5 upgrades / 1 cuts",
+          "has_data": true
+        },
+        {
+          "source": "Option bets",
+          "arrow": "→",
+          "detail": "$21.2M in big new bets, 51% on a rise (calls)",
+          "has_data": true
+        },
+        {
+          "source": "Insiders",
+          "arrow": "↓",
+          "detail": "10 sales ($79.1M), no buys",
+          "has_data": true
+        },
+        {
+          "source": "Short sellers",
+          "arrow": "→",
+          "detail": "short interest +1% vs the month before, 2.6% of float",
+          "has_data": true
+        },
+        {
+          "source": "Price trend",
+          "arrow": "↓",
+          "detail": "-27.1% over 20 sessions, below its 50-day average",
+          "has_data": true
+        },
+        {
+          "source": "Consumers",
+          "arrow": "→",
+          "detail": "no consumer pickup (score 9/100)",
+          "has_data": true
+        }
+      ],
+      "gaps": [
+        "Reddit (hot posts): Reddit listing failed or rate-limited",
+        "X: not configured (set X_BEARER_TOKEN; needs a paid X API plan)",
+        "YouTube: set YOUTUBE_API_KEY (free YouTube Data API v3 key)",
+        "Reddit outside investing subs (\"Palantir\"): needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET",
+        "News: news unavailable (VendorUnavailableError)",
+        "Massive earnings calendar: Massive: forbidden (403): the key's plan lacks this endpoint or operator"
+      ],
+      "gap_count": 6,
+      "has_gaps": true,
+      "massive": {
+        "available": true,
+        "tone": {
+          "kind": "support",
+          "head": "leans up",
+          "sub": "15 pos · 21 neu · 6 neg · coverage skew matches the call"
+        },
+        "shorts": {
+          "kind": "support",
+          "head": "2.6% of float",
+          "sub": "2.6 days to cover · SI -0% vs prior · shorting pressure easing"
+        },
+        "peers": {
+          "kind": "fight",
+          "head": "-4.9 pts (5d)",
+          "sub": "you -14.6% · peers -9.7% · lagging — not a sector lift"
+        },
+        "stories": [
+          {
+            "title": "Should You Really Buy Anthropic Stock After Its Historic IPO? History Offers a Clear Answer.",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-21",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/11/21/buy-anthropic-stock-after-ipo-history-offers-clear-answer/?source=iedfolrf0000001",
+            "tags": []
+          },
+          {
+            "title": "Cathie Wood's Ark Has Been Selling Palantir Stock. Under $160, I'd Buy It Now.",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-20",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/11/20/cathie-wood-s-ark-has-been-selling-palantir-stock-under-usd160-i-d-buy-it-now/?source=iedfolrf0000001",
+            "tags": [
+              "Guidance"
+            ]
+          },
+          {
+            "title": "Investors Heavily Search Palantir Technologies Inc. (PLTR): Here is What You Need to Know",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-20",
+            "kind": "media",
+            "url": "https://www.zacks.com/stock/news/3032914/investors-heavily-search-palantir-technologies-inc-pltr-here-is-what-you-need-to-know?cid=CS-ZC-FT-fundamental_analysis|most_searched_stocks-3032914",
+            "tags": []
+          },
+          {
+            "title": "BigBear.ai Stock Down 19.4% in a Month: Is Buying the Dip Too Risky?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-19",
+            "kind": "media",
+            "url": "https://www.zacks.com/stock/news/3032734/bigbear-ai-stock-down-19-4-in-a-month-is-buying-the-dip-too-risky?cid=CS-ZC-FT-analyst_blog|rank_focused-3032734",
+            "tags": [
+              "Offering"
+            ]
+          },
+          {
+            "title": "Anthropic IPO: Will the AI Lab Be the World's Most Valuable Company? Here's How the Math Would Have To Work",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-19",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/11/19/will-anthropic-be-the-world-s-most-valuable-company-here-s-how-the-math-would-have-to-work/?source=iedfolrf0000001",
+            "tags": []
+          }
+        ],
+        "deals": [
+          {
+            "title": "Cathie Wood's Ark Has Been Selling Palantir Stock. Under $160, I'd Buy It Now.",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-20",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/20/cathie-wood-s-ark-has-been-selling-palantir-stock-under-usd160-i-d-buy-it-now/?source=iedfolrf0000001"
+          },
+          {
+            "title": "BigBear.ai Stock Down 19.4% in a Month: Is Buying the Dip Too Risky?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-19",
+            "tags": [
+              "Offering"
+            ],
+            "url": "https://www.zacks.com/stock/news/3032734/bigbear-ai-stock-down-19-4-in-a-month-is-buying-the-dip-too-risky?cid=CS-ZC-FT-analyst_blog|rank_focused-3032734"
+          },
+          {
+            "title": "Can BigBear.ai's $330M Backlog Strengthen Its Revenue Growth Outlook?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-18",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3031897/can-bigbear-ai-s-330m-backlog-strengthen-its-revenue-growth-outlook?cid=CS-ZC-FT-analyst_blog|quick_take-3031897"
+          },
+          {
+            "title": "Palantir Raised Guidance 3 Times This Year. 1 Number Explains Why the Stock Fell.",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-17",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/17/palantir-raised-guidance-3-times-2026-different-number-explains-why-stock-fell/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Palantir Just Reported Another Blowout Quarter, and the Stock Sank. Here’s Why.",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-17",
+            "tags": [
+              "Contract"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/17/palantir-just-reported-another-blowout-quarter-and-the-stock-sank-heres-why/?source=iedfolrf0000001"
+          }
+        ]
+      },
+      "rel_volume": "1.7x",
+      "ret_5d": "-14.6%",
+      "ret_20d": "-27.1%",
+      "earnings": "—",
+      "trigger": "—",
+      "watchlist": false,
+      "massive_strip": {
+        "session_range": "$142.28 – $152.51",
+        "peers": [
+          {
+            "ticker": "NVDA",
+            "ret_5d_pct": -22.9,
+            "ret_20d_pct": -40.5
+          },
+          {
+            "ticker": "MSFT",
+            "ret_5d_pct": -7.3,
+            "ret_20d_pct": -7.4
+          },
+          {
+            "ticker": "GOOGL",
+            "ret_5d_pct": -10.3,
+            "ret_20d_pct": -17.2
+          },
+          {
+            "ticker": "GOOG",
+            "ret_5d_pct": -9.7,
+            "ret_20d_pct": -16.8
+          },
+          {
+            "ticker": "AMZN",
+            "ret_5d_pct": -7.4,
+            "ret_20d_pct": -0.5
+          },
+          {
+            "ticker": "SNOW",
+            "ret_5d_pct": -12.4,
+            "ret_20d_pct": -21.7
+          }
+        ],
+        "deals": [
+          {
+            "title": "Cathie Wood's Ark Has Been Selling Palantir Stock. Under $160, I'd Buy It Now.",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-20",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/20/cathie-wood-s-ark-has-been-selling-palantir-stock-under-usd160-i-d-buy-it-now/?source=iedfolrf0000001"
+          },
+          {
+            "title": "BigBear.ai Stock Down 19.4% in a Month: Is Buying the Dip Too Risky?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-19",
+            "tags": [
+              "Offering"
+            ],
+            "url": "https://www.zacks.com/stock/news/3032734/bigbear-ai-stock-down-19-4-in-a-month-is-buying-the-dip-too-risky?cid=CS-ZC-FT-analyst_blog|rank_focused-3032734"
+          },
+          {
+            "title": "Can BigBear.ai's $330M Backlog Strengthen Its Revenue Growth Outlook?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-18",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3031897/can-bigbear-ai-s-330m-backlog-strengthen-its-revenue-growth-outlook?cid=CS-ZC-FT-analyst_blog|quick_take-3031897"
+          },
+          {
+            "title": "Palantir Raised Guidance 3 Times This Year. 1 Number Explains Why the Stock Fell.",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-17",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/17/palantir-raised-guidance-3-times-2026-different-number-explains-why-stock-fell/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Palantir Just Reported Another Blowout Quarter, and the Stock Sank. Here’s Why.",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-17",
+            "tags": [
+              "Contract"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/17/palantir-just-reported-another-blowout-quarter-and-the-stock-sank-heres-why/?source=iedfolrf0000001"
+          }
+        ],
+        "news_since_last_run": 0,
+        "news_since_last_run_label": "no prior run"
+      },
+      "scenarios": [
+        {
+          "name": "Stabilize and mean-revert into the print",
+          "direction": "up",
+          "move_pct": 10.0,
+          "probability_pct": 35,
+          "trigger": "AI peers (NVDA/peer median) stop falling and PLTR holds ~143 then reclaims ~150-155 with call flow persisting."
+        },
+        {
+          "name": "Q4 beat and guide-up re-rate",
+          "direction": "up",
+          "move_pct": 25.0,
+          "probability_pct": 20,
+          "trigger": "2027-02-01 Q4 beats (8/8 record, 14.9% avg surprise) and FY27 guidance/TCV re-accelerates, unlike the Q3 TCV slowdown to 6% from 49%."
+        },
+        {
+          "name": "Event-vacuum grind lower",
+          "direction": "down",
+          "move_pct": -15.0,
+          "probability_pct": 25,
+          "trigger": "PLTR breaks below recent lows with no 8-K support, more insider Form 144s hit, and AI peer de-rating resumes."
+        },
+        {
+          "name": "Beat but guidance/TCV disappoints again",
+          "direction": "down",
+          "move_pct": -12.0,
+          "probability_pct": 20,
+          "trigger": "Q4 beats but TCV growth slows or guidance underwhelms, repeating the post-Q3 >8% drop on 11/02."
+        }
+      ],
+      "invalidation": "A material unscheduled 8-K or a close below ~120 on continued AI de-rating would invalidate the stabilization bounce; a quick reclaim of the 50-day on expanding volume would invalidate the downside scenarios.",
+      "suggestions": [
+        {
+          "kind": "kill",
+          "text": "A material unscheduled 8-K or a close below ~120 on continued AI de-rating would invalidate the stabilization bounce; a quick reclaim of the 50-day on expanding volume would invalidate the downside scenarios."
+        },
+        {
+          "kind": "gate",
+          "text": "Chance ✗ 49% (need ≥60)"
+        },
+        {
+          "kind": "gaps",
+          "text": "6 gap(s): Reddit (hot posts): Reddit listing failed or rate-limited; X: not configured (set X_BEARER_TOKEN; needs a paid X API plan); YouTube: set YOUTUBE_API_KEY (free YouTube Data API v3 key); Reddit outside investing subs (\"Palantir\"): needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET; News: news unavailable (VendorUnavailableError)"
+        },
+        {
+          "kind": "news",
+          "text": "no prior run"
+        }
+      ]
+    },
+    {
+      "rank": 2,
+      "ticker": "NVDA",
+      "price": "$125.53",
+      "today": "-14.0%",
+      "decision": "Down · Wait (2/3)",
+      "usable": "50% usable up",
+      "why": "NVDA's officer-departure 8-K and unverified CEO/accounting headlines: no scheduled catalyst until Feb 24, and the tape still leans lower near term",
+      "verdict": "No",
+      "action": "Wait",
+      "bias": "Down",
+      "target": "—",
+      "gates": [
+        {
+          "name": "Chance",
+          "mark": "✗",
+          "detail": "44% (need ≤40)",
+          "passed": false
+        },
+        {
+          "name": "Evidence",
+          "mark": "✓",
+          "detail": "86/100 ≥ 50",
+          "passed": true
+        },
+        {
+          "name": "Sources",
+          "mark": "✓",
+          "detail": "3 agreeing",
+          "passed": true
+        }
+      ],
+      "sentiment": -20,
+      "sentiment_lean": "leans down",
+      "board": [
+        {
+          "source": "News",
+          "arrow": "→",
+          "detail": "50 articles this week, tone -0.14 (mixed)",
+          "has_data": true
+        },
+        {
+          "source": "StockTwits",
+          "arrow": "↑",
+          "detail": "1,446.9 messages a day, 78% bullish",
+          "has_data": true
+        },
+        {
+          "source": "ApeWisdom",
+          "arrow": "→",
+          "detail": "505 Reddit/4chan mentions, 6.82× its usual (WSB 364, stocks 92, investing 22, StockMarket 11)",
+          "has_data": true
+        },
+        {
+          "source": "Reddit",
+          "arrow": "→",
+          "detail": "0 posts (how loud, not which way)",
+          "has_data": false
+        },
+        {
+          "source": "Street",
+          "arrow": "↑",
+          "detail": "Buy · 56 analysts; Bullish: mean target $244.18 (+94.5%); 5 upgrades / 0 cuts",
+          "has_data": true
+        },
+        {
+          "source": "Option bets",
+          "arrow": "↓",
+          "detail": "$687.2M in big new bets, 19% on a rise (calls)",
+          "has_data": true
+        },
+        {
+          "source": "Insiders",
+          "arrow": "↓",
+          "detail": "5 sales ($960.0M), no buys",
+          "has_data": true
+        },
+        {
+          "source": "Short sellers",
+          "arrow": "→",
+          "detail": "short interest -10% vs the month before, 1.2% of float",
+          "has_data": true
+        },
+        {
+          "source": "Price trend",
+          "arrow": "↓",
+          "detail": "-40.5% over 20 sessions, below its 50-day average",
+          "has_data": true
+        },
+        {
+          "source": "Consumers",
+          "arrow": "↑",
+          "detail": "consumer interest up (score 80/100, Wikipedia views 10.54x usual)",
+          "has_data": true
+        }
+      ],
+      "gaps": [
+        "Reddit (hot posts): Reddit listing failed or rate-limited",
+        "X: not configured (set X_BEARER_TOKEN; needs a paid X API plan)",
+        "YouTube: set YOUTUBE_API_KEY (free YouTube Data API v3 key)",
+        "Reddit outside investing subs (\"Mellanox Technologies\"): needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET",
+        "News: news unavailable (VendorUnavailableError)",
+        "Massive earnings calendar: Massive: forbidden (403): the key's plan lacks this endpoint or operator"
+      ],
+      "gap_count": 6,
+      "has_gaps": true,
+      "massive": {
+        "available": true,
+        "tone": {
+          "kind": "mixed",
+          "head": "mixed",
+          "sub": "15 pos · 13 neu · 22 neg · coverage bias unclear (not a buy/sell)"
+        },
+        "shorts": {
+          "kind": "fight",
+          "head": "1.2% of float",
+          "sub": "2.8 days to cover · SI -7% vs prior · shorting pressure easing"
+        },
+        "peers": {
+          "kind": "support",
+          "head": "-13.2 pts (5d)",
+          "sub": "you -22.9% · peers -9.7% · lagging supports a bearish lean"
+        },
+        "stories": [
+          {
+            "title": "Nvidia Without Jensen Huang: 3 Things That Could Go Right and 3 That Could Go Wrong",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-21",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/11/21/nvidia-without-jensen-huang-3-things-that-could-go-right-and-3-that-could-go-wrong/?source=iedfolrf0000001",
+            "tags": []
+          },
+          {
+            "title": "Alphabet Stock Just Hit a 1-Year Low. Why Is Google's Parent Borrowing So Much Money?",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-21",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/11/21/alphabet-stock-just-hit-a-1-year-low-why-is-google-s-parent-borrowing-so-much-money/?source=iedfolrf0000001",
+            "tags": []
+          },
+          {
+            "title": "Musk Filed This Plan Long Before the Election. Now It Looks Like He Saw It Coming.",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-11-21",
+            "kind": "wire",
+            "url": "https://www.globenewswire.com/news-release/2026/11/21/3407927/0/en/musk-filed-this-plan-long-before-the-election-now-it-looks-like-he-saw-it-coming.html",
+            "tags": []
+          },
+          {
+            "title": "November 22, 2026: Markets Special Report",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-21",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/11/21/markets-special-report-november-22-2026/?source=iedfolrf0000001",
+            "tags": []
+          },
+          {
+            "title": "Prediction: This Will Be Nvidia’s Stock Price in 2027 After Its Phenomenal Q3 Results",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-21",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/11/21/prediction-this-will-be-nvidia-s-stock-price-in-2027-after-its-phenomenal-q3-results/?source=iedfolrf0000001",
+            "tags": [
+              "Guidance"
+            ]
+          }
+        ],
+        "deals": [
+          {
+            "title": "Prediction: This Will Be Nvidia’s Stock Price in 2027 After Its Phenomenal Q3 Results",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-21",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/21/prediction-this-will-be-nvidia-s-stock-price-in-2027-after-its-phenomenal-q3-results/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Is USA Rare Earth Stock a Buy Now?",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-21",
+            "tags": [
+              "M&A"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/21/is-usa-rare-earth-stock-a-buy-now/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Here’s My Top AI Stock to Buy With Nvidia in Uncertain Territory",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-21",
+            "tags": [
+              "Contract"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/21/here-s-my-top-ai-stock-to-buy-with-nvidia-in-uncertain-territory/?source=iedfolrf0000001"
+          },
+          {
+            "title": "This Holiday Season, Save Up to 44% on a Wide Range of ASUS Tech!",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-11-20",
+            "tags": [
+              "Offering"
+            ],
+            "url": "https://www.globenewswire.com/news-release/2026/11/20/3407873/0/en/this-holiday-season-save-up-to-44-on-a-wide-range-of-asus-tech.html"
+          },
+          {
+            "title": "Prediction: Nvidia Stock Will Do This in the 6 Months After a New CEO Takes Over, According to History",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-20",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/20/prediction-nvidia-stock-will-do-this-in-the-6-months-after-a-new-ceo-takes-over-according-to-history/?source=iedfolrf0000001"
+          }
+        ]
+      },
+      "rel_volume": "1.9x",
+      "ret_5d": "-22.9%",
+      "ret_20d": "-40.5%",
+      "earnings": "—",
+      "trigger": "—",
+      "watchlist": false,
+      "massive_strip": {
+        "session_range": "$124.50 – $143.73",
+        "peers": [
+          {
+            "ticker": "GOOGL",
+            "ret_5d_pct": -10.3,
+            "ret_20d_pct": -17.2
+          },
+          {
+            "ticker": "MSFT",
+            "ret_5d_pct": -7.3,
+            "ret_20d_pct": -7.4
+          },
+          {
+            "ticker": "AMD",
+            "ret_5d_pct": -20.5,
+            "ret_20d_pct": -17.9
+          },
+          {
+            "ticker": "GOOG",
+            "ret_5d_pct": -9.7,
+            "ret_20d_pct": -16.8
+          },
+          {
+            "ticker": "META",
+            "ret_5d_pct": -12.6,
+            "ret_20d_pct": -12.7
+          },
+          {
+            "ticker": "AMZN",
+            "ret_5d_pct": -7.4,
+            "ret_20d_pct": -0.5
+          }
+        ],
+        "deals": [
+          {
+            "title": "Prediction: This Will Be Nvidia’s Stock Price in 2027 After Its Phenomenal Q3 Results",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-21",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/21/prediction-this-will-be-nvidia-s-stock-price-in-2027-after-its-phenomenal-q3-results/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Is USA Rare Earth Stock a Buy Now?",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-21",
+            "tags": [
+              "M&A"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/21/is-usa-rare-earth-stock-a-buy-now/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Here’s My Top AI Stock to Buy With Nvidia in Uncertain Territory",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-21",
+            "tags": [
+              "Contract"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/21/here-s-my-top-ai-stock-to-buy-with-nvidia-in-uncertain-territory/?source=iedfolrf0000001"
+          },
+          {
+            "title": "This Holiday Season, Save Up to 44% on a Wide Range of ASUS Tech!",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-11-20",
+            "tags": [
+              "Offering"
+            ],
+            "url": "https://www.globenewswire.com/news-release/2026/11/20/3407873/0/en/this-holiday-season-save-up-to-44-on-a-wide-range-of-asus-tech.html"
+          },
+          {
+            "title": "Prediction: Nvidia Stock Will Do This in the 6 Months After a New CEO Takes Over, According to History",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-20",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/20/prediction-nvidia-stock-will-do-this-in-the-6-months-after-a-new-ceo-takes-over-according-to-history/?source=iedfolrf0000001"
+          }
+        ],
+        "news_since_last_run": 0,
+        "news_since_last_run_label": "no prior run"
+      },
+      "scenarios": [
+        {
+          "name": "Scandal overhang deepens; retests lows",
+          "direction": "down",
+          "move_pct": -12.0,
+          "probability_pct": 40,
+          "trigger": "No credible denial or successor; a fresh negative headline or a break below $110 with put volume persisting."
+        },
+        {
+          "name": "News vacuum and vol crush",
+          "direction": "flat",
+          "move_pct": -1.0,
+          "probability_pct": 30,
+          "trigger": "No new filings/headlines; ATM IV falls from 131.6% toward 65.8% realized; stock chops between roughly $118 and $135."
+        },
+        {
+          "name": "Oversold tactical bounce",
+          "direction": "up",
+          "move_pct": 12.0,
+          "probability_pct": 20,
+          "trigger": "Peer median stabilizes and NVDA closes back above $135 on falling put volume."
+        },
+        {
+          "name": "Credible scandal clearance",
+          "direction": "up",
+          "move_pct": 25.0,
+          "probability_pct": 10,
+          "trigger": "Company statement or filing resolves the CEO/accounting claims; short covering takes the stock through $145."
+        }
+      ],
+      "invalidation": "A company-confirmed resolution of the officer/CEO and accounting concerns, a verified filing showing the negative headlines are unfounded, and a close back above $135 on strong volume would invalidate the downside lean.",
+      "suggestions": [
+        {
+          "kind": "kill",
+          "text": "A company-confirmed resolution of the officer/CEO and accounting concerns, a verified filing showing the negative headlines are unfounded, and a close back above $135 on strong volume would invalidate the downside lean."
+        },
+        {
+          "kind": "gate",
+          "text": "Chance ✗ 44% (need ≤40)"
+        },
+        {
+          "kind": "gaps",
+          "text": "6 gap(s): Reddit (hot posts): Reddit listing failed or rate-limited; X: not configured (set X_BEARER_TOKEN; needs a paid X API plan); YouTube: set YOUTUBE_API_KEY (free YouTube Data API v3 key); Reddit outside investing subs (\"Mellanox Technologies\"): needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET; News: news unavailable (VendorUnavailableError)"
+        },
+        {
+          "kind": "news",
+          "text": "no prior run"
+        }
+      ]
+    }
+  ],
+  "overview": {
+    "go": 0,
+    "no": 2,
+    "massive": {
+      "with_cues": 2,
+      "gap": 0
+    }
+  }
+}
