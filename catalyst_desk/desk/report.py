@@ -8,6 +8,7 @@ from pathlib import Path
 
 from catalyst_desk.dataflows.symbols import safe_ticker_component
 
+from .decision import ACTION_SETUP, _horizon_lean
 from .outlook import lean, story
 from .runner import CatalystResult
 
@@ -64,6 +65,48 @@ def summary_rows(results: list[CatalystResult]) -> list[dict]:
     return rows
 
 
+def judgment_sentence(card) -> str:
+    """One line: bias · action, the usable chance, failed gates, and the two-week target."""
+    dec = getattr(card, "decision", None) if card is not None else None
+    if dec is None:
+        return ""
+    sentence = f"{dec.display_setup}. {dec.usable_text()}. Target {dec.target_text()}."
+    if dec.action != ACTION_SETUP:
+        failed = [g for g in dec.gates if not g.passed]
+        if failed:
+            sentence += " Failed: " + ", ".join(f"{g.name} {g.detail}" for g in failed) + "."
+    return sentence
+
+
+def disagreement_line(dec, call, derived) -> str | None:
+    """One sentence when the judge's near-term lean and the usable chance point opposite ways.
+
+    The percent is the structured near-term figure. The judge's essay is not copied.
+    """
+    if dec is None:
+        return None
+    near = (call or {}).get("near_term") or {}
+    direction = (near.get("direction") or "").lower()
+    if direction not in ("up", "down"):
+        return None
+    code = _horizon_lean(dec.act_up)
+    if code not in ("up", "down") or code == direction:
+        return None
+    prob = (derived or {}).get("near_probability_pct")
+    if prob is None:
+        prob = near.get("probability_pct")
+    shown = f"{prob}%" if prob is not None else direction
+    return (f"The judge's near-term read is {direction} ({shown}). "
+            f"The number that counts is {dec.usable_text()}.")
+
+
+def _call_line(row: dict) -> str:
+    sentence = judgment_sentence(row.get("card"))
+    if not sentence:
+        sentence = row.get("headline") or row.get("signal") or "—"
+    return f"- **{row['ticker']}**: {sentence}"
+
+
 def row_cells(r: dict) -> list[str]:
     c = r["card"]
     if not c or not c.decision:
@@ -78,46 +121,101 @@ def row_cells(r: dict) -> list[str]:
             str(dec.breadth)]
 
 
-def _ticker_markdown(r: CatalystResult) -> str:
+def _brief_appendix(card) -> list[str]:
+    """Brief sections that are not already the lead: board, timeline, scenarios, watch."""
+    blocks = []
+    for heading, lines in card.sections():
+        if heading == "DECISION" or heading.startswith("EVIDENCE") or heading == "WRONG IF":
+            continue
+        blocks.append(f"### {heading}\n" + "\n".join(f"- {x}" for x in lines))
+    return blocks
+
+
+def _scenario_appendix(r: CatalystResult) -> str:
+    k = r.derived
+    lines = [f"- Skew: **{k['skew']}**; expected move {_pct(k['expected_move_pct'])}, expected size "
+             f"±{k['expected_size_pct']}%; P(up) {k['p_up_pct']}%, P(down) {k['p_down_pct']}%"]
+    if k.get("options_implied_move_pct"):
+        lines.append(f"- Options price ±{k['options_implied_move_pct']}% to the nearest expiry; the scenarios "
+                     f"expect {k['size_vs_options']}x that")
+    if k.get("probabilities_normalized"):
+        lines.append("- The judge's probabilities did not sum to 100 and were scaled.")
+    return "### Computed from the scenarios\n" + "\n".join(lines)
+
+
+def _appendix(r: CatalystResult, card) -> list[str]:
     d, s = r.dossier, r.state
+    blocks = _brief_appendix(card) if card else []
+    if r.derived:
+        blocks.append(_scenario_appendix(r))
+    if d:
+        blocks.append("### Signals computed in code\n" + d.render_signals())
+        gaps = d.gaps()
+        if gaps:
+            blocks.append("### Data gaps\n" + "\n".join(f"- {g}" for g in gaps))
+    titles = (("Trend Spotter: consumer attention", "trend_report"),
+              ("Social Pulse", "social_report"), ("Event Scanner", "event_report"),
+              ("Flow Reader", "flow_report"), ("Radar: what is not being discussed", "radar_report"))
+    for title, key in titles:
+        if s.get(key):
+            blocks.append(f"### {title}\n{s[key]}")
+    if (s.get("debate") or {}).get("history"):
+        blocks.append("### Bull / Bear debate\n" + s["debate"]["history"])
+    if s.get("call_text"):
+        blocks.append("### The call\n" + s["call_text"])
+    if d:
+        raw = "\n\n".join(s.get(key, "") for key in
+                          ("consumer_data", "social_data", "event_data", "flow_data"))
+        if raw.strip():
+            blocks.append("### Raw data\n" + raw)
+    return blocks
+
+
+def _ticker_markdown(r: CatalystResult) -> str:
+    d = r.dossier
     parts = [f"# {r.ticker} — Catalyst Desk, {d.as_of if d else ''}"]
     if r.error:
         parts.append(f"**Run failed:** {r.error}")
     if d:
         parts.append(f"{d.name} · {d.sector}")
     card = r.outlook
-    if card:
-        parts.append("## Catalyst brief\n" + card.markdown())
-    if s.get("call_text"):
-        parts.append("## The call\n" + s["call_text"])
-    if r.derived:
-        k = r.derived
-        lines = [f"- Skew: **{k['skew']}**; expected move {_pct(k['expected_move_pct'])}, expected size "
-                 f"±{k['expected_size_pct']}%; P(up) {k['p_up_pct']}%, P(down) {k['p_down_pct']}%"]
-        if card:
-            lines.append(f"- {card.rating}: verified {card.verified}/100 ({card.level}), edge {card.edge}/100; "
-                         f"rank score 0.4 × verified + 0.6 × edge = {card.score}")
-        if k.get("options_implied_move_pct"):
-            lines.append(f"- Options price ±{k['options_implied_move_pct']}% to the nearest expiry; the scenarios "
-                         f"expect {k['size_vs_options']}x that")
-        if k.get("probabilities_normalized"):
-            lines.append("- The judge's probabilities did not sum to 100 and were scaled.")
-        parts.append("## Computed from the call (code, not model)\n" + "\n".join(lines))
-    if d:
-        parts.append("## Signals computed in code\n" + d.render_signals())
-        gaps = d.gaps()
-        if gaps:
-            parts.append("## Data gaps\n" + "\n".join(f"- {g}" for g in gaps))
-    for title, key in (("Trend Spotter: consumer attention", "trend_report"), ("Social Pulse", "social_report"), ("Event Scanner", "event_report"),
-                       ("Flow Reader", "flow_report"), ("Radar: what is not being discussed", "radar_report")):
-        if s.get(key):
-            parts.append(f"## {title}\n{s[key]}")
-    if (s.get("debate") or {}).get("history"):
-        parts.append("## Bull / Bear debate\n" + s["debate"]["history"])
-    if d:
-        parts.append("## Raw data\n" + "\n\n".join([s.get("consumer_data", ""), s.get("social_data", ""),
-                                                    s.get("event_data", ""),
-                                                    s.get("flow_data", "")]))
+    dec = card.decision if card else None
+    if dec:
+        block = ["## Decision", judgment_sentence(card)]
+        note = disagreement_line(dec, r.call, r.derived)
+        if note:
+            block.append(note)
+        if dec.chance_recipe:
+            block.append(dec.chance_recipe)
+        if dec.usable_recipe:
+            block.append(dec.usable_recipe)
+        parts.append("\n\n".join(block))
+        checks = [f"## Is the catalyst real?\n{card.level} ({card.verified}/100)."]
+        for item in card.verification:
+            mark = "✔" if item.hit else "✘"
+            checks.append(f"- {mark} {item.label} +{item.points}/{item.out_of}: {item.detail}")
+        parts.append("\n".join(checks))
+        wrong = " ".join((card.wrong_if or "").split()) or "—"
+        parts.append("## Would prove it wrong\n\n- " + wrong)
+    appendix = _appendix(r, card)
+    if appendix:
+        parts.append("## Appendix\n\n" + "\n\n".join(appendix))
+    return "\n\n".join(parts) + "\n"
+
+
+def _summary_markdown(as_of: str, rows: list[dict], discovered: dict | None, review) -> str:
+    """Ranked table, one decision line per ticker, and how often each label was right."""
+    table = ["| " + " | ".join(COLUMNS) + " |", "|" + "---|" * len(COLUMNS)]
+    table += ["| " + " | ".join(row_cells(r)) + " |" for r in rows]
+    past = review.decision_record() if review is not None else "No calls saved yet."
+    parts = [f"# Catalyst Desk — {as_of}",
+             f"Strongest signal first. {LEGEND} Research signal, not advice.",
+             "\n".join(table),
+             "## The call\n" + "\n".join(_call_line(r) for r in rows),
+             "## Past calls\n" + past]
+    found = [f"- {t}: {why}" for t, why in (discovered or {}).items()]
+    if found:
+        parts.append("## Discovered\n" + "\n".join(found))
     return "\n\n".join(parts) + "\n"
 
 
@@ -129,16 +227,6 @@ def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, d
     folder = Path(results_dir) / "catalyst" / f"{as_of}_{datetime.now(ZoneInfo('America/Denver')):%H%M%S}"
     folder.mkdir(parents=True, exist_ok=True)
     rows = summary_rows(results)
-    table = ["| " + " | ".join(COLUMNS) + " |", "|" + "---|" * len(COLUMNS)]
-    table += ["| " + " | ".join(row_cells(r)) + " |" for r in rows]
-    cards = [r["card"].markdown() for r in rows if r["card"]]
-    words = [f"- **{r['ticker']}**: {r['card'].plain}" for r in rows if r["card"]]
-    found = [f"- {t}: {why}" for t, why in (discovered or {}).items()]
-    summary = [f"# Catalyst Desk — {as_of}", f"Strongest signal first. {LEGEND} Research signal, not advice.",
-               "\n".join(table), "## In plain words\n" + "\n".join(words), "## Catalyst briefs\n" + "\n\n---\n\n".join(cards)]
-    if found:
-        summary.append("## Discovered\n" + "\n".join(found))
-    (folder / "summary.md").write_text("\n\n".join(summary) + "\n", encoding="utf-8")
     from catalyst_desk.dataflows.date_window import get_current_date
     from catalyst_desk.dataflows.sources import flow
 
@@ -150,9 +238,11 @@ def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, d
     tickers = [r.ticker for r in results if r.ticker]
     lookback_html = track.lookback(
         results_dir, tickers, today, flow.prices, as_of=as_of).html()
-    record = track.review(results_dir, today, flow.prices).html()
+    record = track.review(results_dir, today, flow.prices)
+    (folder / "summary.md").write_text(
+        _summary_markdown(as_of, rows, discovered, record), encoding="utf-8")
     (folder / "report.html").write_text(
-        render(results, as_of, screened, record, lookback=lookback_html), encoding="utf-8")
+        render(results, as_of, screened, record.html(), lookback=lookback_html), encoding="utf-8")
     from .desk_home import find_prior_desk, write_desk_json
 
     write_desk_json(
