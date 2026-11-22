@@ -173,7 +173,7 @@ def triage(results: list[Verification], deep: int) -> list[tuple[Verification, s
         if not v.worth_a_desk_run:
             why = _PASSED_OVER.get(v.verdict) or f"skipped: under ${MIN_RUN_PRICE:g} a share"
         elif taken >= deep:
-            why = f"skipped: qualified, but only the best {deep} get a full analysis (--deep)"
+            why = f"skipped: qualified, but only the best {deep} get a full analysis (--top)"
         else:
             why, taken = "deep", taken + 1
         out.append((v, why))

@@ -40,7 +40,7 @@ Detectors: StockTwits trending, Reddit hot posts, Massive movers and news, the S
 
 ## Data and interfaces
 
-`Watch.scan` returns triaged verifications plus a count of sub-$5 names left out. `--deep` (default 15) caps how many full analyses a scan starts.
+`Watch.scan` returns triaged verifications plus a count of sub-$5 names left out. `--top` (alias `--deep`, default 5) caps how many full analyses a scan starts. See `docs/features/auto-scan-top-n.md`.
 
 ## Security
 

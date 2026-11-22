@@ -14,7 +14,7 @@ catalyst --check
 | Command | What it does |
 |---|---|
 | `catalyst NVDA,PLTR` | Full desk on those tickers |
-| `catalyst` | One scan, then a full desk on the best names |
+| `catalyst` | One scan, then a full desk on the best names (default `--top 5`; `--deep` is an alias) |
 | `catalyst --watch` | Keep scanning until stopped |
 | `catalyst --dashboard` or `datalish` | Local desk at http://127.0.0.1:8787/catalyst-desk (signal board from `desk.json`; full card in `report.html`) |
 | `catalyst --install-schedule` | Write a LaunchAgent for one scan at 7:00, 9:00, and 2:15 PM America/Denver, Monday through Friday. A start more than 20 minutes late is recorded as missed and does not scan. |
