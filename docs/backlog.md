@@ -5,6 +5,7 @@ Tags: bug · gap · debt · security · refactor · ops. Priority: P1 (next) →
 
 | Pri | Tag | Item | Where | Notes |
 |---|---|---|---|---|
+| P3 | ops | Cloudflare Worker **board** parked — do not extend UI; do not delete `worker/` or Actions produce unless explicitly asked | `worker/`, `docs/features/remote-desk-board.md` | Local desk is primary. See `docs/features/local-desk-first.md`. |
 | P3 | gap | Desk detail Massive block is compact cues, not the full wire-and-tape rail HTML | `desk/desk_home.py` `render_detail` | Spec R5 says “wire-and-tape block”; v1 ships tone/shorts/peers + story/deal lists. Full card still has the rail. |
 | P2 | gap | Characterization test: `catalyst --date` rejects a future date and a non-date | `cli.py` | CLI checks exist. No test calls them. |
 | P2 | gap | Characterization test: `--every` overrides the 5-minute and 30-minute watch intervals | `cli.py`, `watch/loop.py` | `docs/features/scan-and-watch.md` R10 states the override. `test_market_hours_set_the_interval` checks 5 and 30 only. |
