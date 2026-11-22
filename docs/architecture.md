@@ -85,8 +85,9 @@ No code moves in this list. Each step is its own Plan → Build → /ship, and n
 
 ## Decisions
 
-Confirmed 2026-10-08; desk home added 2026-11-21; interactive desk 2026-11-21; desk visual 2026-11-21; auto-scan top-N 2026-11-21.
+Confirmed 2026-10-08; desk home added 2026-11-21; interactive desk 2026-11-21; desk visual 2026-11-21; auto-scan top-N 2026-11-21; report story visual 2026-11-21.
 
+- 2026-11-21 · Report story visual: the full card leads with call, chance · bias · action, and the kill line; sticky chapters highlight the open card; Street, evidence, and timeline collapse · Presentation only; board and workspace unchanged · Alternative: restyle the whole shell. Spec: `docs/features/report-story-visual.md`.
 - 2026-11-21 · Auto-scan top-N: no-ticker / `--slot` deep-run cap defaults to 5; `--top N` is the flag (`--deep` alias) · Multi-source triage unchanged; empty/short results do not invent tickers · Alternative: keep default 15 or Massive-only ranking. Spec: `docs/features/auto-scan-top-n.md`.
 - 2026-11-21 · Desk visual: shell, board/workspace, and full card share one token block (`desk_css.py`) — serif call / mono numbers, semantic up/down/gap, radius 2px; workspace leads with call then kill · Presentation only; chance/bias/action unchanged · Alternative: separate themes per surface. Spec: `docs/features/desk-visual.md`.
 - 2026-11-21 · Interactive desk: command board (overview + Massive mosaic chips) and ticker workspace (judgment, mosaic, scenario bars + gate marks, suggestions from frozen fields) · Stdlib HTML/CSS only; still no live Massive from the dashboard · Alternative: SPA + chart library. Spec: `docs/features/interactive-desk.md`.
