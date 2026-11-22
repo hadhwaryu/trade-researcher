@@ -17,7 +17,7 @@ Verified from this checkout:
 - Install: `pip install -e ".[dev]"`
 - Run: `catalyst NVDA` · `catalyst` · `catalyst --watch` · `catalyst --dashboard` · `catalyst --check` · `catalyst --review`
 - Test: `pytest`
-- Test with coverage: `pytest --cov=catalyst_desk --cov-fail-under=70`
+- Test with coverage: `pytest --cov=catalyst_desk --cov-fail-under=71`
 - Security tests: `pytest tests/security`
 - UI smoke: `pytest tests/e2e -m e2e` (needs `python -m playwright install chromium`)
 - Lint: `ruff check .`
@@ -34,7 +34,7 @@ One change type per PR: behavior, refactor, dependencies, formatting, or docs.
 
 ## Testing policy
 
-Tests first. Mock external services. The suite refuses the network. Never use a real key. Coverage floor is `COV_MIN` in `.github/workflows/ci.yml` (70). Raise it when coverage rises. Never lower it. Before refactoring a thin module, add characterization tests.
+Tests first. Mock external services. The suite refuses the network. Never use a real key. Coverage floor is `COV_MIN` in `.github/workflows/ci.yml` (71). Raise it when coverage rises. Never lower it. Before refactoring a thin module, add characterization tests.
 
 ## Security rules
 

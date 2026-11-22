@@ -85,8 +85,9 @@ No code moves in this list. Each step is its own Plan → Build → /ship, and n
 
 ## Decisions
 
-Confirmed 2026-10-08; desk home added 2026-11-21; interactive desk 2026-11-21.
+Confirmed 2026-10-08; desk home added 2026-11-21; interactive desk 2026-11-21; desk visual 2026-11-21.
 
+- 2026-11-21 · Desk visual: shell, board/workspace, and full card share one token block (`desk_css.py`) — serif call / mono numbers, semantic up/down/gap, radius 2px; workspace leads with call then kill · Presentation only; chance/bias/action unchanged · Alternative: separate themes per surface. Spec: `docs/features/desk-visual.md`.
 - 2026-11-21 · Interactive desk: command board (overview + Massive mosaic chips) and ticker workspace (judgment, mosaic, scenario bars + gate marks, suggestions from frozen fields) · Stdlib HTML/CSS only; still no live Massive from the dashboard · Alternative: SPA + chart library. Spec: `docs/features/interactive-desk.md`.
 - 2026-11-21 · Remote desk: GitHub Actions weekday slots publish schedule + `desk.json` to a private `state` branch; authenticated Cloudflare Worker (`worker/`) serves schedule strip + command board from Contents API only · Spec: `docs/features/remote-desk-board.md`.
 - 2026-11-21 · Massive board enrichment (rel volume, 5D/20D, Massive earnings date, trigger badge, watchlist, detail strip) is written into `desk.json` at report time · Dashboard still never calls Massive · Absolute returns, not vs-peers, on the board · Spec: `docs/features/massive-board-enrichment.md`.

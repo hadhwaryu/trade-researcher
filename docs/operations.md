@@ -38,6 +38,32 @@ Reports, caches, and the call log default to `~/.catalyst-desk/`. Override with 
 **First-time produce smoke:** add Actions secrets (`MASSIVE_API_KEY` / `POLYGON_API_KEY`, `DEEPSEEK_API_KEY` or your LLM key), then `gh workflow run "Remote desk scan"`. Confirm `origin/state` exists with `schedule/` and (on success) `boards/latest.json`. Outside the Denver 20-minute grace the job may skip or record missed/failed without inventing a board.
 
 CI on PRs still runs `pytest` only; Worker vitest is local/`worker` until you add it to CI in a later change. The remote-desk workflow needs repo secrets before it can scan.
+There is no hosted multi-tenant production. CI on PRs runs the test job (coverage floor) and a **security** job (gitleaks, bandit, pip-audit). The remote-desk workflow is separate and needs repo secrets before it can scan.
+
+## GitHub Security checklist
+
+What should be true for `hadhwaryu/catalyst-desk` after this feature:
+
+| Check | Expected | How to verify |
+|---|---|---|
+| CI security job | gitleaks + bandit (`-ll`) + pip-audit on every PR / `main` push | PR checks · `tests/security/test_github_security_gates.py` |
+| Dependabot version updates | Weekly PRs for `pip` and `github-actions` | `.github/dependabot.yml` · Dependabot tab |
+| Dependabot / vulnerability alerts | Enabled on the repo | GitHub → **Security** → Dependabot alerts · `gh api repos/:owner/:repo/vulnerability-alerts` returns **204** |
+| Native secret scanning / push protection | Off on this private personal-repo plan unless GitHub Advanced Security is added | Security → Secret scanning says disabled · **CI gitleaks remains the gate** (pre-commit + `ci.yml`) |
+| Repo hygiene | Tracked files must not contain secret-shaped patterns or secret filenames | `tests/security/test_repo_hygiene.py` · pre-commit gitleaks |
+| Remote `state` board | No API key values in published JSON | `remote_publish` scrub · `test_publish_writes_board_and_day_schedule_without_secrets` |
+| Actions secret injection | Keys only via `${{ secrets.* }}`; never echoed | `remote-desk.yml` · `test_remote_desk_maps_secrets_without_echo` |
+
+**Manual check (once per machine/operator):** open https://github.com/hadhwaryu/catalyst-desk/security — confirm Dependabot alerts are on; confirm Secret scanning is either on or explicitly unavailable; confirm the latest `main` CI security job is green.
+
+To turn vulnerability alerts on if they ever show off:
+
+```bash
+gh api -X PUT repos/:owner/:repo/vulnerability-alerts
+gh api -X PUT repos/:owner/:repo/automated-security-fixes
+```
+
+Secret scanning for private repos usually needs a paid Advanced Security SKU; do not treat a 404/disabled status as a missing CI gate.
 
 ## Roll back
 

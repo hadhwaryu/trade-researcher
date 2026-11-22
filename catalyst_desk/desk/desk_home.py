@@ -471,15 +471,23 @@ def render_board(desk: dict[str, Any], *, run_id: str = "",
         ret20 = row.get("ret_20d") or "—"
         earn = row.get("earnings") or "—"
         trigger = row.get("trigger") or "—"
+        kill = (row.get("invalidation") or "").strip()
+        kill_cell = _escape(kill) if kill else "—"
+        metrics = (
+            f'{_escape(row.get("usable") or "—")} · '
+            f'bias {_escape(row.get("bias") or "—")} · '
+            f'action {_escape(row.get("action") or "—")}'
+        )
         body.append(
             f'<tr class="desk-pick" data-ticker="{_escape(ticker)}"{href}>'
             f'<td>{_escape(row.get("rank"))}</td>'
             f'<td class="t">{watch_cell}</td>'
+            f'<td class="setup">{_escape(row.get("decision") or "—")}</td>'
+            f'<td class="call-metrics">{metrics}</td>'
+            f'<td class="kill-line">{kill_cell}</td>'
+            f'<td class="why">{why_cell}</td>'
             f'<td>{_escape(row.get("price") or "—")}</td>'
             f'<td class="small muted">{_escape(row.get("today") or "—")}</td>'
-            f'<td>{_escape(row.get("decision") or "—")}</td>'
-            f'<td>{_escape(row.get("usable") or "—")}</td>'
-            f'<td class="why">{why_cell}</td>'
             f'<td class="mosaic">{_mosaic_chip("Rel vol", rel, gap=rel == "—")}</td>'
             f'<td class="mosaic">{_mosaic_chip("5D", ret5, gap=ret5 == "—")}</td>'
             f'<td class="mosaic">{_mosaic_chip("20D", ret20, gap=ret20 == "—")}</td>'
@@ -494,8 +502,8 @@ def render_board(desk: dict[str, Any], *, run_id: str = "",
         )
     table = (
         '<table class="desk-board"><thead><tr>'
-        "<th>#</th><th>Ticker</th><th>Price</th><th>Today</th>"
-        "<th>Decision</th><th>Usable</th><th>Why</th>"
+        "<th>#</th><th>Ticker</th><th>Decision</th><th>Usable</th><th>Kill</th><th>Why</th>"
+        "<th>Price</th><th>Today</th>"
         "<th>Rel vol</th><th>5D</th><th>20D</th><th>Earn</th><th>Trigger</th>"
         "<th>Tone</th><th>Shorts</th><th>Peers</th>"
         "<th>Sentiment</th><th>Gaps</th>"
@@ -690,13 +698,21 @@ def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "") -> str
     sentiment_line = _escape(
         f'{int(row.get("sentiment") or 0):+d} {row.get("sentiment_lean") or "mixed"}'
     )
+    kill = (row.get("invalidation") or "").strip()
+    kill_html = (
+        f'<p class="kill-line">Kill: {_escape(kill)}</p>'
+        if kill else '<p class="kill-line muted">Kill: —</p>'
+    )
     judgment = (
         f'<section class="workspace-judgment">'
-        f'<p class="verdict">{_escape(row.get("verdict") or "No")}</p>'
-        f'<p class="decision">{_escape(row.get("decision") or "—")}</p>'
-        f'<p>{_escape(row.get("usable") or "—")}</p>'
-        f'<p class="small muted">Bias {_escape(row.get("bias") or "—")} · '
-        f'Action {_escape(row.get("action") or "—")}</p>'
+        f'<p class="ticker-call">{_escape(ticker)}</p>'
+        f'<p class="verdict setup">{_escape(row.get("verdict") or "No")}</p>'
+        f'<p class="decision setup">{_escape(row.get("decision") or "—")}</p>'
+        f'<p class="call-metrics">'
+        f'{_escape(row.get("usable") or "—")} · '
+        f'bias {_escape(row.get("bias") or "—")} · '
+        f'action {_escape(row.get("action") or "—")}</p>'
+        f'{kill_html}'
         f'{"".join(gates)}'
         f'<p class="expect">{expect}</p>'
         f'<p class="target">{_escape(row.get("target") or "—")}</p>'
