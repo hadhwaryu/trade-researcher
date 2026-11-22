@@ -6,7 +6,7 @@ alwaysApply: true
 When writing a plan (Plan mode or any implementation plan):
 1. Read AGENTS.md, docs/architecture.md, and docs/security.md.
 2. If the request names a spec (docs/features/<feature>.md), read it. Its status must be `approved`; if it's `proposed` or has open questions, stop and say so. The spec owns the "what": don't restate its requirements, reference them by ID (R1, R2…).
-3. If there's no spec and the change is Feature-sized (a new capability), suggest /spec first.
+3. If there's no spec and the change is Feature-sized (a new capability), suggest /spec first. Do not write the plan in the same turn as a new spec. The spec must already be `approved`.
 4. Ask clarifying questions only about the "how", and only when the answer changes the plan.
 
 Use these sections, in order. Scale depth to the change; write "None: <reason>" rather than dropping a section.
