@@ -23,6 +23,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 from zoneinfo import ZoneInfo
 
 from catalyst_desk.default_config import build_default_config
+from catalyst_desk.desk.desk_css import SHARED_ROOT, TYPE_BASE
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8787
@@ -280,89 +281,96 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Catalyst Desk</title>
 <style>
-:root {{
-  --bg: #ffffff; --ink: #0b0b0b; --muted: #4a4a4a; --line: #e8e8e8;
-  --card: #ffffff; --brand: #c62828; --accent: #2a78d6; --accent-soft: #e8f0ff;
-}}
-* {{ box-sizing: border-box; }}
+{SHARED_ROOT}
+{TYPE_BASE}
 html, body {{ height: 100%; }}
 body {{
-  margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: var(--bg); color: var(--ink);
   display: flex; flex-direction: column; overflow: hidden;
 }}
 header {{
   flex: 0 0 auto; padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 8px 18px;
   align-items: baseline; border-bottom: 1px solid var(--line);
-  background: #fff;
+  background: var(--bg);
 }}
 header .brand {{
   font-size: 1.35rem; font-weight: 700; letter-spacing: -.02em; margin: 0; color: var(--brand);
 }}
 header .brand span {{ color: var(--brand); }}
-header .meta {{ color: var(--muted); font-size: .92rem; }}
+header .meta {{ color: var(--ink-muted); font-size: .92rem; }}
 .desk {{
   flex: 1; min-height: 0; display: grid; grid-template-columns: 196px 1fr;
 }}
 aside.runs-pane {{
-  border-right: 1px solid var(--line); overflow: auto; background: #fafafa;
+  border-right: 1px solid var(--line); overflow: auto; background: var(--chip);
   padding: 8px 6px 16px;
 }}
 aside.runs-pane h2 {{
   font-size: .68rem; letter-spacing: .06em; text-transform: uppercase;
-  color: var(--muted); margin: 2px 6px 6px; font-weight: 600;
+  color: var(--ink-muted); margin: 2px 6px 6px; font-weight: 600;
 }}
 .runs {{ display: grid; gap: 4px; }}
 a.day {{
   display: block; margin: 8px 6px 2px; font-size: .72rem; font-weight: 700;
-  letter-spacing: .04em; text-transform: uppercase; color: var(--muted); text-decoration: none;
+  letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); text-decoration: none;
 }}
 a.day.active {{ color: var(--ink); }}
 a.run {{
   display: grid; gap: 1px; text-decoration: none; color: inherit;
   padding: 6px 8px; background: var(--card); border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius);
 }}
-a.run:hover {{ border-color: #b9c9ef; background: #fff; }}
-a.run.active {{ border-color: var(--accent); background: var(--accent-soft); }}
+a.run:hover {{ border-color: var(--up); background: var(--card); }}
+a.run.active {{ border-color: var(--up); background: var(--accent-soft); }}
 a.run .when {{ font-variant-numeric: tabular-nums; font-weight: 650; font-size: .78rem; }}
-a.run .mix {{ font-size: .7rem; color: var(--muted); line-height: 1.3; }}
-a.run .meta {{ font-size: .65rem; color: var(--ink3, #8a8984); }}
+a.run .mix {{ font-size: .7rem; color: var(--ink-muted); line-height: 1.3; }}
+a.run .meta {{ font-size: .65rem; color: var(--ink3); }}
 .frame {{
-  min-width: 0; min-height: 0; background: #fff; display: flex; flex-direction: column;
+  min-width: 0; min-height: 0; background: var(--bg); display: flex; flex-direction: column;
 }}
-iframe {{ flex: 1; width: 100%; border: 0; display: block; background: #fff; }}
+iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg); }}
 .desk-main {{
-  flex: 1; min-height: 0; overflow: auto; padding: 12px 16px 24px; background: #fff;
+  flex: 1; min-height: 0; overflow: auto; padding: 12px 16px 24px; background: var(--bg);
 }}
 .desk-overview {{
   display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: baseline;
   margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--line);
-  border-radius: 8px; background: var(--chip, #f6f5f1);
+  border-radius: var(--radius); background: var(--chip);
 }}
 .desk-overview .ov-stat .k {{
-  font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+  font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-muted);
 }}
 .desk-overview .ov-stat .v {{ font-size: 1.25rem; font-weight: 700; margin-left: 6px; }}
-.desk-overview .ov-massive {{ font-size: .85rem; color: var(--muted); margin-left: auto; }}
+.desk-overview .ov-massive {{ font-size: .85rem; color: var(--ink-muted); margin-left: auto; }}
 .desk-board {{ width: 100%; border-collapse: collapse; font-size: .82rem; }}
 .desk-board th, .desk-board td {{
   border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left;
   vertical-align: top; font-variant-numeric: tabular-nums;
 }}
-.desk-board th {{ font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }}
-.desk-board .t {{ font-weight: 700; }}
+.desk-board th {{ font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-muted); }}
+.desk-board .t {{ font-weight: 700; color: var(--ink); }}
 .desk-board .why {{ max-width: 18rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
 .desk-board tr.desk-pick:hover {{ background: var(--accent-soft); }}
 .desk-board .mosaic {{ white-space: nowrap; }}
 .desk-board .chip, .desk-detail .chip {{
-  display: inline-block; font-size: .72rem; padding: 2px 6px; border-radius: 4px;
-  border: 1px solid var(--line); background: #fff; margin: 0 2px 2px 0;
+  display: inline-block; font-size: .72rem; padding: 2px 6px; border-radius: var(--radius);
+  border: 1px solid var(--line); background: var(--card); margin: 0 2px 2px 0;
 }}
 .desk-board .chip .chip-k, .desk-detail .chip .chip-k {{
-  color: var(--muted); font-size: .62rem; text-transform: uppercase;
+  color: var(--ink-muted); font-size: .62rem; text-transform: uppercase;
 }}
-.desk-board .chip.gap, .desk-detail .chip.gap {{ color: var(--muted); background: transparent; }}
+.desk-board .chip.gap, .desk-detail .chip.gap {{
+  color: var(--gap); background: transparent; border-color: transparent;
+}}
+.desk-detail .workspace-judgment .ticker-call {{
+  font-family: var(--font-call); font-size: 1.5rem; font-weight: 700; margin: 0 0 4px; color: var(--ink);
+}}
+.desk-detail .workspace-judgment .call-metrics {{
+  font-size: .88rem; margin: 8px 0; color: var(--ink);
+}}
+.desk-detail .workspace-judgment .kill-line {{
+  font-size: .85rem; margin: 0 0 10px; color: var(--down); font-weight: 600;
+}}
+.desk-detail .workspace-judgment .kill-line.muted {{ color: var(--gap); font-weight: 400; }}
 .desk-detail .verdict {{ font-size: 1.6rem; font-weight: 700; margin: 0 0 4px; }}
 .desk-detail .massive .tape {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }}
 .desk-detail .workspace-judgment,
@@ -375,19 +383,19 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: #fff; }}
 .desk-detail .scenario-path {{ margin: 0 0 10px; }}
 .desk-detail .scenario-label {{ font-size: .85rem; margin: 0 0 4px; }}
 .desk-detail .scenario-bar {{
-  height: 10px; max-width: 100%; background: var(--accent); border-radius: 4px;
+  height: 8px; max-width: 100%; background: var(--up); border-radius: var(--radius);
 }}
 .desk-detail .scenario-gates {{ display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }}
 .desk-detail .gate-mark {{
-  font-size: .75rem; padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px;
+  font-size: .75rem; padding: 2px 8px; border: 1px solid var(--line); border-radius: var(--radius);
 }}
 .desk-detail .workspace-suggestions ul {{ margin: 0; padding-left: 1.1rem; }}
 .desk-back {{ margin: 0 0 12px; }}
-.desk-back a, a.full-card {{ color: var(--accent); }}
+.desk-back a, a.full-card {{ color: var(--up); }}
 .empty {{
-  margin: auto; padding: 48px 24px; text-align: center; color: var(--muted); max-width: 28rem;
+  margin: auto; padding: 48px 24px; text-align: center; color: var(--ink-muted); max-width: 28rem;
 }}
-.empty code {{ background: var(--accent-soft); padding: 2px 6px; border-radius: 4px; }}
+.empty code {{ background: var(--chip); padding: 2px 6px; border-radius: var(--radius); }}
 @media (max-width: 820px) {{
   body {{ overflow: auto; }}
   .desk {{ grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: auto; min-height: calc(100vh - 52px); }}
