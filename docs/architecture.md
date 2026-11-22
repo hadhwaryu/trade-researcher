@@ -26,7 +26,7 @@ flowchart LR
 2. **Score, in code.** `compute_signals()` writes finance-attention, consumer, and event scores (0–100) plus flags such as `AWARENESS_GAP` and `CROWDED_BULLISH`.
 3. **Agents.** `desk/runner.py` `build_graph()` runs five analysts in parallel on the quick model (Trend Spotter, Social Pulse, Event Scanner, Flow Reader, Radar), then a bull and a bear debate, then the Catalyst Judge on the deep model. The judge is sampled (`judge_samples`, default 2) and averaged in `desk/schemas.py`.
 4. **Arithmetic, in code.** `desk/decision.py` turns the judge's scenarios plus the sentiment board into raw chance, usable chance, bias (Up / Down / Mixed / Flat), and action (Setup / Wait / No edge, or Crowded when hype is pump risk). Weights and gates are also written in `docs/features/decision.md`. The older copy is `docs/archive/DESK_SPEC.md`.
-5. **Write.** `desk/html_report.py` and `desk/report.py` write `report.html`, `summary.md`, per-ticker markdown, and `run.json` under `~/.catalyst-desk/reports/` (override `CATALYST_RESULTS_DIR`). `desk/desk_home.py` also writes `desk.json` (command-board overview, mosaic cues, scenarios, suggestions). `desk/track.py` appends the call to `track/calls.jsonl`. `catalyst --dashboard` (alias `datalish`) opens the command board for the newest run at `http://127.0.0.1:8787/catalyst-desk` (today’s Denver schedule strip, ticker workspace on click; full card via `report.html`). The Cloudflare Worker board is parked; localhost is primary.
+5. **Write.** `desk/html_report.py` and `desk/report.py` write `report.html`, `summary.md`, per-ticker markdown, and `run.json` under `~/.catalyst-desk/reports/` (override `CATALYST_RESULTS_DIR`). The Markdown leads with the code decision and how often that label was right; analyst notes are an appendix (`docs/features/one-decision-report.md`). `desk/desk_home.py` also writes `desk.json` (command-board overview, mosaic cues, scenarios, suggestions). `desk/track.py` appends the call to `track/calls.jsonl`. `catalyst --dashboard` (alias `datalish`) opens the command board for the newest run at `http://127.0.0.1:8787/catalyst-desk` (today’s Denver schedule strip, ticker workspace on click; full card via `report.html`). The Cloudflare Worker board is parked; localhost is primary.
 
 ## Modules
 
@@ -85,6 +85,9 @@ No code moves in this list. Each step is its own Plan → Build → /ship, and n
 
 ## Decisions
 
+Confirmed 2026-10-08; desk home added 2026-11-21; interactive desk 2026-11-21; desk visual 2026-11-21; auto-scan top-N 2026-11-21; one-decision report 2026-11-21.
+
+- 2026-11-21 · One decision on the Markdown: `summary.md` and each ticker file lead with bias · action, usable chance, failed gates, and the two-week target. Edge is not a rank on those files. A disagreement sentence names the usable chance when the judge's near-term direction points the other way. Past-call hit rates by label sit on the summary. `report.html` and the chance math stay as they are. Spec: `docs/features/one-decision-report.md`.
 Confirmed 2026-10-08; desk home added 2026-11-21; interactive desk 2026-11-21; desk visual 2026-11-21; auto-scan top-N 2026-11-21; report story visual 2026-11-21; honest brief 2026-11-21.
 
 - 2026-11-21 · Honest brief: an article explains a move, and can vote News, only when the title names the company, is within 7 days, and the tone matches the move. The setup line shows the scenario percents already computed. Insider sales carry their dates and prices. Thin or no hype does not say the hype is building. A failed general-news feed is a gap in the brief. The chance formula is unchanged. Alternative: recompute the stored net tone inside the Massive fetch. Plan: `.cursor/plans/archive/honest-brief.md`.
