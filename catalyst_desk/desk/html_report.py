@@ -14,7 +14,7 @@ from datetime import datetime
 from html import escape
 
 from .desk_css import SHARED_DARK, SHARED_ROOT, TYPE_BASE
-from .outlook import _MT, _REAL, CATALYST_TYPES
+from .outlook import _MT, _REAL, CATALYST_TYPES, scenario_line
 
 _CSS = SHARED_ROOT + "\n" + SHARED_DARK + "\n" + TYPE_BASE + """
 body{font-size:15px;line-height:1.5}main{max-width:1040px;margin:0 auto;padding:24px 16px 64px}
@@ -1158,6 +1158,10 @@ def decision_box(dec, card) -> str:
         f'chance {usable}% · bias {escape(bias or "—")} · '
         f'action {escape(action or "—")}</p>'
     )
+    scenario = scenario_line(card)
+    scenario_html = f'<p class="scenario">{escape(scenario)}</p>' if scenario else ""
+    gap = getattr(card, "news_gap", "") or ""
+    gap_html = f'<p class="gap">{escape(gap)}</p>' if gap else ""
     kill = _invalidation_line(card, dec)
     usable_line = getattr(dec, "usable_recipe", "") or ""
     recipe = getattr(dec, "chance_recipe", "") or ""
@@ -1174,6 +1178,8 @@ def decision_box(dec, card) -> str:
   <div class="decision {cls}">
     <div class="setup">{arrow} {escape(label)}</div>
     {metrics}
+    {scenario_html}
+    {gap_html}
     {kill}
     {_gates_html(dec)}
     <div class="stats">
