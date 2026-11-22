@@ -48,6 +48,27 @@ def test_a_late_start_is_missed_and_does_not_scan(tmp_path):
     assert calls == ["scan"]
 
 
+def test_install_deletes_the_previous_launch_agent(tmp_path):
+    """The old weekday plist must leave disk, or login starts both jobs."""
+    from catalyst_desk.desk.schedule import LABEL, install_schedule
+
+    old = tmp_path / "com.catalystdesk.scan.plist"
+    old.write_text("old agent", encoding="utf-8")
+    dest = tmp_path / f"{LABEL}.plist"
+    removed = install_schedule(dest, ["/usr/bin/trade-researcher", "--slot"], workdir="/work")
+    assert removed == [old]
+    assert not old.exists()
+    assert dest.is_file()
+    text = dest.read_text(encoding="utf-8")
+    assert "com.trade.researcher.scan" in text
+    assert "--slot" in text
+    assert "/work" in text
+
+    again = install_schedule(dest, ["/usr/bin/trade-researcher", "--slot"])
+    assert again == []
+    assert dest.is_file()
+
+
 def test_a_failed_scan_is_recorded_and_the_next_slot_still_runs(tmp_path):
     from catalyst_desk.desk.schedule import load_slots, run_due
 

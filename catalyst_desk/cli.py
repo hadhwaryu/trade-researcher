@@ -90,9 +90,12 @@ def _install_schedule() -> None:
     from catalyst_desk.desk.schedule import LABEL, install_schedule
 
     dest = Path.home() / "Library" / "LaunchAgents" / f"{LABEL}.plist"
-    install_schedule(dest, [sys.argv[0], "--slot"], os.getcwd())
+    removed = install_schedule(dest, [sys.argv[0], "--slot"], os.getcwd())
     console.print(str(dest))
-    console.print(f"launchctl bootstrap gui/{os.getuid()} {dest}")
+    uid = os.getuid()
+    for path in removed:
+        console.print(f"launchctl bootout gui/{uid}/{path.stem}")
+    console.print(f"launchctl bootstrap gui/{uid} {dest}")
 
 
 @app.command()

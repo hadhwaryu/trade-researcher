@@ -31,3 +31,5 @@ docs/features (command and URL lines), docs/architecture.md, docs/security.md, d
 
 ## Notes
 Left unchanged on purpose: import package `catalyst_desk`, `CATALYST_*` env vars, on-disk `reports/catalyst/` folder, GitHub repo `hadhwaryu/catalyst-desk`, Cloudflare worker name `catalyst-desk-worker`, and the session cookie name. The word catalyst still means the market event in prompts and evidence copy.
+
+Bugbot: `--install-schedule` now deletes `com.catalystdesk.scan.plist` and prints `launchctl bootout` for that label. Test: `test_install_deletes_the_previous_launch_agent`.
