@@ -26,7 +26,7 @@ flowchart LR
 2. **Score, in code.** `compute_signals()` writes finance-attention, consumer, and event scores (0–100) plus flags such as `AWARENESS_GAP` and `CROWDED_BULLISH`.
 3. **Agents.** `desk/runner.py` `build_graph()` runs five analysts in parallel on the quick model (Trend Spotter, Social Pulse, Event Scanner, Flow Reader, Radar), then a bull and a bear debate, then the Catalyst Judge on the deep model. The judge is sampled (`judge_samples`, default 2) and averaged in `desk/schemas.py`.
 4. **Arithmetic, in code.** `desk/decision.py` turns the judge's scenarios plus the sentiment board into raw chance, usable chance, bias (Up / Down / Mixed / Flat), and action (Setup / Wait / No edge, or Crowded when hype is pump risk). Weights and gates are also written in `docs/features/decision.md`. The older copy is `docs/archive/DESK_SPEC.md`.
-5. **Write.** `desk/html_report.py` and `desk/report.py` write `report.html`, `summary.md`, per-ticker markdown, and `run.json` under `~/.catalyst-desk/reports/` (override `CATALYST_RESULTS_DIR`). `desk/desk_home.py` also writes `desk.json` (command-board overview, mosaic cues, scenarios, suggestions). `desk/track.py` appends the call to `track/calls.jsonl`. `catalyst --dashboard` (alias `datalish`) opens the command board for the newest run at `http://127.0.0.1:8787/catalyst-desk` (today’s Denver schedule strip, ticker workspace on click; full card via `report.html`). The Cloudflare Worker board is parked; localhost is primary.
+5. **Write.** `desk/html_report.py` and `desk/report.py` write `report.html`, `summary.md`, per-ticker markdown, and `run.json` under `~/.catalyst-desk/reports/` (override `CATALYST_RESULTS_DIR`). The Markdown leads with the code decision and how often that label was right; analyst notes are an appendix (`docs/features/one-decision-report.md`). `desk/desk_home.py` also writes `desk.json` (command-board overview, mosaic cues, scenarios, suggestions). `desk/track.py` appends the call to `track/calls.jsonl`. `catalyst --dashboard` (alias `datalish`) opens the command board for the newest run at `http://127.0.0.1:8787/catalyst-desk` (today’s Denver schedule strip, ticker workspace on click; full card via `report.html`). The Cloudflare Worker board is parked; localhost is primary.
 
 ## Modules
 
@@ -85,7 +85,9 @@ No code moves in this list. Each step is its own Plan → Build → /ship, and n
 
 ## Decisions
 
-Confirmed 2026-10-08; desk home added 2026-11-21; interactive desk 2026-11-21; desk visual 2026-11-21; auto-scan top-N 2026-11-21.
+Confirmed 2026-10-08; desk home added 2026-11-21; interactive desk 2026-11-21; desk visual 2026-11-21; auto-scan top-N 2026-11-21; one-decision report 2026-11-21.
+
+- 2026-11-21 · One decision on the Markdown: `summary.md` and each ticker file lead with bias · action, usable chance, failed gates, and the two-week target. Edge is not a rank on those files. A disagreement sentence names the usable chance when the judge's near-term direction points the other way. Past-call hit rates by label sit on the summary. `report.html` and the chance math stay as they are. Spec: `docs/features/one-decision-report.md`.
 
 - 2026-11-21 · Auto-scan top-N: no-ticker / `--slot` deep-run cap defaults to 5; `--top N` is the flag (`--deep` alias) · Multi-source triage unchanged; empty/short results do not invent tickers · Alternative: keep default 15 or Massive-only ranking. Spec: `docs/features/auto-scan-top-n.md`.
 - 2026-11-21 · Desk visual: shell, board/workspace, and full card share one token block (`desk_css.py`) — serif call / mono numbers, semantic up/down/gap, radius 2px; workspace leads with call then kill · Presentation only; chance/bias/action unchanged · Alternative: separate themes per surface. Spec: `docs/features/desk-visual.md`.
