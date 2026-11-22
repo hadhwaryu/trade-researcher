@@ -74,8 +74,10 @@ def test_remote_desk_maps_secrets_without_echo():
             re.compile(rf"printf\s+.*\$\{{{escaped}\}}"),
             re.compile(rf"print\s*\(.*\$\{{{escaped}\}}"),
             re.compile(rf"print\s*\(.*\${escaped}\b"),
+            # Actions expression form: echo "${{ secrets.NAME }}"
+            re.compile(rf"(?:echo|printf)\s+[^\n]*\$\{{\{{\s*secrets\.{escaped}\s*\}}\}}"),
         ):
-            assert not pat.search(raw), f"remote-desk must not echo/print ${name}"
+            assert not pat.search(raw), f"remote-desk must not echo/print {name}"
     # High-confidence token shapes must not be committed in the workflow file.
     assert not re.search(r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}\b", raw)
     assert not re.search(r"\bAKIA[0-9A-Z]{16}\b", raw)
