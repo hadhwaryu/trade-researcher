@@ -14,7 +14,7 @@ from datetime import datetime
 from html import escape
 
 from .desk_css import SHARED_DARK, SHARED_ROOT, TYPE_BASE
-from .outlook import _MT, _REAL, CATALYST_TYPES
+from .outlook import _MT, _REAL, CATALYST_TYPES, scenario_line
 
 _CSS = SHARED_ROOT + "\n" + SHARED_DARK + "\n" + TYPE_BASE + """
 body{font-size:16px;line-height:1.55}main{max-width:1080px;margin:0 auto;padding:28px 20px 72px}
@@ -52,7 +52,21 @@ border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z
 .card-nav button{font:inherit;font-size:14px;font-weight:600;padding:7px 12px;border:1px solid var(--line);
 border-radius:var(--radius);background:var(--card);color:var(--ink);cursor:pointer}
 .card-nav button:hover{border-color:var(--blue)}.card-nav button:disabled{opacity:.4;cursor:default}
+.card-nav button.is-active{border-color:var(--up);color:var(--up);
+background:color-mix(in srgb,var(--up) 8%,var(--card))}
 .card-nav .pos{margin-left:auto;color:var(--ink2);font-size:13px}
+.call-metrics{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:15px;font-weight:650;
+margin:0 0 8px;color:var(--ink)}
+.kill-line{display:block;margin:0 0 10px;color:var(--ink-muted);font-size:14px;line-height:1.4}
+.kill-line b{color:var(--down);font-weight:650}
+details.story-section{margin:10px 0;border:1px solid var(--line);border-radius:var(--radius);
+padding:8px 12px;background:var(--card)}
+details.story-section>summary{font-size:13px;letter-spacing:.06em;text-transform:uppercase;
+color:var(--ink-muted);font-weight:650;cursor:pointer;list-style:none}
+details.story-section>summary::-webkit-details-marker{display:none}
+details.story-section>summary::before{content:"▸ ";color:var(--ink3)}
+details.story-section[open]>summary::before{content:"▾ "}
+details.story-section .street-box,details.story-section .social{border:0;padding:0;margin:8px 0 0}
 .card{display:none;margin:12px 0}
 body.show-detail #board-view{display:none}body.show-detail #detail-view{display:block}
 body.show-detail .card.is-open{display:block}
@@ -72,8 +86,8 @@ details.appendix>summary::before{content:"▸ ";color:var(--ink3)}
 details.appendix[open]>summary::before{content:"▾ "}
 .watchbox{margin:12px 0 4px;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0;background:transparent}
 .watchbox summary{color:var(--ink);font-weight:600}
-.recipe .inval-line{display:block;margin-top:6px;color:var(--ink2)}
-.recipe .inval-line b{color:var(--red);font-weight:650}
+.recipe .inval-line,.recipe .kill-line{display:block;margin-top:6px;color:var(--ink-muted)}
+.recipe .inval-line b,.recipe .kill-line b{color:var(--down);font-weight:650}
 .related{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0 4px;font-size:13px}
 .related a{text-decoration:none}.related a:hover{text-decoration:underline}
 .recipe{font-size:12px;color:var(--ink2);margin:2px 0 8px}
@@ -208,9 +222,36 @@ document.querySelectorAll('.chart[data-points]').forEach(function(box){
       else if(nav==='decision'||nav==='evidence'||nav==='chatter'||nav==='price'){
         var card=b.closest('.card');
         var target=card&&document.getElementById(card.id+'-'+nav);
+        if(card){
+          card.querySelectorAll('.card-nav [data-nav]').forEach(function(btn){
+            btn.classList.toggle('is-active', btn.getAttribute('data-nav')===nav);
+          });
+        }
         if(target) target.scrollIntoView({block:'start'});
       }
     });
+    function chapterSpy(){
+      var names=['decision','evidence','chatter','price'];
+      var nodes=[];
+      names.forEach(function(n){
+        document.querySelectorAll('[data-chapter="'+n+'"]').forEach(function(el){ nodes.push(el); });
+      });
+      if(!nodes.length || !window.IntersectionObserver) return;
+      var obs=new IntersectionObserver(function(entries){
+        entries.forEach(function(en){
+          if(!en.isIntersecting) return;
+          var ch=en.target.getAttribute('data-chapter');
+          var card=en.target.closest('.card');
+          if(!card || !card.classList.contains('is-open')) return;
+          card.querySelectorAll('.card-nav [data-nav]').forEach(function(btn){
+            var n=btn.getAttribute('data-nav');
+            btn.classList.toggle('is-active', n===ch);
+          });
+        });
+      }, {rootMargin:'-20% 0px -55% 0px', threshold:0});
+      nodes.forEach(function(n){ obs.observe(n); });
+    }
+    chapterSpy();
     window.addEventListener('hashchange', fromHash);
     fromHash();
   });
@@ -658,7 +699,7 @@ def _statements_block(dec) -> str:
 
 
 def _invalidation_line(card, dec) -> str:
-    """One muted kill line under the recipe — not a top banner."""
+    """Muted kill line under chance · bias · action — first-viewport story beat."""
     wrong = (getattr(card, "wrong_if", None) or getattr(dec, "changes_it", None) or "").strip()
     if not wrong:
         return ""
@@ -666,7 +707,18 @@ def _invalidation_line(card, dec) -> str:
     short = wrong.split(";")[0].split(".")[0].strip()
     if len(short) > 120:
         short = short[:117].rstrip() + "…"
-    return f'<span class="inval-line"><b>Invalidated if</b> {escape(short)}</span>'
+    return f'<p class="inval-line kill-line"><b>Invalidated if</b> {escape(short)}</p>'
+
+
+def _story_section(title: str, body: str, *, open_: bool = True) -> str:
+    """Collapsible dense chapter: visible summary + optional open body."""
+    if not (body or "").strip():
+        return ""
+    open_attr = " open" if open_ else ""
+    return (
+        f'<details class="story-section"{open_attr}>'
+        f'<summary>{escape(title)}</summary>{body}</details>'
+    )
 
 
 def _why_against(dec) -> str:
@@ -812,7 +864,7 @@ def _street_block(dec) -> str:
             f"<li>{escape(n.get('date') or '')} · {_link(n.get('url') or '', n.get('title') or '')} "
             f"<span class=\"muted\">({escape(n.get('publisher') or '')})</span></li>"
             for n in news[:5]) + "</ul>"
-    return f'<div class="street-box"><h2 style="margin-top:0">Street view</h2>{head}{body}{news_html}</div>'
+    return f'<div class="street-box">{head}{body}{news_html}</div>'
 
 
 def _fmt_si(n) -> str:
@@ -1090,9 +1142,10 @@ def _gates_html(dec) -> str:
 
 
 def decision_box(dec, card) -> str:
-    """Bias · Action + gates; usable chance (act-on) + raw; hype / Street / evidence; recipes."""
+    """Setup, chance · bias · action, kill, then gates/stats/recipes (story-first)."""
     cls = _SETUP_CLASS.get(dec.setup, "none")
     bias = getattr(dec, "bias", "") or ""
+    action = getattr(dec, "action", "") or ""
     arrow = ("↑" if bias == "Up" or dec.side == "up"
              else "↓" if bias == "Down" or dec.side == "down" else "→")
     lean = _call_lean(dec.setup, dec.p_up, bias)
@@ -1116,16 +1169,23 @@ def decision_box(dec, card) -> str:
                   f'~10d · {escape(dec.confidence)} confidence')
     call = (f'<div class="stat"><div class="k">Act on (~2 weeks)</div>'
             f'<div class="v">{call_v}</div><div class="s">{call_s}</div></div>')
+    metrics = (
+        f'<p class="call-metrics">'
+        f'chance {usable}% · bias {escape(bias or "—")} · '
+        f'action {escape(action or "—")}</p>'
+    )
+    scenario = scenario_line(card)
+    scenario_html = f'<p class="scenario">{escape(scenario)}</p>' if scenario else ""
+    gap = getattr(card, "news_gap", "") or ""
+    gap_html = f'<p class="gap">{escape(gap)}</p>' if gap else ""
+    kill = _invalidation_line(card, dec)
     usable_line = getattr(dec, "usable_recipe", "") or ""
     recipe = getattr(dec, "chance_recipe", "") or ""
-    inval = _invalidation_line(card, dec)
     recipe_bits = []
     if usable_line:
         recipe_bits.append(escape(usable_line))
     if recipe:
         recipe_bits.append(escape(recipe))
-    if inval:
-        recipe_bits.append(inval)
     recipe_html = (f'<div class="recipe">{"<br>".join(recipe_bits)}</div>'
                    if recipe_bits else "")
     street_pill = _street_chip(getattr(dec, "street", None) or {}, lean)
@@ -1133,6 +1193,10 @@ def decision_box(dec, card) -> str:
     return f"""
   <div class="decision {cls}">
     <div class="setup">{arrow} {escape(label)}</div>
+    {metrics}
+    {scenario_html}
+    {gap_html}
+    {kill}
     {_gates_html(dec)}
     <div class="stats">
       {call}
@@ -1256,18 +1320,18 @@ def card_html(r, rank: int) -> str:
   <div class="head"><span class="t">{rank}. {escape(r.ticker)}</span><span class="n">{escape(d.name)}</span>
     <span class="p">{close} <span class="small muted">{day}</span></span></div>
   {headline}{radar}
-  <div id="{tid}-decision" class="jump">{decision_box(dec, card)}</div>
-  {_street_block(dec)}
-  <div id="{tid}-chatter" class="jump">{_sources_and_talk(dec, r.verification, r.ticker)}</div>
+  <div id="{tid}-decision" class="jump" data-chapter="decision">{decision_box(dec, card)}</div>
+  {_story_section("Street view", _street_block(dec))}
+  <div id="{tid}-chatter" class="jump" data-chapter="chatter">{_sources_and_talk(dec, r.verification, r.ticker)}</div>
   {_massive_rail(d, setup=getattr(dec, "setup", "") or "", p_up=getattr(dec, "p_up", None),
                  bias=getattr(dec, "bias", "") or "")}
   {_statements_block(dec)}
   {_why_against(dec)}
   <div class="grid2">
-    <div id="{tid}-evidence" class="jump"><h2>How solid is the evidence?</h2>{_checks(card)}</div>
-    <div><h2>When it showed up (Mountain Time)</h2>{_timeline(card)}</div>
+    <div id="{tid}-evidence" class="jump" data-chapter="evidence">{_story_section("How solid is the evidence?", _checks(card))}</div>
+    <div>{_story_section("When it showed up (Mountain Time)", _timeline(card))}</div>
   </div>
-  <h2 id="{tid}-price" class="jump">What the price has done</h2>
+  <h2 id="{tid}-price" class="jump" data-chapter="price">What the price has done</h2>
   <p class="horizon-targets">{horizons}</p>
   <p class="small muted">{escape(moved)}</p>{price_chart(d.history, card.timeline)}
   {_paths_and_base_rate(r, card, k, price, dec)}

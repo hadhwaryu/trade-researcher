@@ -20,7 +20,7 @@ As-built.
 - R6. When a saved run has no setup counts in `run.json`, the dashboard shall read them from the report HTML.
 - R7. The dashboard home URL shall be `http://127.0.0.1:8787/catalyst-desk`.
 
-Each run also writes `summary.md`, one markdown file per ticker, and `run.json` under the results directory. `CATALYST_NO_BROWSER=1` skips opening the HTML. The dashboard is a stdlib HTTP server bound to localhost. `datalish` is an alias for the same server. There is no login.
+Each run also writes `summary.md`, one markdown file per ticker, and `run.json` under the results directory. The Markdown leads with the code decision (bias, action, usable chance) and a past-calls scorecard; the full brief is not repeated, and analyst notes sit in an appendix. See `docs/features/one-decision-report.md`. `CATALYST_NO_BROWSER=1` skips opening the HTML. The dashboard is a stdlib HTTP server bound to localhost. `datalish` is an alias for the same server. There is no login.
 
 The landing list is seven columns: rank, ticker, price, today's move, decision, usable chance, and a one-line why. A row opens the judgment screen (Go or No, the three gates, the headline, and the about-two-week target). Full card opens the rest: a sticky bar to Decision, Evidence, Chatter, and Price, plus Board, Previous, and Next. Card order is the decision box, related tickers and Street, where the name is talked about, the Massive rail when present, statements, why and against, evidence, timeline, price chart (with the three horizon targets), and outlook. The theme is light, white with red brand accents. Setup colors stay blue, red, and green by meaning.
 
@@ -49,7 +49,8 @@ Report HTML is built from vendor text. R3 requires escaping. The server listens 
 
 ## How it works
 
-`outlook.build` turns a `CatalystResult` into a `Brief`. `html_report.render` lays out the page. `report.write_reports` writes the files and `track.record` appends the call. `dashboard.serve` lists run folders and returns the shell plus the selected HTML.
+`outlook.build` turns a `CatalystResult` into a `Brief`. `html_report.render` lays out the page. `report.write_reports` writes the files and `track.record` appends the call. `summary.md` and each ticker file lead with `judgment_sentence`; the ticker file adds the chance recipe, the verified checklist, and an appendix. `dashboard.serve` lists run folders and returns the shell plus the selected HTML.
+`outlook.build` turns a `CatalystResult` into a `Brief`. `html_report.render` lays out the page. `report.write_reports` writes the files and `track.record` appends the call. Each new run is a folder named like `November 21, 2026 NVDA 7.23.36 PM`: the analysis date, the stocks in rank order (six, then "and N more"), and the America/Denver clock, including seconds so two runs in one minute stay in order. Older folders named `YYYY-MM-DD_HHMMSS` still open. `dashboard.serve` lists both, newest by that clock, and returns the shell plus the selected HTML.
 
 ## Tests
 
@@ -64,3 +65,4 @@ Report HTML is built from vendor text. R3 requires escaping. The server listens 
 ## History
 
 - 2026-10-08 · onboarding · as-built
+- 2026-11-21 · readable run folder names (`November 21, 2026 NVDA 7.23.36 PM`); legacy ids still open

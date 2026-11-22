@@ -20,11 +20,12 @@ from collections import Counter
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 from zoneinfo import ZoneInfo
 
 from catalyst_desk.default_config import build_default_config
 from catalyst_desk.desk.desk_css import SHARED_ROOT, TYPE_BASE
+from catalyst_desk.desk.report import iter_run_dirs, parse_run_stamp
 from catalyst_desk.desk.schedule import MT as _SCHEDULE_MT, SLOTS as _SCHEDULE_SLOTS
 
 DEFAULT_HOST = "127.0.0.1"
@@ -35,7 +36,6 @@ _SHELL_PATHS = frozenset({
     "/", "/datalish", "/datalish/",
     DASHBOARD_PATH, f"{DASHBOARD_PATH}/",
 })
-_RUN_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{6}$")
 _PILL_RE = re.compile(
     r'class="pill[^"]*"[^>]*>('
     r'Up · Setup|Down · Setup|Up · Wait|Down · Wait|Mixed · Wait|'
@@ -72,10 +72,19 @@ def home_url(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> str:
     return f"http://{host}:{port}{DASHBOARD_PATH}"
 
 
+def _quote_run(run_id: str) -> str:
+    """Percent-encode a run folder name for a query value or a ``/run/`` path."""
+    return quote(run_id, safe="")
+
+
 def human_when(run_id: str) -> str:
-    """Folder id ``YYYY-MM-DD_HHMMSS`` (Mountain wall clock) → ``7 Oct · 5:45 PM MDT``."""
+    """Run folder (legacy ``YYYY-MM-DD_HHMMSS`` or ``November 21, 2026 NVDA 7.23.36 PM``) → ``21 Nov · 7:23 PM MST``."""
+    parsed = parse_run_stamp(run_id)
+    if not parsed:
+        return run_id
+    as_of, clock = parsed
     try:
-        when = datetime.strptime(run_id, "%Y-%m-%d_%H%M%S").replace(tzinfo=_MT)
+        when = datetime.strptime(f"{as_of}{clock}", "%Y-%m-%d%H%M%S").replace(tzinfo=_MT)
     except ValueError:
         return run_id
     hour = when.strftime("%I").lstrip("0") or "12"
@@ -124,10 +133,9 @@ def _setups_from_report(report: Path) -> dict[str, int]:
 def list_runs(root: Path) -> list[dict]:
     """Past runs newest first. Each has id, as_of, saved_at, label, tickers, setups, has_report."""
     out = []
-    if not root.exists():
-        return out
-    for folder in sorted(root.iterdir(), reverse=True):
-        if not folder.is_dir() or not _RUN_RE.match(folder.name):
+    for folder in iter_run_dirs(root):
+        parsed = parse_run_stamp(folder.name)
+        if not parsed:
             continue
         report = folder / "report.html"
         tickers = sorted(
@@ -146,9 +154,9 @@ def list_runs(root: Path) -> list[dict]:
                 pass
         if not setups and report.exists():
             setups = _setups_from_report(report)
-        day, _, _clock = folder.name.partition("_")
+        day, clock = parsed
         try:
-            when = datetime.strptime(folder.name, "%Y-%m-%d_%H%M%S").replace(tzinfo=_MT)
+            when = datetime.strptime(f"{day}{clock}", "%Y-%m-%d%H%M%S").replace(tzinfo=_MT)
             saved = f"{when.strftime('%Y-%m-%d %H:%M')} {when.tzname()}"
         except ValueError:
             saved = folder.name
@@ -157,11 +165,11 @@ def list_runs(root: Path) -> list[dict]:
             "as_of": day,
             "saved_at": saved,
             "label": human_when(folder.name),
+            "clock": clock,
             "tickers": tickers,
             "setups": setups,
             "has_report": report.exists(),
         })
-    out.sort(key=lambda r: r["id"], reverse=True)
     return out
 
 
@@ -210,11 +218,11 @@ def _main_pane(root: Path | None, chosen: str | None, ticker: str | None) -> str
         from catalyst_desk.desk import desk_home
         desk = desk_home.load_desk(Path(root) / chosen)
     if not desk:
-        return f'<iframe title="Catalyst report" src="/run/{chosen}/report.html"></iframe>'
+        return f'<iframe title="Catalyst report" src="/run/{_quote_run(chosen)}/report.html"></iframe>'
     from catalyst_desk.desk import desk_home
     if ticker:
         detail = desk_home.render_detail(desk, ticker, run_id=chosen)
-        back = f'<p class="desk-back"><a href="{DASHBOARD_PATH}?run={chosen}">← Board</a></p>'
+        back = f'<p class="desk-back"><a href="{DASHBOARD_PATH}?run={_quote_run(chosen)}">← Board</a></p>'
         return f'<div class="desk-main">{back}{detail}</div>'
     board = desk_home.render_board(desk, run_id=chosen, board_path=DASHBOARD_PATH)
     script = (
@@ -269,7 +277,7 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
         )
         if when != active_day:
             continue
-        times = [("run", r["id"].split("_", 1)[-1], r) for r in reported if r["as_of"] == when]
+        times = [("run", r.get("clock") or "", r) for r in reported if r["as_of"] == when]
         for note in slots:
             if note["date"] == when and note["status"] != "ran":
                 times.append(("slot", note["slot"].replace(":", "") + "00", note))
@@ -280,11 +288,13 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
                 names = ", ".join(item["tickers"][:8]) + ("…" if len(item["tickers"]) > 8 else "")
                 mix = setup_mix_label(item.get("setups") or {})
                 sub = mix or (names or "no tickers")
+                # When the second line is the setup mix, keep the symbols on the time line.
+                when_label = f"{item['label']} · {names}" if names and mix else item["label"]
                 n = len(item["tickers"])
                 rows.append(
-                    f'<a class="run{on}" href="{DASHBOARD_PATH}?run={item["id"]}" '
+                    f'<a class="run{on}" href="{DASHBOARD_PATH}?run={_quote_run(item["id"])}" '
                     f'title="{_escape(item["id"])}">'
-                    f'<span class="when">{_escape(item["label"])}</span>'
+                    f'<span class="when">{_escape(when_label)}</span>'
                     f'<span class="mix">{_escape(sub)}</span>'
                     f'<span class="meta">{n} ticker{"s" if n != 1 else ""}</span></a>'
                 )
@@ -574,7 +584,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def _serve_run(self, rest: str) -> None:
         parts = [p for p in rest.split("/") if p and p not in (".", "..")]
-        if not parts or not _RUN_RE.match(parts[0]):
+        if not parts or parse_run_stamp(parts[0]) is None:
             self._send(404, "text/plain; charset=utf-8", b"Unknown run")
             return
         run_id, *tail = parts

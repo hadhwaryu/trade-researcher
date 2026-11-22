@@ -29,6 +29,7 @@ Verified from this checkout:
 - Tiny (one sentence): Agent mode, with a test, then `/ship`.
 - Change: Plan mode, save the plan under `.cursor/plans/`, Build, `/ship`.
 - Feature: one worktree agent: `/spec`, approve `docs/features/<feature>.md`, same agent, Plan mode from the spec, Build, `/ship`.
+- "Feature that" writes the spec at `proposed` and stops. Approval is a later message. No plan, build, or pull request until then.
 
 One change type per PR: behavior, refactor, dependencies, formatting, or docs.
 
