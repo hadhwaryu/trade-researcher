@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from catalyst_desk.dataflows.symbols import safe_ticker_component
 
@@ -121,14 +123,138 @@ def _ticker_markdown(r: CatalystResult) -> str:
     return "\n\n".join(parts) + "\n"
 
 
+_DENVER = ZoneInfo("America/Denver")
+_MONTHS = (
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)
+_MONTH_NUMBER = {name: number for number, name in enumerate(_MONTHS, 1)}
+# A ticker token, but not a dots-only segment such as "." or "..".
+_TICKER_TOKEN = r"(?!\.+(?:\s|$))[A-Za-z0-9._^=+-]{1,32}"
+_HUMAN_RUN_RE = re.compile(
+    rf"^({'|'.join(_MONTHS)}) (\d{{1,2}}), (\d{{4}})"
+    rf"(?: ((?:{_TICKER_TOKEN})(?: {_TICKER_TOKEN})*(?: and \d+ more)?))?"
+    rf" (\d{{1,2}})\.(\d{{2}})(?:\.(\d{{2}}))? (AM|PM)(?: (\d+))?$"
+)
+_LEGACY_RUN_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})_(\d{6})$")
+_SHOWN_TICKERS = 6
+
+
+def _denver(when: datetime) -> datetime:
+    if when.tzinfo is None:
+        return when.replace(tzinfo=_DENVER)
+    return when.astimezone(_DENVER)
+
+
+def _clock_24(hour: int, minute: int, second: int, ampm: str) -> str | None:
+    if not 1 <= hour <= 12 or not 0 <= minute <= 59 or not 0 <= second <= 59:
+        return None
+    if ampm not in {"AM", "PM"}:
+        return None
+    hour24 = hour % 12 + (12 if ampm == "PM" else 0)
+    return f"{hour24:02d}{minute:02d}{second:02d}"
+
+
+def run_folder_name(as_of: str, when: datetime, tickers: list[str], *, seconds: bool = False) -> str:
+    """``November 21, 2026 NVDA 7.23 PM`` — the date, the stocks, then the Denver clock.
+
+    Tickers stay in the order given (strongest signal first). A name that cannot
+    sit in a path is left out. At most six symbols, then ``and N more``.
+    """
+    day = datetime.strptime(as_of, "%Y-%m-%d")
+    when = _denver(when)
+    ampm = "AM" if when.hour < 12 else "PM"
+    hour12 = when.hour % 12 or 12
+    clock = f"{hour12}.{when.minute:02d}"
+    if seconds:
+        clock = f"{clock}.{when.second:02d}"
+    clock = f"{clock} {ampm}"
+    safe: list[str] = []
+    for raw in tickers:
+        if not isinstance(raw, str) or not raw or raw == "?":
+            continue
+        try:
+            safe.append(safe_ticker_component(raw))
+        except ValueError:
+            continue
+    shown = safe[:_SHOWN_TICKERS]
+    extra = len(safe) - len(shown)
+    stock = " ".join(shown)
+    if extra:
+        stock = f"{stock} and {extra} more".strip()
+    date = f"{_MONTHS[day.month - 1]} {day.day}, {day.year}"
+    if stock:
+        return f"{date} {stock} {clock}"
+    return f"{date} {clock}"
+
+
+def parse_run_stamp(name: str) -> tuple[str, str] | None:
+    """Return ``(YYYY-MM-DD, HHMMSS)`` for a legacy or readable run folder, else None.
+
+    The name has to be one path segment: no slashes, and no dots-only ticker token.
+    """
+    if not isinstance(name, str) or "/" in name or "\\" in name:
+        return None
+    legacy = _LEGACY_RUN_RE.fullmatch(name)
+    if legacy:
+        as_of, clock = legacy.group(1), legacy.group(2)
+        try:
+            datetime.strptime(f"{as_of}{clock}", "%Y-%m-%d%H%M%S")
+        except ValueError:
+            return None
+        return as_of, clock
+    human = _HUMAN_RUN_RE.fullmatch(name)
+    if not human:
+        return None
+    month, day, year, _tickers, hour, minute, second, ampm, _suffix = human.groups()
+    try:
+        when = datetime(int(year), _MONTH_NUMBER[month], int(day))
+    except (KeyError, ValueError):
+        return None
+    clock = _clock_24(int(hour), int(minute), int(second or 0), ampm)
+    if clock is None:
+        return None
+    return when.strftime("%Y-%m-%d"), clock
+
+
+def iter_run_dirs(root: Path) -> list[Path]:
+    """Run folders under ``root``, newest first. Names that are not runs are skipped."""
+    if not root.is_dir():
+        return []
+    found = [path for path in root.iterdir() if path.is_dir() and parse_run_stamp(path.name)]
+    found.sort(key=lambda path: (parse_run_stamp(path.name), path.name), reverse=True)
+    return found
+
+
+def allocate_run_folder(results_dir: str, as_of: str, when: datetime, tickers: list[str]) -> Path:
+    """Pick a new folder. A same-minute name gains seconds, then a numeric suffix."""
+    root = Path(results_dir) / "catalyst"
+    root.mkdir(parents=True, exist_ok=True)
+    when = _denver(when)
+    name = run_folder_name(as_of, when, tickers)
+    if (root / name).exists():
+        name = run_folder_name(as_of, when, tickers, seconds=True)
+    folder = root / name
+    suffix = 2
+    while folder.exists():
+        folder = root / f"{name} {suffix}"
+        suffix += 1
+        if suffix > 100:
+            raise FileExistsError(name)
+    return folder
+
+
 def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, discovered: dict | None = None,
                   screened: list[tuple[str, str, str]] | None = None,
-                  watchlist: set[str] | None = None) -> Path:
+                  watchlist: set[str] | None = None, *,
+                  saved_at: datetime | None = None) -> Path:
     """summary.md, report.html (the page to read), one Markdown file per ticker and run.json, in a new folder."""
-    from zoneinfo import ZoneInfo
-    folder = Path(results_dir) / "catalyst" / f"{as_of}_{datetime.now(ZoneInfo('America/Denver')):%H%M%S}"
-    folder.mkdir(parents=True, exist_ok=True)
+    when = saved_at or datetime.now(_DENVER)
     rows = summary_rows(results)
+    folder = allocate_run_folder(
+        results_dir, as_of, when, [r["ticker"] for r in rows if r.get("ticker")],
+    )
+    folder.mkdir(parents=True, exist_ok=True)
     table = ["| " + " | ".join(COLUMNS) + " |", "|" + "---|" * len(COLUMNS)]
     table += ["| " + " | ".join(row_cells(r)) + " |" for r in rows]
     cards = [r["card"].markdown() for r in rows if r["card"]]

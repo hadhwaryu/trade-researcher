@@ -73,6 +73,7 @@ def test_dashboard_page_embeds_latest_and_lists_others(tmp_path):
     assert "Catalyst" in page and "Desk" in page
     assert "runs-pane" in page and 'class="desk"' in page
     assert "7 Oct · 5:45 PM MDT" in page
+    assert '<span class="when">7 Oct · 5:45 PM MDT · NVDA, META</span>' in page
     assert "2 tickers · latest" in page
     assert "1 Bullish · 1 Wait" in page
     # Header shows the human label; folder ids only appear in links / iframe src.
@@ -184,6 +185,26 @@ def test_human_when():
     assert dashboard.human_when("2026-10-07_174511") == "7 Oct · 5:45 PM MDT"
     # January is standard time.
     assert dashboard.human_when("2026-01-15_093000") == "15 Jan · 9:30 AM MST"
+    assert dashboard.human_when("November 21, 2026 NVDA 7.23 PM") == "21 Nov · 7:23 PM MST"
+
+
+def test_a_readable_folder_is_listed_and_its_link_is_encoded(tmp_path):
+    root = tmp_path / "catalyst"
+    _run(root, "2026-11-21_100000", ["AAPL"])
+    _run(root, "November 21, 2026 NVDA 7.23 PM", ["NVDA"])
+    (root / "not-a-run").mkdir()
+    runs = dashboard.list_runs(root)
+    assert [r["id"] for r in runs] == [
+        "November 21, 2026 NVDA 7.23 PM",
+        "2026-11-21_100000",
+    ]
+    assert runs[0]["as_of"] == "2026-11-21"
+    assert runs[0]["tickers"] == ["NVDA"]
+    assert runs[0]["label"] == "21 Nov · 7:23 PM MST"
+    page = dashboard._shell(runs, None, host="127.0.0.1", port=8787)
+    assert 'href="/catalyst-desk?run=November%2021%2C%202026%20NVDA%207.23%20PM"' in page
+    assert 'src="/run/November%2021%2C%202026%20NVDA%207.23%20PM/report.html"' in page
+    assert "not-a-run" not in page
 
 
 def _desk_json(folder: Path, tickers: list[str]) -> None:

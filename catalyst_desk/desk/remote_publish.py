@@ -174,11 +174,10 @@ def publish_run(
 
 def _newest_desk_json(results_dir: str | Path) -> tuple[str | None, Path | None]:
     """Return (run_id, desk.json path) for the newest catalyst run folder that has desk.json."""
+    from catalyst_desk.desk.report import iter_run_dirs
+
     root = Path(results_dir) / "catalyst"
-    if not root.is_dir():
-        return None, None
-    folders = sorted((p for p in root.iterdir() if p.is_dir()), reverse=True)
-    for folder in folders:
+    for folder in iter_run_dirs(root):
         desk = folder / "desk.json"
         if desk.is_file():
             return folder.name, desk
