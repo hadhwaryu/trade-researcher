@@ -134,7 +134,19 @@ export function buildDeskView(input: DeskFetchInput): DeskView {
     };
   }
   if (input.kind === "fetch_error") {
-    const detail = input.status ? `HTTP ${input.status}` : input.reason;
+    const status = input.status;
+    if (status === 401 || status === 403) {
+      return {
+        kind: "error",
+        day: "",
+        slots: [],
+        message:
+          "GitHub blocked reading the state branch (HTTP " +
+          String(status) +
+          "). Re-put Worker secret CATALYST_GITHUB_STATE_TOKEN with a PAT that has Contents: Read on this repo (no quotes, no Bearer), then hard-refresh.",
+      };
+    }
+    const detail = status ? `HTTP ${status}` : input.reason;
     return {
       kind: "error",
       day: "",
