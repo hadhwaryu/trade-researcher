@@ -99,9 +99,46 @@ def test_dashboard_page_embeds_latest_and_lists_others(tmp_path):
 
 def test_dashboard_without_reports_says_to_run_catalyst():
     page = dashboard._shell([], None, host="127.0.0.1", port=8787)
-    assert "catalyst" in page
+    assert "<code>catalyst NVDA</code>" in page
+    assert "<code>catalyst</code>" in page
     assert "refresh" in page
     assert "<iframe" not in page
+    assert "workers.dev" not in page
+
+
+def test_today_schedule_strip_shows_three_denver_slots():
+    slots = [
+        {"date": "2026-11-21", "slot": "07:00", "status": "ran"},
+        {"date": "2026-11-21", "slot": "09:00", "status": "missed"},
+        {"date": "2026-11-21", "slot": "14:15", "status": "failed"},
+    ]
+    page = dashboard._shell(
+        [], None, host="127.0.0.1", port=8787, slots=slots, today="2026-11-21")
+    assert 'class="schedule-strip"' in page
+    assert "07:00" in page and "09:00" in page and "14:15" in page
+    for label, status in (("07:00", "ran"), ("09:00", "missed"), ("14:15", "failed")):
+        idx = page.index(label)
+        window = page[idx:idx + 80]
+        assert status in window, f"{label} should show {status} nearby: {window!r}"
+
+
+def test_today_schedule_strip_pending_when_no_slot_row():
+    page = dashboard._shell(
+        [], None, host="127.0.0.1", port=8787, slots=[], today="2026-11-21")
+    assert 'class="schedule-strip"' in page
+    for label in ("07:00", "09:00", "14:15"):
+        idx = page.index(label)
+        window = page[idx:idx + 80]
+        assert "pending" in window, f"{label} should be pending: {window!r}"
+
+
+def test_schedule_strip_ignores_unknown_status_as_pending():
+    slots = [{"date": "2026-11-21", "slot": "07:00", "status": "<b>x</b>"}]
+    page = dashboard._shell(
+        [], None, host="127.0.0.1", port=8787, slots=slots, today="2026-11-21")
+    assert "<b>x</b>" not in page
+    idx = page.index("07:00")
+    assert "pending" in page[idx:idx + 80]
 
 
 def test_a_missed_slot_says_missed_and_has_no_report(tmp_path):
@@ -129,6 +166,18 @@ def test_a_missed_slot_says_missed_and_has_no_report(tmp_path):
 
 def test_home_url():
     assert dashboard.home_url() == "http://127.0.0.1:8787/catalyst-desk"
+
+
+def test_remote_worker_board_is_parked_in_docs():
+    root = Path(__file__).resolve().parents[1]
+    for rel in (
+        "docs/operations.md",
+        "docs/features/remote-desk-board.md",
+        "docs/backlog.md",
+    ):
+        text = (root / rel).read_text(encoding="utf-8").lower()
+        assert "parked" in text, f"{rel} should note Worker board parked"
+    assert (root / "worker" / "src").is_dir()
 
 
 def test_human_when():
