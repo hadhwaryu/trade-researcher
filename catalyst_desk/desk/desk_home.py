@@ -407,6 +407,16 @@ def load_desk(folder: Path) -> dict[str, Any] | None:
     return data if isinstance(data, dict) else None
 
 
+def _move_class(value: object) -> str:
+    """Right-aligned number, colored only when the session move has a sign."""
+    text = "" if value is None else str(value).strip()
+    if text.startswith("+"):
+        return "num up"
+    if text.startswith("-") and text != "—":
+        return "num down"
+    return "num"
+
+
 def _mosaic_chip(label: str, value: object, *, gap: bool = False) -> str:
     text = "—" if gap or value in (None, "") else str(value)
     if text == "—":
@@ -477,15 +487,15 @@ def render_board(desk: dict[str, Any], *, run_id: str = "",
         )
         body.append(
             f'<tr class="desk-pick" data-ticker="{_escape(ticker)}"{href}>'
-            f'<td>{_escape(row.get("rank"))}</td>'
+            f'<td class="num">{_escape(row.get("rank"))}</td>'
             f'<td class="t">{watch_cell}</td>'
             f'<td class="setup">{_escape(row.get("decision") or "—")}</td>'
             f'<td class="call-metrics">{metrics}</td>'
             f'<td class="kill-line">{kill_cell}</td>'
             f'<td class="why">{why_cell}</td>'
-            f'<td>{_escape(row.get("price") or "—")}</td>'
-            f'<td class="small muted">{_escape(row.get("today") or "—")}</td>'
-            f'<td class="mosaic">{_mosaic_chip("Rel vol", rel, gap=rel == "—")}</td>'
+            f'<td class="num">{_escape(row.get("price") or "—")}</td>'
+            f'<td class="{_move_class(row.get("today"))}">{_escape(row.get("today") or "—")}</td>'
+            f'<td class="mosaic" data-edge="tape">{_mosaic_chip("Rel vol", rel, gap=rel == "—")}</td>'
             f'<td class="mosaic">{_mosaic_chip("5D", ret5, gap=ret5 == "—")}</td>'
             f'<td class="mosaic">{_mosaic_chip("20D", ret20, gap=ret20 == "—")}</td>'
             f'<td class="mosaic">{_mosaic_chip("Earn", earn, gap=earn == "—")}</td>'
@@ -499,9 +509,10 @@ def render_board(desk: dict[str, Any], *, run_id: str = "",
         )
     table = (
         '<table class="desk-board"><thead><tr>'
-        "<th>#</th><th>Ticker</th><th>Decision</th><th>Usable</th><th>Kill</th><th>Why</th>"
-        "<th>Price</th><th>Today</th>"
-        "<th>Rel vol</th><th>5D</th><th>20D</th><th>Earn</th><th>Trigger</th>"
+        '<th class="num">#</th><th>Ticker</th><th>Decision</th><th>Usable</th><th>Kill</th><th>Why</th>'
+        '<th class="num">Price</th><th class="num">Today</th>'
+        '<th class="tape" data-edge="tape">Rel vol</th><th class="tape">5D</th><th class="tape">20D</th>'
+        '<th class="tape">Earn</th><th class="tape">Trigger</th>'
         "<th>Tone</th><th>Shorts</th><th>Peers</th>"
         "<th>Sentiment</th><th>Gaps</th>"
         f"</tr></thead><tbody>{''.join(body)}</tbody></table>"
@@ -551,10 +562,17 @@ def _scenario_diagram_html(scenarios: list[dict[str, Any]],
             f'{_escape(s.get("name") or "—")} · {_escape(s.get("direction") or "")} '
             f'{_escape(move_txt)} · {_escape(pct)}%'
         )
+        direction = str(s.get("direction") or "").lower()
+        if direction == "down":
+            bar_cls = "scenario-bar down"
+        elif direction == "up":
+            bar_cls = "scenario-bar up"
+        else:
+            bar_cls = "scenario-bar flat"
         bars.append(
             f'<div class="scenario-path">'
             f'<div class="scenario-label">{label}</div>'
-            f'<div class="scenario-bar" style="width:{pct}%"></div>'
+            f'<div class="{bar_cls}" style="width:{pct}%"></div>'
             f'<div class="small muted">if {_escape(s.get("trigger") or "—")}</div>'
             f"</div>"
         )
