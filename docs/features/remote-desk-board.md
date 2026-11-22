@@ -1,8 +1,8 @@
 # Feature: Remote desk board
 
-- Status: approved
+- Status: built
 - Risk: high
-- Key files: <!-- filled when built -->
+- Key files: `worker/`, `.github/workflows/remote-desk.yml`, `catalyst_desk/desk/remote_publish.py`
 
 ## Problem and goal
 
@@ -66,15 +66,22 @@ Open the Worker dashboard URL on phone or laptop. Enter the access secret once. 
 
 ## How it works
 
-**Slice 1 (publish — in progress on `feat/remote-desk-publish`):** `catalyst_desk/desk/remote_publish.py` merges slot status into `state/schedule/YYYY-MM-DD.json` and, on `ran`, copies a scrubbed `desk.json` under `state/boards/<run_id>/` plus `boards/latest.json`. `.github/workflows/remote-desk.yml` runs `catalyst --slot` on weekday crons and publishes to the `state` branch. **Slice 2 (Worker dashboard, R4–R11) is not built yet.**
+**Produce:** `catalyst_desk/desk/remote_publish.py` merges slot status into `state/schedule/YYYY-MM-DD.json` and, on `ran`, copies a scrubbed `desk.json` under `state/boards/<run_id>/` plus `boards/latest.json`. `.github/workflows/remote-desk.yml` runs `catalyst --slot` on weekday crons and publishes to the `state` branch.
+
+**Serve:** Cloudflare Worker under `worker/` — `/dashboard` login (shared secret → cookie) or Bearer; loads schedule + latest board via GitHub Contents `ref=state`; renders schedule strip + command board with Massive mosaic chips. Chance/bias/action are display-only from published JSON.
 
 ## Tests
 
 - R1 → `tests/test_remote_publish.py::test_actions_workflow_declares_denver_slots`
 - R2 → `tests/test_remote_publish.py::test_publish_writes_board_and_day_schedule_without_secrets`
 - R3 → `tests/test_remote_publish.py::test_missed_and_failed_slots_recorded_without_board`
-- R4–R11 → deferred (`remote-desk-worker`)
+- R4 → `worker/test/dashboard-render.test.ts`
+- R5 → `worker/test/dashboard-view.test.ts` / render empty
+- R6, R8, R9, R11 → `worker/test/dashboard-auth.test.ts`
+- R7 → `worker/test/dashboard-fetch.test.ts`
+- R10 → `worker/test/dashboard-view.test.ts`
 
 ## History
 
-- 2026-11-21 · `.cursor/plans/archive/remote-desk-publish.md` · https://github.com/hadhwaryu/catalyst-desk/pull/12 · publish slice (R1–R3); Worker R4–R11 still open
+- 2026-11-21 · `.cursor/plans/archive/remote-desk-worker.md` · Worker serve (R4–R11); deployed `catalyst-desk-worker`
+- 2026-11-21 · `.cursor/plans/archive/remote-desk-publish.md` · https://github.com/hadhwaryu/catalyst-desk/pull/12 · publish slice (R1–R3)

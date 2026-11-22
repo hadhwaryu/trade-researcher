@@ -1,0 +1,7 @@
+name = "catalyst-desk-worker"
+main = "src/index.ts"
+compatibility_date = "2026-11-21"
+
+# Not a secret. Access secret and GitHub read token are Cloudflare Worker secrets.
+[vars]
+GITHUB_REPOSITORY = "hadhwaryu/catalyst-desk"
