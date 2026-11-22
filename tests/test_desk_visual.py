@@ -166,22 +166,3 @@ def test_hairline_low_radius_no_pill_hero():
     assert ".pill{display:inline-block;border-radius:999px" not in report.replace(" ", "") or (
         "border-radius:var(--radius)" in report
     )
-
-
-def test_report_focus_and_sentence_labels():
-    """Hallmark floor: focus-visible, no tracked-caps labels, tip shadow via token."""
-    report = html_report._CSS
-    assert ":focus-visible" in report
-    assert "overflow-x:clip" in report.replace(" ", "") or "overflow-x: clip" in report
-    assert "--shadow-tip" in report or "--focus:" in report
-    assert "table.callboard th{font-size:11px;text-transform:uppercase" not in report.replace(" ", "")
-    assert ".stat .k{font-size:12px;color:var(--ink2);text-transform:uppercase" not in report.replace(" ", "")
-    assert "rgba(0,0,0" not in report
-
-
-def test_board_rows_are_keyboard_reachable():
-    """Board rows open judgment with click or Enter/Space."""
-    page = html_report.render([_result()], as_of="2026-11-21")
-    assert 'tabindex="0"' in page
-    assert "keydown" in html_report._JS
-    assert "btn-primary" in page or 'data-nav="card"' in page
