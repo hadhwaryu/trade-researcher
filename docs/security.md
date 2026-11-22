@@ -2,7 +2,7 @@
 
 _Last reviewed: 2026-10-08_
 
-Single-user local tool. No accounts, no hosted app. The things worth protecting are API keys, the reports on disk, and the narrative the model writes from untrusted vendor text.
+Single-operator tool. Local desk has no accounts. The remote Cloudflare Worker is a private, shared-secret board over published `state` artifacts. The things worth protecting are API keys, reports on disk / on `state`, the dashboard access secret, and the narrative the model writes from untrusted vendor text.
 
 ## Assets
 
@@ -22,8 +22,10 @@ Single-user local tool. No accounts, no hosted app. The things worth protecting 
 | `YOUTUBE_API_KEY` | YouTube search | local `.env` | Data API key | Same |
 | `X_BEARER_TOKEN` | X recent search and followed accounts | local `.env` | That X app | Same |
 | `SEC_EDGAR_USER_AGENT` | SEC client identification | local `.env` | A name and email, not a credential | Update the string if the contact changes |
+| `CATALYST_DASHBOARD_ACCESS_SECRET` | Cloudflare Worker login / Bearer | Cloudflare Worker secrets (and optional local `.env` for docs only) | Operator-only shared secret | Rotate in Cloudflare; never publish to `state` |
+| `CATALYST_GITHUB_STATE_TOKEN` | Worker Contents API read of `state` | Cloudflare Worker secrets | Contents: Read on this private repo | Rotate the PAT; never log or render |
 
-Keys are read from the environment. The CLI does not prompt for them. There is no separate production key store because the desk is not deployed.
+Keys are read from the environment. The CLI does not prompt for them. Actions vendor keys live in GitHub Actions secrets; the Worker holds only the access secret and a read token for `state`.
 
 ## Trust boundaries
 
@@ -40,7 +42,8 @@ Keys are read from the environment. The CLI does not prompt for them. There is n
 - Terminal (Rich tables and errors).
 - `report.html`, `desk.json`, per-ticker markdown, `summary.md`, `run.json`, `track/calls.jsonl`.
 - The localhost dashboard (`127.0.0.1:8787` by default).
-- Outbound HTTP to vendors and LLM providers.
+- The remote Worker HTML/JSON board (authenticated).
+- Outbound HTTP to vendors and LLM providers; Worker outbound only to `api.github.com` Contents.
 
 ## Threats and mitigations
 
@@ -50,6 +53,9 @@ Keys are read from the environment. The CLI does not prompt for them. There is n
 | A ticker escapes the cache or results directory | `symbols.safe_ticker_component` | Letters, digits, and `. _ - ^ = +` only. `..` and over-long values raise. Used for the OHLCV cache path and the per-ticker markdown filename. | `tests/test_safe_ticker_component.py` |
 | Watchlist lines invent tickers or path escapes | `desk/watchlist.py` `load` | Invalid lines skipped; valid names through `safe_ticker_component`. Missing/empty file → no names. | `tests/test_watchlist.py::test_watchlist_skips_invalid_lines` |
 | Remote publish leaks API keys into `state` | `desk/remote_publish.py` | Scrubs known secret env values from desk/schedule JSON before write; Actions publish step mirrors scrub env names. | `tests/test_remote_publish.py::test_publish_writes_board_and_day_schedule_without_secrets` |
+| Unauthenticated remote board read | `worker/src/dashboard.ts` | Shared-secret Bearer or HMAC cookie; fail closed if access secret unset; 401 without board bodies. | `worker/test/dashboard-auth.test.ts` |
+| XSS on remote board | `worker/src/dashboard-render.ts` | Escape ticker/cue/schedule text; CSP blocks unexpected scripts. | `worker/test/dashboard-render.test.ts`, `worker/test/dashboard-auth.test.ts` |
+| Worker calls vendors | `worker/src/dashboard-fetch.ts` | Contents API `ref=state` for `schedule/` + `boards/` only. | `worker/test/dashboard-fetch.test.ts` |
 | A dashboard path reads outside the reports folder | `desk/dashboard.py` `_serve_run` | Run ids must match `YYYY-MM-DD_HHMMSS`. `..` segments are dropped. Resolved paths must stay under the reports root. | Not yet. Category 5 test in E7. |
 | Vendor text is rendered as HTML | `desk/html_report.py` `escape`, `desk/dashboard.py` `_escape`, `desk/desk_home.py` `_escape` | Headlines, names, Massive titles, gap strings, scenario labels, and suggestion/kill text go through `html.escape` on the report card and on the desk board/workspace. | `tests/test_outlook.py::test_the_report_page_tells_the_story_card_by_card`, `tests/test_desk_home.py::test_board_and_detail_escape_markup`, `tests/test_desk_home.py::test_workspace_escapes_scenario_and_suggestion_markup` |
 | A dashboard `day` or `slot` query is used as a path or as HTML | `desk/dashboard.py` `_shell` | Both must match a date or `YYYY-MM-DDTHH:MM`, or they are ignored. Missed and failed text are those fixed words. Labels go through `_escape`. | `tests/test_dashboard.py::test_a_missed_slot_says_missed_and_has_no_report` |
@@ -63,15 +69,15 @@ Keys are read from the environment. The CLI does not prompt for them. There is n
 1. **No secrets in output.** Applies. Header auth and the X-failure test cover two paths. A broader "fake key never appears in the report or dashboard" test is still to be written (E7).
 2. **Secrets from environment only.** Applies. `.env` is gitignored and was never committed. Missing keys are named, not printed, by `catalyst --check` (`desk/health.py`). Hygiene test: `tests/security/test_repo_hygiene.py`.
 3. **Input validation.** Applies to tickers, report paths, and `--date`. Ticker paths are tested. The CLI date checks and the dashboard path checks are not tested yet (backlog).
-4. **Authentication and authorization.** N/A. There are no user accounts. The dashboard is a local file browser. Binding it somewhere other than loopback would expose reports to anyone who can open the port; the default host is `127.0.0.1`.
+4. **Authentication and authorization.** Localhost dashboard remains loopback-only with no login. Remote Worker requires `CATALYST_DASHBOARD_ACCESS_SECRET` (Bearer or session cookie) and fails closed if unset.
 5. **Injection.** Applies. No shell or SQL is built from input. HTML is escaped. Path traversal on tickers is rejected. Dashboard run paths are constrained. `javascript:` links are the open gap.
 6. **Safe failure.** Applies. Vendor and model calls set timeouts. User-facing ticker errors are `ExceptionType: message`, not a raw traceback, in `desk/runner.py` `analyze`.
 7. **Dependencies and supply chain.** Applies. `pyproject.toml` uses minimum versions (`>=`), not a lockfile. `pip-audit` runs in E7; findings go on the backlog.
 8. **Prompt injection.** Applies. External articles and posts are in the prompt. The model cannot call tools. Numbers on the card are not taken from free text. Residual risk: the written story can follow instructions hidden in a headline.
-9. **Web hardening.** Applies only to the localhost dashboard. It is GET-only, sets `Cache-Control: no-store`, and has no cookies or cross-origin API. It does not send a Content-Security-Policy. That is accepted for a page that is already self-contained (no third-party scripts) and bound to loopback.
+9. **Web hardening.** Localhost dashboard: GET-only, `Cache-Control: no-store`, no CSP (accepted on loopback). Remote Worker: CSP, `X-Frame-Options: DENY`, no wide-open CORS, `Cache-Control: no-store`, HttpOnly Secure cookie after login.
 
 ## Accepted risks
 
 - The model’s prose can be influenced by text in news and social posts. The act-on numbers cannot. Revisit if an agent is given tools.
-- The dashboard has no login and no CSP. Safe while it stays on `127.0.0.1`. Do not pass `--host 0.0.0.0`.
+- The localhost dashboard has no login and no CSP. Safe while it stays on `127.0.0.1`. Do not pass `--host 0.0.0.0`. The remote Worker uses a shared secret, not per-user accounts.
 - Report links do not yet reject non-http(s) URLs. Tracked on the backlog.

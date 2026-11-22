@@ -32,3 +32,6 @@ playwright-report/
 test-results/
 coverage/
 .coverage
+# Cloudflare Worker toolchain (commit package-lock.json; ignore installs).
+worker/node_modules/
+worker/.wrangler/

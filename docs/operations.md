@@ -1,6 +1,6 @@
 # Operations
 
-Not deployed. Catalyst Desk runs on this machine. Nothing is shipped to a host, and there is no staging or production environment.
+Local desk runs on this machine. Remote produce runs on GitHub Actions; the read-only remote board is a Cloudflare Worker over the private `state` branch. There is no multi-tenant production host.
 
 ## How you run it
 
@@ -28,11 +28,16 @@ Reports, caches, and the call log default to `~/.catalyst-desk/`. Override with 
 | Environment | URL | Deploys when | Secrets live in |
 |---|---|---|---|
 | local | http://127.0.0.1:8787/catalyst-desk | you run `catalyst` or `datalish` | `.env` (gitignored) |
-| remote produce | GitHub Actions `remote-desk.yml` | weekday crons + `workflow_dispatch` | GitHub Actions secrets (`MASSIVE_API_KEY`, LLM keys) |
+| remote produce | (no URL; writes `state` branch) | weekday crons + `workflow_dispatch` on **Remote desk scan** | GitHub Actions secrets (`MASSIVE_API_KEY` or `POLYGON_API_KEY`, LLM keys) |
+| remote board | Cloudflare Worker `/dashboard` | `cd worker && npx wrangler deploy` | Worker secrets: `CATALYST_DASHBOARD_ACCESS_SECRET`, `CATALYST_GITHUB_STATE_TOKEN`; var `GITHUB_REPOSITORY` |
 
-**Remote desk publish (slice 1):** `.github/workflows/remote-desk.yml` runs `catalyst --slot` (never `--watch`) at the Denver weekday slots, then `python -m catalyst_desk.desk.remote_publish` writes schedule + `desk.json` under a staging tree and commits them to the private `state` branch. The Cloudflare Worker dashboard (auth + HTML) is a follow-up feature slice. Do not put dashboard or vendor secrets in the published JSON.
+**Remote desk produce:** `.github/workflows/remote-desk.yml` runs `catalyst --slot` (never `--watch`) at the Denver weekday slots, then `python -m catalyst_desk.desk.remote_publish` writes schedule + scrubbed `desk.json` under `schedule/` and `boards/` on the private `state` branch. Do not put dashboard or vendor secrets in the published JSON.
 
-There is no hosted multi-tenant production. CI on PRs still runs `pytest` only; the remote-desk workflow is separate and needs repo secrets before it can scan.
+**Remote desk Worker:** `worker/` serves login + schedule strip + signal board from Contents API `ref=state` only. Open `/dashboard`, enter the access secret once (or `Authorization: Bearer …`). Worker tests: `cd worker && npm test`. Deploy: set Worker secrets, then `npx wrangler deploy` from `worker/`.
+
+**First-time produce smoke:** add Actions secrets (`MASSIVE_API_KEY` / `POLYGON_API_KEY`, `DEEPSEEK_API_KEY` or your LLM key), then `gh workflow run "Remote desk scan"`. Confirm `origin/state` exists with `schedule/` and (on success) `boards/latest.json`. Outside the Denver 20-minute grace the job may skip or record missed/failed without inventing a board.
+
+CI on PRs still runs `pytest` only; Worker vitest is local/`worker` until you add it to CI in a later change. The remote-desk workflow needs repo secrets before it can scan.
 
 ## Roll back
 
