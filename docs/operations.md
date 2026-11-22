@@ -8,30 +8,31 @@ Local desk runs on this machine — **that is the primary product** (generate re
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e .
 cp .env.example .env    # then fill in keys locally
-catalyst --check
+trade-researcher --check
 ```
 
 | Command | What it does |
 |---|---|
-| `catalyst NVDA,PLTR` | Full desk on those tickers |
-| `catalyst` | One scan, then a full desk on the best names (default `--top 5`; `--deep` is an alias) |
-| `catalyst --watch` | Keep scanning until stopped |
-| `catalyst --dashboard` or `datalish` | Local desk at http://127.0.0.1:8787/catalyst-desk (signal board from `desk.json`; full card in `report.html`) |
-| `catalyst --install-schedule` | Write a LaunchAgent for one scan at 7:00, 9:00, and 2:15 PM America/Denver, Monday through Friday. A start more than 20 minutes late is recorded as missed and does not scan. |
-| `catalyst --review` | Score saved calls against later prices |
+| `trade-researcher NVDA,PLTR` | Full desk on those tickers |
+| `trade-researcher` | One scan, then a full desk on the best names (default `--top 5`; `--deep` is an alias) |
+| `trade-researcher --watch` | Keep scanning until stopped |
+| `trade-researcher --dashboard` or `datalish` | Local desk at http://127.0.0.1:8787/trade-researcher (signal board from `desk.json`; full card in `report.html`) |
+| `trade-researcher --install-schedule` | Write a LaunchAgent for one scan at 7:00, 9:00, and 2:15 PM America/Denver, Monday through Friday. A start more than 20 minutes late is recorded as missed and does not scan. |
+| `trade-researcher --review` | Score saved calls against later prices |
 | `pytest` | Offline suite. Network calls are refused. |
 
 Reports, caches, and the call log default to `~/.catalyst-desk/`. Each run folder includes `report.html`, `summary.md`, and one `{TICKER}.html` plus `{TICKER}.md` per name. Override with `CATALYST_RESULTS_DIR` and `CATALYST_CACHE_DIR`. Optional personal watchlist: `~/.catalyst-desk/watchlist.txt` (one ticker per line), or `CATALYST_WATCHLIST_FILE`. Those names are always merged into analyze/scan batches and marked on the signal board. `CATALYST_NO_BROWSER=1` skips opening a browser.
+Reports, caches, and the call log default to `~/.trade-researcher/`. If that folder is missing and `~/.catalyst-desk/` is already there, the older folder is used so saved reports stay put. Override with `CATALYST_RESULTS_DIR` and `CATALYST_CACHE_DIR`. Optional personal watchlist: `~/.trade-researcher/watchlist.txt` (one ticker per line), or `CATALYST_WATCHLIST_FILE`. Those names are always merged into analyze/scan batches and marked on the signal board. `CATALYST_NO_BROWSER=1` skips opening a browser. The command `catalyst` still runs the same program. `trade-researcher --install-schedule` writes LaunchAgent `com.trade.researcher.scan` and deletes `~/Library/LaunchAgents/com.catalystdesk.scan.plist` when that file is there, so login does not start the old job again. It prints `launchctl bootout` for that label when it removed the file. Run that bootout if the old agent is still loaded in this session, then the printed `bootstrap`.
 
 ## Environments
 
 | Environment | URL | Deploys when | Secrets live in |
 |---|---|---|---|
-| local | http://127.0.0.1:8787/catalyst-desk | you run `catalyst` or `datalish` | `.env` (gitignored) |
+| local | http://127.0.0.1:8787/trade-researcher | you run `trade-researcher` or `datalish` | `.env` (gitignored) |
 | remote produce | (no URL; writes `state` branch) | weekday crons + `workflow_dispatch` on **Remote desk scan** | GitHub Actions secrets (`MASSIVE_API_KEY` or `POLYGON_API_KEY`, LLM keys) |
 | remote board | Cloudflare Worker `/dashboard` | `cd worker && npx wrangler deploy` | Worker secrets: `CATALYST_DASHBOARD_ACCESS_SECRET`, `CATALYST_GITHUB_STATE_TOKEN`; var `GITHUB_REPOSITORY` |
 
-**Remote desk produce:** `.github/workflows/remote-desk.yml` runs `catalyst --slot` (never `--watch`) at the Denver weekday slots, then `python -m catalyst_desk.desk.remote_publish` writes schedule + scrubbed `desk.json` under `schedule/` and `boards/` on the private `state` branch. Do not put dashboard or vendor secrets in the published JSON.
+**Remote desk produce:** `.github/workflows/remote-desk.yml` runs `trade-researcher --slot` (never `--watch`) at the Denver weekday slots, then `python -m catalyst_desk.desk.remote_publish` writes schedule + scrubbed `desk.json` under `schedule/` and `boards/` on the private `state` branch. Do not put dashboard or vendor secrets in the published JSON.
 
 **Remote desk Worker:** `worker/` serves login + schedule strip + signal board from Contents API `ref=state` only. Open `/dashboard`, enter the access secret once (or `Authorization: Bearer …`). Worker tests: `cd worker && npm test`. Deploy: set Worker secrets, then `npx wrangler deploy` from `worker/`.
 
@@ -67,7 +68,7 @@ Secret scanning for private repos usually needs a paid Advanced Security SKU; do
 
 ## Roll back
 
-There is no deploy to undo. To return to an older desk, check out that commit and run it again. Reports already written under `~/.catalyst-desk/reports/` stay on disk until you delete them. `track/calls.jsonl` is append-only.
+There is no deploy to undo. To return to an older desk, check out that commit and run it again. Reports already written under `~/.trade-researcher/reports/` stay on disk until you delete them. `track/calls.jsonl` is append-only.
 
 ## Config and data changes
 
@@ -75,12 +76,12 @@ New environment variables go in `.env.example` with an empty value, and in the s
 
 ## Health and monitoring
 
-No `/health` endpoint and no uptime monitor. The desk is healthy when `catalyst --check` says each configured source and model answered, and when `pytest` passes.
+No `/health` endpoint and no uptime monitor. The desk is healthy when `trade-researcher --check` says each configured source and model answered, and when `pytest` passes.
 
 Logs are the terminal. The dashboard stays quiet unless `CATALYST_DASHBOARD_VERBOSE` or `DATALISH_VERBOSE` is set. Do not log key values.
 
 ## When it breaks
 
-1. Re-run `catalyst --check` and read the ticker error on the result (`ExceptionType: message` in the run).
+1. Re-run `trade-researcher --check` and read the ticker error on the result (`ExceptionType: message` in the run).
 2. If a dependency upgrade caused it, reinstall the previous package versions from git history and run `pytest`.
 3. Fix through Plan → Build → /ship with a test that reproduces the failure.

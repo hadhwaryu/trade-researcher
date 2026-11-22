@@ -1,4 +1,4 @@
-"""Catalyst Desk reports: one ranked summary for the batch and a full file per ticker."""
+"""Trade Researcher reports: one ranked summary for the batch and a full file per ticker."""
 
 from __future__ import annotations
 
@@ -177,7 +177,7 @@ def _appendix(r: CatalystResult, card) -> list[str]:
 
 def _ticker_markdown(r: CatalystResult) -> str:
     d = r.dossier
-    parts = [f"# {r.ticker} — Catalyst Desk, {d.as_of if d else ''}"]
+    parts = [f"# {r.ticker} — Trade Researcher, {d.as_of if d else ''}"]
     if r.error:
         parts.append(f"**Run failed:** {r.error}")
     if d:
@@ -212,7 +212,7 @@ def _summary_markdown(as_of: str, rows: list[dict], discovered: dict | None, rev
     table = ["| " + " | ".join(COLUMNS) + " |", "|" + "---|" * len(COLUMNS)]
     table += ["| " + " | ".join(row_cells(r)) + " |" for r in rows]
     past = review.decision_record() if review is not None else "No calls saved yet."
-    parts = [f"# Catalyst Desk — {as_of}",
+    parts = [f"# Trade Researcher — {as_of}",
              f"Strongest signal first. {LEGEND} Research signal, not advice.",
              "\n".join(table),
              "## The call\n" + "\n".join(_call_line(r) for r in rows),
@@ -356,8 +356,8 @@ def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, d
     cards = [r["card"].markdown() for r in rows if r["card"]]
     words = [f"- **{r['ticker']}**: {r['card'].plain}" for r in rows if r["card"]]
     found = [f"- {t}: {why}" for t, why in (discovered or {}).items()]
-    summary = [f"# Catalyst Desk — {as_of}", f"Strongest signal first. {LEGEND} Research signal, not advice.",
-               "\n".join(table), "## In plain words\n" + "\n".join(words), "## Catalyst briefs\n" + "\n\n---\n\n".join(cards)]
+    summary = [f"# Trade Researcher — {as_of}", f"Strongest signal first. {LEGEND} Research signal, not advice.",
+               "\n".join(table), "## In plain words\n" + "\n".join(words), "## Briefs\n" + "\n\n---\n\n".join(cards)]
     if found:
         summary.append("## Discovered\n" + "\n".join(found))
     (folder / "summary.md").write_text("\n\n".join(summary) + "\n", encoding="utf-8")

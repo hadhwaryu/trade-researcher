@@ -19,7 +19,7 @@ The dashboard is a run list plus the report. The report opens on a 12-column boa
 - R7. When a ticker card is rendered, it shall show one sticky bar with Board, Previous, Next, and jumps to Decision, Evidence, Chatter, and Price on that same card. Section ids shall include the ticker so two cards do not share one.
 - R8. When a sentiment-board source has no data, the card shall show that source with no direction.
 - R9. When the dashboard has at least one report, it shall show the newest run in the main pane and list the other runs newest first. (Signal board when `desk.json` exists; iframe fallback otherwise — `docs/features/desk-home.md`.)
-- R10. When the dashboard has no report, the page shall tell the user to run `catalyst` and refresh, and shall not embed a report.
+- R10. When the dashboard has no report, the page shall tell the user to run `trade-researcher` and refresh, and shall not embed a report.
 
 ## Out of scope
 
@@ -31,7 +31,7 @@ The dashboard is a run list plus the report. The report opens on a 12-column boa
 
 ## Experience
 
-Open `catalyst --dashboard`. The run list is unchanged. The newest report's landing list is the seven columns in R1, with the why clamped to one line so the table fits the width. Click a row for that ticker. The sticky bar jumps to the decision, the evidence, where it is talked about, and the price. Board, Previous, and Next still leave the card and move between tickers. Opening `report.html` as a file is the same page. An empty results folder still says to run `catalyst` and refresh.
+Open `trade-researcher --dashboard`. The run list is unchanged. The newest report's landing list is the seven columns in R1, with the why clamped to one line so the table fits the width. Click a row for that ticker. The sticky bar jumps to the decision, the evidence, where it is talked about, and the price. Board, Previous, and Next still leave the card and move between tickers. Opening `report.html` as a file is the same page. An empty results folder still says to run `trade-researcher` and refresh.
 
 ## Data and interfaces
 
@@ -48,7 +48,7 @@ The landing why is model text (the headline). Threat: markup in that cell become
 - R6, R7, R8 → the same page test: Street, the three targets, and invalidated-if are on the card; the sticky bar has the four jumps with per-ticker ids; a source with no data has no direction.
 - R9 → `tests/test_dashboard.py::test_dashboard_page_embeds_latest_and_lists_others`.
 - R10 → a new dashboard test for the empty results folder.
-- Manual: `catalyst --dashboard`, confirm the newest run's list does not scroll sideways, open a ticker, and use each jump.
+- Manual: `trade-researcher --dashboard`, confirm the newest run's list does not scroll sideways, open a ticker, and use each jump.
 
 ## Open questions
 
@@ -66,7 +66,7 @@ The landing why is model text (the headline). Threat: markup in that cell become
 - R6, R7 → `tests/test_outlook.py::test_card_shows_horizon_targets_and_unique_jumps`
 - R8 → `tests/test_outlook.py::test_a_source_with_no_data_has_no_direction`
 - R9 → `tests/test_dashboard.py::test_dashboard_page_embeds_latest_and_lists_others`
-- R10 → `tests/test_dashboard.py::test_dashboard_without_reports_says_to_run_catalyst`
+- R10 → `tests/test_dashboard.py::test_dashboard_without_reports_says_to_run_trade_researcher`
 
 ## History
 

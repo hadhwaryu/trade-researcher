@@ -1,4 +1,4 @@
-"""The Catalyst Judge's typed call, and the figures the code derives from it."""
+"""The judge's typed call, and the figures the code derives from it."""
 
 from __future__ import annotations
 

@@ -6,7 +6,7 @@
 
 ## Problem and goal
 
-Catalyst Desk already runs gitleaks, bandit, and pip-audit in CI, Dependabot config, and pre-commit secret hooks — but GitHub’s own Security tab still has gaps (vulnerability alerts and native secret scanning were off), and the remote `state` board / Actions publish path must stay free of keys. This feature closes those gaps so secrets, critical supply-chain alerts, and board artifacts do not quietly leak or go unwatched.
+Trade Researcher already runs gitleaks, bandit, and pip-audit in CI, Dependabot config, and pre-commit secret hooks — but GitHub’s own Security tab still has gaps (vulnerability alerts and native secret scanning were off), and the remote `state` board / Actions publish path must stay free of keys. This feature closes those gaps so secrets, critical supply-chain alerts, and board artifacts do not quietly leak or go unwatched.
 
 ## Requirements
 

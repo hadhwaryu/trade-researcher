@@ -1,6 +1,21 @@
 import os
 
-_HOME = os.path.join(os.path.expanduser("~"), ".catalyst-desk")
+_NEW_HOME_NAME = ".trade-researcher"
+_OLD_HOME_NAME = ".catalyst-desk"
+
+
+def data_home() -> str:
+    """Folder for reports, cache, and the watchlist.
+
+    A new install uses ~/.trade-researcher. An existing ~/.catalyst-desk is kept
+    when the new folder is not there yet, so saved reports stay where they are.
+    """
+    root = os.path.expanduser("~")
+    new = os.path.join(root, _NEW_HOME_NAME)
+    old = os.path.join(root, _OLD_HOME_NAME)
+    if os.path.isdir(new) or not os.path.isdir(old):
+        return new
+    return old
 
 # Environment variable -> config key. Values are coerced to the type of the
 # default, so a .env file can hold plain strings.
@@ -59,13 +74,14 @@ def _apply_env_overrides(config: dict) -> dict:
 
 def build_default_config() -> dict:
     """The built-in defaults with the CATALYST_* environment folded in."""
+    home = data_home()
     return _apply_env_overrides({
-        "results_dir": os.getenv("CATALYST_RESULTS_DIR") or os.path.join(_HOME, "reports"),
-        "data_cache_dir": os.getenv("CATALYST_CACHE_DIR") or os.path.join(_HOME, "cache"),
+        "results_dir": os.getenv("CATALYST_RESULTS_DIR") or os.path.join(home, "reports"),
+        "data_cache_dir": os.getenv("CATALYST_CACHE_DIR") or os.path.join(home, "cache"),
         # {"TICKER": ["Wikipedia title", ...]}: the brand pages to read, in place of the Wikidata lookup.
-        "brands_file": os.getenv("CATALYST_BRANDS_FILE") or os.path.join(_HOME, "brands.json"),
+        "brands_file": os.getenv("CATALYST_BRANDS_FILE") or os.path.join(home, "brands.json"),
         # One ticker per line; always included in analyze/scan batches when the file exists.
-        "watchlist_file": os.getenv("CATALYST_WATCHLIST_FILE") or os.path.join(_HOME, "watchlist.txt"),
+        "watchlist_file": os.getenv("CATALYST_WATCHLIST_FILE") or os.path.join(home, "watchlist.txt"),
         # Models: the quick tier serves the analysts and debaters, the deep tier the judge.
         "llm_provider": "deepseek",
         "quick_think_llm": "deepseek-flash",

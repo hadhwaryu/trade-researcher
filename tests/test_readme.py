@@ -68,7 +68,7 @@ def test_install_and_required_key(readme_text: str) -> None:
     assert "python3 -m venv" in readme_text or "python -m venv" in readme_text
     assert 'pip install -e .' in readme_text or 'pip install -e ".[dev]"' in readme_text
     assert ".env.example" in readme_text
-    assert "catalyst --check" in readme_text
+    assert "trade-researcher --check" in readme_text
     assert "3.11" in readme_text
     assert "DEEPSEEK_API_KEY" in readme_text
 
@@ -76,11 +76,11 @@ def test_install_and_required_key(readme_text: str) -> None:
 @pytest.mark.unit
 def test_common_commands(readme_text: str) -> None:
     """R4: named tickers, bare scan, --watch, --dashboard, --review, pytest via dev extra."""
-    assert re.search(r"(?m)^catalyst\s", readme_text) or re.search(
-        r"(?m)^catalyst\s*$", readme_text
-    ), "missing bare catalyst (scan) command line"
-    assert "catalyst NVDA" in readme_text or "catalyst <" in readme_text or re.search(
-        r"catalyst\s+[A-Z]", readme_text
+    assert re.search(r"(?m)^trade-researcher\s", readme_text) or re.search(
+        r"(?m)^trade-researcher\s*$", readme_text
+    ), "missing bare trade-researcher (scan) command line"
+    assert "trade-researcher NVDA" in readme_text or re.search(
+        r"trade-researcher\s+[A-Z]", readme_text
     )
     assert "--watch" in readme_text
     assert "--dashboard" in readme_text
