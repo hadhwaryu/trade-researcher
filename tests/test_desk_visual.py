@@ -170,6 +170,32 @@ def test_type_is_readable_and_labels_are_sentence_case():
     assert 'class="setup"' in board
 
 
+def test_scenario_bar_color_follows_direction():
+    """A flat path is muted ink. Only up and down take those colors."""
+    desk = desk_home.build([_result()])
+    desk["tickers"][0]["scenarios"].append({
+        "name": "Stall", "direction": "flat", "probability_pct": 20,
+        "move_pct": 0, "trigger": "range",
+    })
+    html = desk_home.render_detail(desk, "PCVX")
+    assert 'class="scenario-bar down"' in html
+    assert 'class="scenario-bar up"' in html
+    stall = html[html.index("Stall"):html.index("Stall") + 240]
+    assert 'class="scenario-bar flat"' in stall
+    assert "scenario-bar up" not in stall
+    shell = re.sub(r"\s+", "", _shell_css())
+    assert ".scenario-bar.flat{background:var(--ink3);}" in shell
+    assert ".scenario-bar.up{background:var(--up);}" in shell
+    assert ".scenario-bar.down{background:var(--down);}" in shell
+
+
+def test_card_gates_stack_as_rows():
+    """Tradability gates are rows, not a cramped inline run of spans."""
+    css = re.sub(r"\s+", "", html_report._CSS)
+    assert ".gates{display:flex;flex-direction:column" in css
+    assert ".gate{display:flex" in css
+
+
 def test_hairline_low_radius_no_pill_hero():
     """R5: shared --radius ≤2px; data blocks use it; no 999px pill as primary chrome."""
     shell = _shell_css()

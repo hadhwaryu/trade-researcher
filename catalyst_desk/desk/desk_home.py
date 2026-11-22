@@ -566,7 +566,12 @@ def _scenario_diagram_html(scenarios: list[dict[str, Any]],
             f'{_escape(move_txt)} · {_escape(pct)}%'
         )
         direction = str(s.get("direction") or "").lower()
-        bar_cls = "scenario-bar down" if direction == "down" else "scenario-bar"
+        if direction == "down":
+            bar_cls = "scenario-bar down"
+        elif direction == "up":
+            bar_cls = "scenario-bar up"
+        else:
+            bar_cls = "scenario-bar flat"
         bars.append(
             f'<div class="scenario-path">'
             f'<div class="scenario-label">{label}</div>'
