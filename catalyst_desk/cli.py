@@ -200,7 +200,8 @@ def run(tickers: str | None, discover_n: int, date: str | None, parallel: int, r
     if save:
         folder = write_reports(results, as_of, config["results_dir"], discovered, watchlist=set(watch))
         _open(folder)
-        console.print(f"\nReports: [bold]{folder}[/bold] (summary.md, one file per ticker, run.json)")
+        console.print(f"\nReports: [bold]{folder}[/bold] "
+                      "(summary.md, report.html, one HTML and Markdown file per ticker, run.json)")
 
 
 def scan(deep: int, parallel: int, rounds: int, save: bool, provider: str | None, quick: str | None,
@@ -275,7 +276,8 @@ def scan(deep: int, parallel: int, rounds: int, save: bool, provider: str | None
         screened = [(v.ticker, PLAIN.get(v.verdict, v.verdict), reason) for v, reason in triaged if reason != "deep"]
         folder = write_reports(results, as_of, config["results_dir"], why, screened, watchlist=set(watch))
         _open(folder)
-        console.print(f"\nReports: [bold]{folder}[/bold] (summary.md, one file per ticker, run.json)")
+        console.print(f"\nReports: [bold]{folder}[/bold] "
+                      "(summary.md, report.html, one HTML and Markdown file per ticker, run.json)")
 
 
 _VERDICT_STYLE = {"EARLY": "bold green", "CONSUMER": "bold cyan", "CONFIRMED": "green", "UNEXPLAINED_MOVE": "yellow", "RUMOR": "magenta",
