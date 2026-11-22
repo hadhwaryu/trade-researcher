@@ -70,7 +70,7 @@ def test_dashboard_page_embeds_latest_and_lists_others(tmp_path):
 
     _run(root, "2026-10-06_120000", ["TSLA"], setups=["No edge"])
     page = dashboard._shell(dashboard.list_runs(root), None, host="127.0.0.1", port=8787)
-    assert "Catalyst" in page and "Desk" in page
+    assert "Trade Researcher" in page
     assert "runs-pane" in page and 'class="desk"' in page
     assert "7 Oct · 5:45 PM MDT" in page
     assert '<span class="when">7 Oct · 5:45 PM MDT · NVDA, META</span>' in page
@@ -79,16 +79,16 @@ def test_dashboard_page_embeds_latest_and_lists_others(tmp_path):
     # Header shows the human label; folder ids only appear in links / iframe src.
     assert '<div class="meta">7 Oct · 5:45 PM MDT · 2 tickers · latest · 1 Bullish · 1 Wait</div>' in page
     assert page.index('class="day"') < page.index("2026-10-06")
-    assert 'href="/catalyst-desk?day=2026-10-07"' in page
+    assert 'href="/trade-researcher?day=2026-10-07"' in page
     assert page.index("2026-10-07") < page.index("2026-10-06")
-    assert 'href="/catalyst-desk?run=2026-10-07_174511"' in page
-    assert 'href="/catalyst-desk?run=2026-10-07_100000"' in page
-    assert 'href="/catalyst-desk?run=2026-10-06_120000"' not in page
+    assert 'href="/trade-researcher?run=2026-10-07_174511"' in page
+    assert 'href="/trade-researcher?run=2026-10-07_100000"' in page
+    assert 'href="/trade-researcher?run=2026-10-06_120000"' not in page
     assert 'src="/run/2026-10-07_174511/report.html"' in page
     assert "localhost http://" not in page
     sixth = dashboard._shell(dashboard.list_runs(root), None, host="127.0.0.1", port=8787,
                              day="2026-10-06")
-    assert 'href="/catalyst-desk?run=2026-10-06_120000"' in sixth
+    assert 'href="/trade-researcher?run=2026-10-06_120000"' in sixth
     assert 'src="/run/2026-10-06_120000/report.html"' in sixth
 
     older = dashboard._shell(dashboard.list_runs(root), "2026-10-07_100000",
@@ -98,10 +98,10 @@ def test_dashboard_page_embeds_latest_and_lists_others(tmp_path):
     assert "1 Bearish" in older
 
 
-def test_dashboard_without_reports_says_to_run_catalyst():
+def test_dashboard_without_reports_says_to_run_trade_researcher():
     page = dashboard._shell([], None, host="127.0.0.1", port=8787)
-    assert "<code>catalyst NVDA</code>" in page
-    assert "<code>catalyst</code>" in page
+    assert "<code>trade-researcher NVDA</code>" in page
+    assert "<code>trade-researcher</code>" in page
     assert "refresh" in page
     assert "<iframe" not in page
     assert "workers.dev" not in page
@@ -166,7 +166,7 @@ def test_a_missed_slot_says_missed_and_has_no_report(tmp_path):
 
 
 def test_home_url():
-    assert dashboard.home_url() == "http://127.0.0.1:8787/catalyst-desk"
+    assert dashboard.home_url() == "http://127.0.0.1:8787/trade-researcher"
 
 
 def test_remote_worker_board_is_parked_in_docs():
@@ -202,7 +202,7 @@ def test_a_readable_folder_is_listed_and_its_link_is_encoded(tmp_path):
     assert runs[0]["tickers"] == ["NVDA"]
     assert runs[0]["label"] == "21 Nov · 7:23 PM MST"
     page = dashboard._shell(runs, None, host="127.0.0.1", port=8787)
-    assert 'href="/catalyst-desk?run=November%2021%2C%202026%20NVDA%207.23%20PM"' in page
+    assert 'href="/trade-researcher?run=November%2021%2C%202026%20NVDA%207.23%20PM"' in page
     assert 'src="/run/November%2021%2C%202026%20NVDA%207.23%20PM/report.html"' in page
     assert "not-a-run" not in page
 
@@ -380,7 +380,7 @@ def test_board_row_href_encodes_plus_in_ticker(tmp_path):
         "massive": {"available": False, "gap": "—"},
     }]}
     board = desk_home.render_board(
-        desk, run_id="2026-10-07_174511", board_path="/catalyst-desk")
+        desk, run_id="2026-10-07_174511", board_path="/trade-researcher")
     assert "ticker=BRK%2BB" in board
     assert "ticker=BRK+B" not in board
 

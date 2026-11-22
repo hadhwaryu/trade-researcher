@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 MT = ZoneInfo("America/Denver")
 SLOTS = ((7, 0), (9, 0), (14, 15))
 GRACE = timedelta(minutes=20)
-LABEL = "com.catalystdesk.scan"
+LABEL = "com.trade.researcher.scan"
 
 
 def slots_path(results_dir: str) -> Path:

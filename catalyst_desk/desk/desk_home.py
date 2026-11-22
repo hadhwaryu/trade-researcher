@@ -449,7 +449,7 @@ def _overview_html(desk: dict[str, Any]) -> str:
 
 
 def render_board(desk: dict[str, Any], *, run_id: str = "",
-                 board_path: str = "/catalyst-desk") -> str:
+                 board_path: str = "/trade-researcher") -> str:
     """HTML command board: run overview strip + multi-ticker table with Massive mosaic chips."""
     rows = desk.get("tickers") or []
     if not rows:

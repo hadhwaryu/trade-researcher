@@ -226,7 +226,7 @@ def test_the_default_identification_names_the_package_version(monkeypatch):
     import catalyst_desk
 
     monkeypatch.delenv("SEC_EDGAR_USER_AGENT", raising=False)
-    assert sec_edgar._user_agent() == f"CatalystDesk/{catalyst_desk.__version__} (contact@example.com)"
+    assert sec_edgar._user_agent() == f"TradeResearcher/{catalyst_desk.__version__} (contact@example.com)"
 
 
 @pytest.mark.unit

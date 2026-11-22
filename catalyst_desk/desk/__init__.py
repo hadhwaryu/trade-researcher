@@ -1,1 +1,1 @@
-"""Catalyst Desk: social chatter, hard events and market reaction, synthesized into a forward call."""
+"""Trade Researcher: social chatter, hard events and market reaction, synthesized into a forward call."""

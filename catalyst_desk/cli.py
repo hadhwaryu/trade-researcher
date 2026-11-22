@@ -1,4 +1,4 @@
-"""`catalyst`: the Catalyst Desk from the command line, with no prompts."""
+"""`trade-researcher`: Trade Researcher from the command line, with no prompts."""
 
 from __future__ import annotations
 
@@ -24,8 +24,8 @@ from catalyst_desk.desk.watchlist import load as load_watchlist, merge_into as m
 from catalyst_desk.llm_clients.model_catalog import get_model_options
 
 console = Console()
-app = typer.Typer(name="catalyst", add_completion=False,
-                  help="Catalyst Desk: social chatter, events and market reaction, synthesized into what might happen next.")
+app = typer.Typer(name="trade-researcher", add_completion=False,
+                  help="Trade Researcher: social chatter, events and market reaction, synthesized into what might happen next.")
 
 
 def split_tickers(value: str) -> list[str]:
@@ -106,7 +106,7 @@ def main(
     save: bool = typer.Option(True, "--save/--no-save", help="Write the reports under results_dir"),
     provider: str = typer.Option(None, "--provider", help="LLM provider (default CATALYST_LLM_PROVIDER, else deepseek)"),
     quick_model: str = typer.Option(None, "--quick-model", help="Model for the analysts and debaters"),
-    deep_model: str = typer.Option(None, "--deep-model", help="Model for the Catalyst Judge"),
+    deep_model: str = typer.Option(None, "--deep-model", help="Model for the judge"),
     check: bool = typer.Option(False, "--check", help="Test every data source and model live, then exit"),
     watch: bool = typer.Option(False, "--watch", help="Run continuously: detect catalysts, cross-verify, report"),
     every: int = typer.Option(None, "--every", min=1, help="Minutes between watch passes (default 5 in market "
@@ -114,8 +114,8 @@ def main(
     max_runs: int = typer.Option(10, "--max-runs", min=0, help="Full desk runs per hour at most, in watch mode"),
     once: bool = typer.Option(False, "--once", help="With --watch: one pass, wait for its desk runs, then exit"),
     review: bool = typer.Option(False, "--review", help="Check saved calls against what the stocks did, then exit"),
-    dashboard: bool = typer.Option(False, "--dashboard", help="Open Catalyst Desk on localhost "
-                                                              "(http://127.0.0.1:8787/catalyst-desk)"),
+    dashboard: bool = typer.Option(False, "--dashboard", help="Open Trade Researcher on localhost "
+                                                              "(http://127.0.0.1:8787/trade-researcher)"),
     deep: int = typer.Option(5, "--top", "--deep", min=1,
                              help="With no tickers: how many of the scan's best finds get a full "
                                   "desk run (default 5; --deep is an alias; the rest land in Also checked)"),
@@ -167,7 +167,7 @@ def run(tickers: str | None, discover_n: int, date: str | None, parallel: int, r
     as_of = date or get_current_date()
     names = split_tickers(tickers) if tickers else []
     config = run_config(provider, quick, deep)
-    console.print(f"[bold]Catalyst Desk[/bold] · {as_of} · {config['llm_provider']} "
+    console.print(f"[bold]Trade Researcher[/bold] · {as_of} · {config['llm_provider']} "
                   f"(quick {config['quick_think_llm']}, deep {config['deep_think_llm']})")
     console.print(f"[dim]{_sources_line()}[/dim]")
 
@@ -210,7 +210,7 @@ def scan(deep: int, parallel: int, rounds: int, save: bool, provider: str | None
 
     config = run_config(provider, quick, deep_model)
     as_of = get_current_date()
-    console.print(f"[bold]Catalyst Desk · scan[/bold] · {as_of} · {config['llm_provider']} "
+    console.print(f"[bold]Trade Researcher · scan[/bold] · {as_of} · {config['llm_provider']} "
                   f"(quick {config['quick_think_llm']}, deep {config['deep_think_llm']})")
     x = "X followed accounts" if social.x_configured() else "X off"
     console.print(f"[dim]1/3 Fetching: StockTwits trending, Reddit hot posts, Massive movers and news, SEC 8-K feed, "
@@ -219,7 +219,7 @@ def scan(deep: int, parallel: int, rounds: int, save: bool, provider: str | None
     from catalyst_desk.desk import track
 
     console.print(f"[dim]Track record: {track.review(config['results_dir'], as_of, flow.prices).summary()} "
-                  "(catalyst --review for the detail)[/dim]")
+                  "(trade-researcher --review for the detail)[/dim]")
     w = Watch(config, lambda *a: None, lambda *a: None, debate_rounds=rounds)
     triaged, cheap = w.scan(deep)
     if not triaged:
@@ -288,7 +288,7 @@ def watch_loop(provider: str | None, quick: str | None, deep: str | None, every:
     from catalyst_desk.watch.loop import Watch, interval_minutes, market_open
 
     config = run_config(provider, quick, deep)
-    console.print(f"[bold]Catalyst Desk · watch[/bold] · {config['llm_provider']} · market "
+    console.print(f"[bold]Trade Researcher · watch[/bold] · {config['llm_provider']} · market "
                   f"{'open' if market_open() else 'closed'} · every {every or interval_minutes()} min · "
                   f"up to {max_runs} desk runs/hour")
     x = "X followed accounts on" if social.x_configured() else "X off (set X_BEARER_TOKEN to follow accounts)"
@@ -363,7 +363,7 @@ def check_sources(provider: str | None, quick: str | None, deep: str | None) -> 
     from catalyst_desk.desk.health import run_checks
 
     config = run_config(provider, quick, deep)
-    console.print("[bold]Catalyst Desk source check[/bold] (one small live request each)")
+    console.print("[bold]Trade Researcher source check[/bold] (one small live request each)")
     results = run_checks(config)
     table = Table(box=box.SIMPLE_HEAVY)
     table.add_column("Source", style="bold")
@@ -413,8 +413,8 @@ def _open(folder) -> None:
 
     page = folder / "report.html"
     console.print(f"[bold]Report page:[/bold] {page}")
-    console.print(f"[dim]Catalyst Desk (localhost):[/dim] {home_url()} "
-                  f"(run [bold]catalyst --dashboard[/bold])")
+    console.print(f"[dim]Trade Researcher (localhost):[/dim] {home_url()} "
+                  f"(run [bold]trade-researcher --dashboard[/bold])")
     if not os.environ.get("CATALYST_NO_BROWSER"):
         import webbrowser
 
@@ -435,7 +435,7 @@ _SETUP_STYLE = {
 
 def show(results) -> None:
     rows = summary_rows(results)
-    table = Table(title="Catalyst Desk — strongest decision first", caption=LEGEND, box=box.SIMPLE_HEAVY)
+    table = Table(title="Trade Researcher — strongest decision first", caption=LEGEND, box=box.SIMPLE_HEAVY)
     widths = {"#": {"justify": "right"}, "Ticker": {"style": "bold"}, "Price": {"justify": "right"},
               "Decision": {"max_width": 28}, "Usable ~2w": {}, "Raw ~2w": {},
               "Target": {"justify": "right"},

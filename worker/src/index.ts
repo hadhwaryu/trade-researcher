@@ -1,5 +1,5 @@
 /**
- * Catalyst Desk remote Worker: authenticated read-only board from the `state` branch.
+ * Trade Researcher remote Worker: authenticated read-only board from the `state` branch.
  */
 
 import {

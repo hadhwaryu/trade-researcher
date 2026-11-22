@@ -10,7 +10,8 @@ def test_weekday_slots_are_three_scan_times():
     from catalyst_desk.desk.schedule import SLOTS, launchd_plist
 
     assert SLOTS == ((7, 0), (9, 0), (14, 15))
-    plist = launchd_plist(["/usr/bin/catalyst", "--slot"])
+    plist = launchd_plist(["/usr/bin/trade-researcher", "--slot"])
+    assert "com.trade.researcher.scan" in plist
     assert "<integer>7</integer>" in plist
     assert "<integer>9</integer>" in plist
     assert "<integer>14</integer>" in plist
