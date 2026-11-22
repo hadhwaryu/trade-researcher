@@ -237,6 +237,7 @@ def test_triage_sends_the_best_real_setups_deep_and_says_why_the_rest_are_not():
     out = {v.ticker: why for v, why in loop.triage([noise, priced, also, penny, confirmed, early], deep=2)}
     assert [t for t, why in out.items() if why == "deep"] == ["EARLY", "CONF"]
     assert out["ALSO"].startswith("skipped: qualified, but only the best 2")
+    assert "--top" in out["ALSO"]
     assert "already moved 10%+" in out["DONE"] and "nothing else backs it" in out["NOISE"]
     assert out["PENNY"] == "skipped: under $5 a share"
 

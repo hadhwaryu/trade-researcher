@@ -31,7 +31,7 @@ Keys are read from the environment. The CLI does not prompt for them. Actions ve
 
 **Untrusted inputs**
 
-- CLI ticker strings and `--date`.
+- CLI ticker strings, `--date`, and `--top` / `--deep` (integer ≥ 1 deep-run cap).
 - Watchlist file lines (`CATALYST_WATCHLIST_FILE` / `~/.catalyst-desk/watchlist.txt`).
 - Dashboard query `run`, `day` (`YYYY-MM-DD`), `slot` (`YYYY-MM-DDTHH:MM`), and `/run/<id>/...` paths.
 - Vendor payloads: Yahoo, Massive, SEC, Reddit, StockTwits, X, Wikipedia, App Store, Polymarket, ApeWisdom, YouTube, Truth Social archive.
@@ -71,7 +71,7 @@ Keys are read from the environment. The CLI does not prompt for them. Actions ve
 
 1. **No secrets in output.** Applies. Header auth and the X-failure test cover two paths. A broader "fake key never appears in the report or dashboard" test is still to be written (E7).
 2. **Secrets from environment only.** Applies. `.env` is gitignored and was never committed. Missing keys are named, not printed, by `catalyst --check` (`desk/health.py`). Hygiene test: `tests/security/test_repo_hygiene.py`.
-3. **Input validation.** Applies to tickers, report paths, and `--date`. Ticker paths are tested. The CLI date checks and the dashboard path checks are not tested yet (backlog).
+3. **Input validation.** Applies to tickers, report paths, `--date`, and `--top` / `--deep` (min 1; covered by `tests/test_auto_scan_top_n.py`). Ticker paths are tested. The CLI date checks and the dashboard path checks are not tested yet (backlog).
 4. **Authentication and authorization.** Localhost dashboard remains loopback-only with no login. Remote Worker requires `CATALYST_DASHBOARD_ACCESS_SECRET` (Bearer or session cookie) and fails closed if unset.
 5. **Injection.** Applies. No shell or SQL is built from input. HTML is escaped. Path traversal on tickers is rejected. Dashboard run paths are constrained. `javascript:` links are the open gap.
 6. **Safe failure.** Applies. Vendor and model calls set timeouts. User-facing ticker errors are `ExceptionType: message`, not a raw traceback, in `desk/runner.py` `analyze`.

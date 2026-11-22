@@ -116,8 +116,9 @@ def main(
     review: bool = typer.Option(False, "--review", help="Check saved calls against what the stocks did, then exit"),
     dashboard: bool = typer.Option(False, "--dashboard", help="Open Catalyst Desk on localhost "
                                                               "(http://127.0.0.1:8787/catalyst-desk)"),
-    deep: int = typer.Option(15, "--deep", min=1, help="With no tickers: how many of the scan's best finds get a full "
-                                                      "desk run (the rest land in Also checked)"),
+    deep: int = typer.Option(5, "--top", "--deep", min=1,
+                             help="With no tickers: how many of the scan's best finds get a full "
+                                  "desk run (default 5; --deep is an alias; the rest land in Also checked)"),
     slot: bool = typer.Option(False, "--slot", help="Run the weekday slot for now, or record it missed"),
     install_schedule: bool = typer.Option(False, "--install-schedule",
                                            help="Write the weekday LaunchAgent and print how to load it"),
@@ -230,7 +231,7 @@ def scan(deep: int, parallel: int, rounds: int, save: bool, provider: str | None
                   f"option bets and float; {cheap} under $5 left out.[/dim]")
     console.print("[dim]A ticker gets the full analysis when something real is behind it (a filing, news, a consumer "
                   f"trend, or the price moving) and it has not already run 10%+ today. {deep_n} qualify for it below; "
-                  "each takes a few minutes of model time, so at most --deep of them run.[/dim]")
+                  "each takes a few minutes of model time, so at most --top of them run.[/dim]")
     table = Table(title="What's in play now — best first", box=box.SIMPLE_HEAVY)
     for col, kw in (("Ticker", {"style": "bold"}), ("Price", {"justify": "right"}), ("Today", {"justify": "right"}),
                     ("What it is", {"max_width": 26}), ("Flagged by", {"max_width": 24}),
