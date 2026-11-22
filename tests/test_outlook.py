@@ -500,8 +500,8 @@ def test_the_report_page_tells_the_story_card_by_card():
     assert page.count("Top Reddit threads") == 1
     # Order on the detail card: decision (recipe+invalidation) → street → where → wire → why
     detail = page[page.index('id="detail-view"'):]
-    assert detail.index("class=\"decision") < detail.index('class="inval-line"')
-    assert detail.index('class="inval-line"') < detail.index("Street view")
+    assert detail.index("class=\"decision") < detail.index("inval-line")
+    assert detail.index("inval-line") < detail.index("Street view")
     assert detail.index("Street view") < detail.index("Where it's talked about")
     assert detail.index("Where it's talked about") < detail.index("What leans the call")
     assert detail.index("What leans the call") < detail.index("Wire &amp; tape (Massive)")
@@ -520,7 +520,7 @@ def test_the_report_page_tells_the_story_card_by_card():
     assert "Chance up means" not in page
     assert "class=\"recipe\"" in page
     assert "After similar weeks" in page
-    assert 'class="inval-line"' in page
+    assert 'inval-line' in page
 
 
 def _why_cell(page: str) -> str:

@@ -256,6 +256,26 @@ def _post_report_moves(report_times, prices: pd.DataFrame | None) -> list[float]
 
 # ----------------------------------------------------------------- insider flow
 
+def sale_window(rows) -> dict:
+    """Date span and price span of open-market sale rows. Prices come only from an "at price" clause."""
+    dates, prices = [], []
+    for row in rows:
+        raw = row.get("Start Date")
+        if hasattr(raw, "strftime"):
+            dates.append(f"{raw:%Y-%m-%d}")
+        elif raw:
+            dates.append(str(raw)[:10])
+        clause = re.search(r"at price ([0-9.]+(?:\s*-\s*[0-9.]+)?)", str(row.get("Text") or ""), re.I)
+        if clause:
+            prices += [float(n) for n in re.findall(r"\d+(?:\.\d+)?", clause.group(1))]
+    out = {}
+    if dates:
+        out["sale_start"], out["sale_end"] = min(dates), max(dates)
+    if prices:
+        out["sale_price_low"], out["sale_price_high"] = min(prices), max(prices)
+    return out
+
+
 def insiders(ticker: str, as_of: str, days: int = 90) -> Block:
     """Open-market insider buys against sells over ``days``, in dollars (grants excluded)."""
     title = f"Insider transactions, last {days} days"
@@ -278,6 +298,7 @@ def insiders(ticker: str, as_of: str, days: int = 90) -> Block:
         "sale_value_usd": int(sells["Value"].fillna(0).sum()),
         "distinct_buyers": buys["Insider"].nunique(),
         "distinct_sellers": sells["Insider"].nunique(),
+        **sale_window(sells.to_dict("records")),
     }
     lines = [f"- {r['Start Date']:%Y-%m-%d} {r['Insider']} ({r['Position']}): {r['Text']} "
              f"${int(r['Value'] or 0):,}" for _, r in pd.concat([buys, sells]).sort_values("Start Date",
