@@ -12,33 +12,27 @@ _WHEN = datetime(2026, 11, 21, 19, 23, 36, tzinfo=_MT)
 
 
 def test_folder_name_is_the_month_the_date_then_the_stock():
-    assert report.run_folder_name("2026-11-21", _WHEN, ["NVDA"]) == "November 21, 2026 NVDA 7.23 PM"
+    assert report.run_folder_name("2026-11-21", _WHEN, ["NVDA"]) == "November 21, 2026 NVDA 7.23.36 PM"
 
 
 def test_folder_name_lists_strongest_first_and_caps_the_rest():
     tickers = ["NVDA", "META", "AMZN", "GOOGL", "TSLA", "AAPL", "MSFT", "AMD"]
     assert report.run_folder_name("2026-11-21", _WHEN, tickers) == (
-        "November 21, 2026 NVDA META AMZN GOOGL TSLA AAPL and 2 more 7.23 PM"
+        "November 21, 2026 NVDA META AMZN GOOGL TSLA AAPL and 2 more 7.23.36 PM"
     )
 
 
 def test_folder_name_drops_a_ticker_that_is_not_safe_in_a_path():
     assert report.run_folder_name("2026-11-21", _WHEN, ["NVDA", "../etc", "META"]) == (
-        "November 21, 2026 NVDA META 7.23 PM"
-    )
-
-
-def test_folder_name_uses_seconds_when_asked():
-    assert report.run_folder_name("2026-11-21", _WHEN, ["NVDA"], seconds=True) == (
-        "November 21, 2026 NVDA 7.23.36 PM"
+        "November 21, 2026 NVDA META 7.23.36 PM"
     )
 
 
 def test_midnight_and_noon_stay_twelve_hour():
     midnight = datetime(2026, 11, 21, 0, 5, 0, tzinfo=_MT)
     noon = datetime(2026, 11, 21, 12, 0, 0, tzinfo=_MT)
-    assert report.run_folder_name("2026-11-21", midnight, ["NVDA"]) == "November 21, 2026 NVDA 12.05 AM"
-    assert report.run_folder_name("2026-11-21", noon, ["NVDA"]) == "November 21, 2026 NVDA 12.00 PM"
+    assert report.run_folder_name("2026-11-21", midnight, ["NVDA"]) == "November 21, 2026 NVDA 12.05.00 AM"
+    assert report.run_folder_name("2026-11-21", noon, ["NVDA"]) == "November 21, 2026 NVDA 12.00.00 PM"
 
 
 def test_parse_run_stamp_reads_human_and_legacy_names():
@@ -82,7 +76,7 @@ def test_write_reports_creates_the_readable_folder(tmp_path, monkeypatch):
         str(tmp_path),
         saved_at=_WHEN,
     )
-    assert folder.name == "November 21, 2026 NVDA META 7.23 PM"
+    assert folder.name == "November 21, 2026 NVDA META 7.23.36 PM"
     assert (folder / "summary.md").is_file()
     assert (folder / "NVDA.md").is_file()
     assert (folder / "META.md").is_file()
@@ -97,7 +91,7 @@ def test_write_reports_adds_seconds_when_the_name_is_taken(tmp_path, monkeypatch
     monkeypatch.setattr("catalyst_desk.desk.track.lookback", lambda *a, **k: _Html())
     monkeypatch.setattr("catalyst_desk.desk.track.review", lambda *a, **k: _Html())
     monkeypatch.setattr("catalyst_desk.desk.html_report.render", lambda *a, **k: "<html></html>")
-    taken = tmp_path / "catalyst" / "November 21, 2026 NVDA 7.23 PM"
+    taken = tmp_path / "catalyst" / "November 21, 2026 NVDA 7.23.36 PM"
     taken.mkdir(parents=True)
 
     folder = report.write_reports(
@@ -106,8 +100,17 @@ def test_write_reports_adds_seconds_when_the_name_is_taken(tmp_path, monkeypatch
         str(tmp_path),
         saved_at=_WHEN,
     )
-    assert folder.name == "November 21, 2026 NVDA 7.23.36 PM"
+    assert folder.name == "November 21, 2026 NVDA 7.23.36 PM 2"
     assert folder != taken
+
+
+def test_same_minute_runs_sort_by_seconds_not_the_ticker(tmp_path):
+    root = tmp_path / "catalyst"
+    older = root / "November 21, 2026 ZZZ 7.23.10 PM"
+    newer = root / "November 21, 2026 AAA 7.23.40 PM"
+    older.mkdir(parents=True)
+    newer.mkdir()
+    assert [p.name for p in report.iter_run_dirs(root)] == [newer.name, older.name]
 
 
 def test_run_dirs_order_by_the_clock_not_the_month_name(tmp_path):

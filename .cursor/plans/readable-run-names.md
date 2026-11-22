@@ -2,11 +2,11 @@
 
 ## Goal
 
-A saved run’s folder should read as a date and the stock, so the reports directory is understandable in a file listing. Example: `November 21, 2026 NVDA 7.23 PM` instead of `2026-11-21_192336`.
+A saved run’s folder should read as a date and the stock, so the reports directory is understandable in a file listing. Example: `November 21, 2026 NVDA 7.23.36 PM` instead of `2026-11-21_192336`.
 
 ## Done when
 
-- `run_folder_name` builds `November 21, 2026 NVDA 7.23 PM` (date, then tickers in rank order, then the Denver clock).
+- `run_folder_name` builds `November 21, 2026 NVDA 7.23.36 PM` (date, then tickers in rank order, then the Denver clock with seconds).
 - `write_reports` creates that folder, and a same-minute collision adds seconds.
 - An unsafe ticker is left out of the name.
 - The dashboard still lists legacy `YYYY-MM-DD_HHMMSS` folders and the new names, newest by the real clock, and URL-encodes the new id.
@@ -31,3 +31,5 @@ The run id is a path segment and a query value (`docs/security.md` category 5). 
 `docs/features/report.md` (folder name), `docs/security.md` (run-id allowlist).
 
 ## Notes
+
+The clock includes seconds. Two runs in the same minute with different stocks would otherwise share a stamp and sort by folder name.
