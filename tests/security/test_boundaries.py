@@ -44,6 +44,19 @@ def test_dashboard_path_cannot_leave_the_reports_root(tmp_path):
     handler._serve_run("not-a-date")
     assert sent["code"] == 404
 
+    named = root / "November 21, 2026 NVDA 7.23 PM"
+    named.mkdir()
+    (named / "report.html").write_text("named-run", encoding="utf-8")
+    handler._serve_run("November 21, 2026 NVDA 7.23 PM/../../secret.txt")
+    assert sent["code"] in (403, 404)
+    assert _FAKE.encode() not in sent["body"]
+    handler._serve_run("November 21, 2026 ../etc 7.23 PM/report.html")
+    assert sent["code"] == 404
+    assert _FAKE.encode() not in sent["body"]
+    handler._serve_run("November 21, 2026 NVDA 7.23 PM/report.html")
+    assert sent["code"] == 200
+    assert sent["body"] == b"named-run"
+
 
 def test_markup_in_a_link_label_is_escaped():
     """Category 5: vendor text cannot break out of the report HTML."""

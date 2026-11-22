@@ -268,7 +268,16 @@ def _news_reading(d) -> Reading:
 
     Yahoo has no sentiment. A headline count still occupies the News row at
     strength 0, so a missing Massive key does not drop a 0.18-weight source.
+    When stories carry a tone, only titles about this company that agree with
+    the move can vote. The stored net tone is left as the raw feed.
     """
+    # Local import: outlook already imports this module, and the story rule lives with names_company.
+    from catalyst_desk.desk.outlook import scored_news
+
+    scored = scored_news(d)
+    if scored is not None:
+        direction, strength, detail = scored
+        return Reading("News", direction, strength, detail)
     massive = d.m("massive_news")
     n, tone = massive.get("articles") or 0, massive.get("net_tone")
     if n and tone is not None:
@@ -413,8 +422,13 @@ def board(d, verification=None) -> list[Reading]:
     elif sales:
         value = ins.get("sale_value_usd") or 0
         # Insiders sell for many reasons; only heavy selling with no buying leans down.
-        out.append(Reading("Insiders", -1 if value >= 5e6 else 0, _clip(value / 5e7),
-                           f"{sales} sales ({_money(value)}), no buys"))
+        detail = f"{sales} sales ({_money(value)}), no buys"
+        if ins.get("sale_start") and ins.get("sale_end"):
+            detail += f", {ins['sale_start']} to {ins['sale_end']}"
+        low, high = ins.get("sale_price_low"), ins.get("sale_price_high")
+        if isinstance(low, (int, float)) and isinstance(high, (int, float)):
+            detail += f" at ${low:,.2f}" if low == high else f" at ${low:,.2f}–${high:,.2f}"
+        out.append(Reading("Insiders", -1 if value >= 5e6 else 0, _clip(value / 5e7), detail))
     else:
         out.append(Reading("Insiders", 0, 0, "no insider trades", bool(ins)))
 
@@ -732,9 +746,11 @@ def _judge_up(call: dict, k: dict) -> float | None:
     return p if near["direction"] == "up" else 100 - p if near["direction"] == "down" else 50
 
 
-def _hype_outlook(phase: str, sessions: int) -> str:
+def _hype_outlook(phase: str, sessions: int, verdict: str = "") -> str:
     """How the talk may evolve; informational only — does not move the chance."""
-    if phase == "Quiet":
+    if verdict == "Thin hype":
+        return "hype is thin"
+    if verdict == "No hype" or phase == "Quiet":
         return "no hype to track"
     if phase in ("Emerging", "Building"):
         if sessions <= 10:
@@ -803,7 +819,8 @@ def decide(d, call: dict, k: dict, evidence: int, verification=None) -> Decision
             h_typ = price.get(f"{key}_median_pct")
         horizons.append(Horizon(
             sessions=sessions, label=label, p_up=h_p, prior=h_prior, prior_source=h_source,
-            low=h_low, high=h_high, typical=h_typ, hype_outlook=_hype_outlook(hype.phase, sessions),
+            low=h_low, high=h_high, typical=h_typ,
+            hype_outlook=_hype_outlook(hype.phase, sessions, hype.verdict),
             target=_at_move(close, h_typ), target_low=_at_move(close, h_low),
             target_high=_at_move(close, h_high),
         ))
