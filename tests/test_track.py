@@ -127,7 +127,7 @@ def test_lookback_caps_at_three_prior_days(tmp_path):
 
 def test_lookback_empty_when_no_history(tmp_path):
     lb = track.lookback(str(tmp_path), ["ZZ"], "2026-09-24", _prices({}), as_of="2026-09-24")
-    assert lb.rows == [] and "No prior-day Catalyst calls" in lb.summary()
+    assert lb.rows == [] and "No prior-day calls" in lb.summary()
 
 
 def test_review_scores_each_horizon_when_bars_exist(tmp_path):

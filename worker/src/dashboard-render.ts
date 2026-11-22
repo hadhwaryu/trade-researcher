@@ -69,7 +69,7 @@ function shell(title: string, body: string): string {
 </head>
 <body>
 <main>
-<p class="brand">Catalyst Desk</p>
+<p class="brand">Trade Researcher</p>
 ${body}
 </main>
 </body>
@@ -127,7 +127,7 @@ export function renderLoginHtml(error: string | null = null): string {
       ? ""
       : `<p class="muted" data-state="error">${escapeHtml(error)}</p>`;
   return shell(
-    "Catalyst · Remote desk",
+    "Trade Researcher · Remote desk",
     `<h1>Remote desk</h1>
 <p class="muted">Enter your dashboard access secret to view today’s schedule and signal board.</p>
 ${err}
@@ -142,7 +142,7 @@ ${err}
 export function renderBoardHtml(view: DeskView): string {
   if (view.kind === "error") {
     return shell(
-      "Catalyst · Remote desk",
+      "Trade Researcher · Remote desk",
       `<h1>Remote desk</h1>
 ${renderSchedule(view.slots)}
 <p class="empty">${escapeHtml(view.message)}</p>`,
@@ -150,7 +150,7 @@ ${renderSchedule(view.slots)}
   }
   if (view.kind === "empty") {
     return shell(
-      "Catalyst · Remote desk",
+      "Trade Researcher · Remote desk",
       `<h1>Remote desk</h1>
 <p class="muted">${escapeHtml(view.day || "—")}</p>
 ${renderSchedule(view.slots)}
@@ -160,7 +160,7 @@ ${renderSchedule(view.slots)}
   }
   const run = view.runId ? ` · run ${escapeHtml(view.runId)}` : "";
   return shell(
-    "Catalyst · Remote desk",
+    "Trade Researcher · Remote desk",
     `<h1>Remote desk</h1>
 <p class="muted">${escapeHtml(view.day)}${run}</p>
 ${renderSchedule(view.slots)}

@@ -269,13 +269,13 @@ def _score_lookback_call(call: dict, frame: pd.DataFrame | None) -> dict:
 
 @dataclass
 class Lookback:
-    """Recent prior Catalyst calls for the tickers in the current run."""
+    """Recent prior calls for the tickers in the current run."""
 
     rows: list[dict] = field(default_factory=list)
 
     def summary(self) -> str:
         if not self.rows:
-            return ("No prior-day Catalyst calls for these tickers yet. "
+            return ("No prior-day calls for these tickers yet. "
                     "Same-day runs are not graded here — check back after the next session.")
         right = sum(1 for r in self.rows if r["verdict"] == "right")
         wrong = sum(1 for r in self.rows if r["verdict"] == "wrong")

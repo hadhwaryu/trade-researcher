@@ -52,7 +52,7 @@ Presentation-only changes in `html_report.py` (structure/CSS/JS). May reuse or l
 - R6 → existing escape + decision-field tests still pass.
 - R7 → no new package; shared/light/dark token assertions.
 - R8 → History mark below after build.
-- Manual: open `catalyst --dashboard` → full card for one ticker; confirm call + kill in first viewport, chapter highlight on scroll, expand/collapse works, board unchanged.
+- Manual: open `trade-researcher --dashboard` → full card for one ticker; confirm call + kill in first viewport, chapter highlight on scroll, expand/collapse works, board unchanged.
 
 ## Open questions
 

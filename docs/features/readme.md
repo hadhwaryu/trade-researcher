@@ -6,14 +6,14 @@
 
 ## Problem and goal
 
-The root README is a thin install note. A returning operator or GitHub visitor cannot tell what Catalyst Desk does, how a run flows, or that chance/bias/action are computed in code. This feature makes the README the product front door: clear pitch, one run diagram, quickstart, and links into the living docs — without duplicating architecture or ops encyclopedias.
+The root README is a thin install note. A returning operator or GitHub visitor cannot tell what Trade Researcher does, how a run flows, or that chance/bias/action are computed in code. This feature makes the README the product front door: clear pitch, one run diagram, quickstart, and links into the living docs — without duplicating architecture or ops encyclopedias.
 
 ## Requirements
 
-- R1. When someone opens `README.md`, the first section shall state what Catalyst Desk is (local research desk for one person), that it is a research signal not advice, and that chance, bias, and action are computed in code from judge scenarios — not chosen by the model.
+- R1. When someone opens `README.md`, the first section shall state what Trade Researcher is (local research desk for one person), that it is a research signal not advice, and that chance, bias, and action are computed in code from judge scenarios — not chosen by the model.
 - R2. When someone opens `README.md`, it shall include at least one Mermaid `flowchart` fence that shows the happy path: CLI (named tickers or scan) → collect/score → LangGraph analysts/debate/judge → decision math → report/dashboard.
-- R3. When someone wants to run the desk, `README.md` shall show install (`venv`, `pip install -e .`, copy `.env.example`, `catalyst --check`), note Python 3.11+, and name that only `DEEPSEEK_API_KEY` is required with other keys optional via `.env.example`.
-- R4. When someone wants common commands, `README.md` shall list `catalyst <tickers>`, bare `catalyst` (scan then analyse), `--watch`, `--dashboard`, `--review`, and how to run `pytest` with the dev extra.
+- R3. When someone wants to run the desk, `README.md` shall show install (`venv`, `pip install -e .`, copy `.env.example`, `trade-researcher --check`), note Python 3.11+, and name that only `DEEPSEEK_API_KEY` is required with other keys optional via `.env.example`.
+- R4. When someone wants common commands, `README.md` shall list `trade-researcher <tickers>`, bare `trade-researcher` (scan then analyse), `--watch`, `--dashboard`, `--review`, and how to run `pytest` with the dev extra.
 - R5. When deeper detail is needed, `README.md` shall link to `docs/architecture.md`, `docs/operations.md`, and `docs/features/` rather than embedding full module tables, decision math, or the env inventory.
 - R6. When the offline suite runs, a test shall fail if `README.md` lacks the required headings/sections (what it is, how a run works, run/install, license), a Mermaid `flowchart` fence, the research-signal disclaimer, or the commands named in R4.
 - R7. When the license section is present, `README.md` shall keep Apache 2.0 attribution and the TradingAgents / `NOTICE` pointer.

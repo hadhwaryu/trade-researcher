@@ -12,7 +12,7 @@ A person names one or more tickers and wants a dossier plus a call, without hand
 
 As-built.
 
-- R1. When a ticker is analysed, the app shall run the five analysts, then the bull and the bear, then the Catalyst Judge.
+- R1. When a ticker is analysed, the app shall run the five analysts, then the bull and the bear, then the judge.
 - R2. When the judge returns scenarios, the app shall compute the expected move and the probabilities in code, not by asking the model for the final percent.
 - R3. When the judge is sampled more than once, the app shall average those samples in code.
 - R4. When a model cannot fill the call schema, the app shall keep the free-text answer instead of failing the ticker.
@@ -36,11 +36,11 @@ As-built.
 
 ## Experience
 
-`catalyst NVDA,PLTR` prints the date, the models, which sources are on, a stage line per ticker, then a ranked table and a short blip. `--discover N` adds the N names with the most social momentum right now, and skips discovery on a past `--date`. `--rounds` lengthens the bull/bear debate. One ticker's failure is recorded on that result and does not stop the batch.
+`trade-researcher NVDA,PLTR` prints the date, the models, which sources are on, a stage line per ticker, then a ranked table and a short blip. `--discover N` adds the N names with the most social momentum right now, and skips discovery on a past `--date`. `--rounds` lengthens the bull/bear debate. One ticker's failure is recorded on that result and does not stop the batch.
 
 ## Data and interfaces
 
-`collect()` builds a `Dossier`: social feeds, consumer feeds, and blocks for price, options, short interest, news, earnings, SEC, insiders, Polymarket, profile, revenue, Massive news, short flow, peers, and Street. Brand overrides live in `~/.catalyst-desk/brands.json` or `CATALYST_BRANDS_FILE`.
+`collect()` builds a `Dossier`: social feeds, consumer feeds, and blocks for price, options, short interest, news, earnings, SEC, insiders, Polymarket, profile, revenue, Massive news, short flow, peers, and Street. Brand overrides live in `~/.trade-researcher/brands.json` or `CATALYST_BRANDS_FILE`.
 
 Wikipedia pageviews stand in for search interest. They miss TikTok and in-store demand, and the company's own article also draws investors. The App Store chart is live only; week-over-week rank appears after the desk has saved about a week of charts. Without Reddit keys the desk reads today's hot posts in the trading subreddits, not a week of search. For busy tickers, 120 StockTwits messages may cover only hours, so the day-over-day chatter measure can be blank. Options, short-interest snapshots, discovery, and the peer list are live; a past-dated run leaves them out or says they are today's. A missing source is a gap.
 

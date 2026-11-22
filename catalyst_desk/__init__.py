@@ -1,4 +1,4 @@
-"""Catalyst Desk: social chatter, hard events and market reaction, synthesized into a forward call."""
+"""Trade Researcher: social chatter, hard events and market reaction, synthesized into a forward call."""
 
 __version__ = "0.1.0"
 

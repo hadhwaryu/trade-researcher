@@ -11,7 +11,9 @@ from zoneinfo import ZoneInfo
 MT = ZoneInfo("America/Denver")
 SLOTS = ((7, 0), (9, 0), (14, 15))
 GRACE = timedelta(minutes=20)
-LABEL = "com.catalystdesk.scan"
+LABEL = "com.trade.researcher.scan"
+# Loaded at login from ~/Library/LaunchAgents. Delete these when installing LABEL.
+PREVIOUS_LABELS = ("com.catalystdesk.scan",)
 
 
 def slots_path(results_dir: str) -> Path:
@@ -104,7 +106,18 @@ def launchd_plist(program: list[str], workdir: str | None = None) -> str:
     )
 
 
-def install_schedule(dest: Path, program: list[str], workdir: str | None = None) -> Path:
+def install_schedule(dest: Path, program: list[str], workdir: str | None = None) -> list[Path]:
+    """Write ``dest`` and delete older agent plists in the same folder.
+
+    Returns the plist paths that were removed. A file that stays on disk is
+    loaded again at the next login, so both weekday jobs would run.
+    """
     dest.parent.mkdir(parents=True, exist_ok=True)
+    removed = []
+    for label in PREVIOUS_LABELS:
+        previous = dest.parent / f"{label}.plist"
+        if previous.is_file() and previous.resolve() != dest.resolve():
+            previous.unlink()
+            removed.append(previous)
     dest.write_text(launchd_plist(program, workdir), encoding="utf-8")
-    return dest
+    return removed

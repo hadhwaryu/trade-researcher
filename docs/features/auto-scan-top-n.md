@@ -10,9 +10,9 @@ You should not have to type tickers to get today's desk. A no-ticker run (and ea
 
 ## Requirements
 
-- R1. When `catalyst` is run with no tickers, the app shall detect and triage finds from the existing multi-source scan (not Massive-only), then start full desk runs on at most the configured top-N names (day-one default **N = 5**).
+- R1. When `trade-researcher` is run with no tickers, the app shall detect and triage finds from the existing multi-source scan (not Massive-only), then start full desk runs on at most the configured top-N names (day-one default **N = 5**).
 - R2. When the operator passes `--top N` (N ≥ 1), the app shall use N as that deep-run cap for the no-ticker scan path (including when a due `--slot` starts a scan).
-- R3. When `catalyst --slot` runs a due weekday slot, it shall start one scan (not watch mode) using the same top-N deep-run cap as R1/R2.
+- R3. When `trade-researcher --slot` runs a due weekday slot, it shall start one scan (not watch mode) using the same top-N deep-run cap as R1/R2.
 - R4. When fewer than N names qualify after triage, the app shall deep-run only those qualifiers and shall not invent tickers to pad to N.
 - R5. When no name qualifies for a deep run, the app shall say so clearly and shall not invent a board or reports of fake tickers.
 - R6. When a deep-run ticker string is used in a path or report name, the app shall pass it through `safe_ticker_component` (existing rule); invalid names shall not escape the results directory.
@@ -26,13 +26,13 @@ You should not have to type tickers to get today's desk. A no-ticker run (and ea
 
 ## Experience
 
-Day one: run `catalyst` or leave the weekday schedule / `--slot` path alone. No ticker args. You get up to five full reports from the best triaged finds, then the existing board/dashboard for that run. `catalyst --top 3` (or another N) tightens or widens the cap. If nothing qualifies: a clear "nothing worth a deep run" style message, empty or unchanged board—no fake names. Manual `catalyst NVDA` still analyzes named tickers and is unchanged by this feature's default N.
+Day one: run `trade-researcher` or leave the weekday schedule / `--slot` path alone. No ticker args. You get up to five full reports from the best triaged finds, then the existing board/dashboard for that run. `trade-researcher --top 3` (or another N) tightens or widens the cap. If nothing qualifies: a clear "nothing worth a deep run" style message, empty or unchanged board—no fake names. Manual `trade-researcher NVDA` still analyzes named tickers and is unchanged by this feature's default N.
 
 ## Data and interfaces
 
 - CLI: no-ticker path and `--slot` honor `--top N` (alias `--deep`); day-one default N = 5 for that deep-run cap.
 - No new secrets or env vars required for day one.
-- Reports and `desk.json` stay under the existing results directory (`~/.catalyst-desk/` / `CATALYST_RESULTS_DIR`).
+- Reports and `desk.json` stay under the existing results directory (`~/.trade-researcher/` / `CATALYST_RESULTS_DIR`).
 
 ## Security
 
@@ -48,7 +48,7 @@ Day one: run `catalyst` or leave the weekday schedule / `--slot` path alone. No 
 - R4 → test that 2 qualifiers with N=5 deep-runs exactly those 2.
 - R5 → test that 0 qualifiers produces the empty/no-deep message and starts no invented tickers.
 - R6 → security/path test: unsafe ticker component still rejected (existing or extended).
-- Manual: `catalyst --top 5` (or bare `catalyst` after default change) with mocked or live keys → ≤5 reports + board; `catalyst --slot` near a slot behaves the same.
+- Manual: `trade-researcher --top 5` (or bare `trade-researcher` after default change) with mocked or live keys → ≤5 reports + board; `trade-researcher --slot` near a slot behaves the same.
 
 ## Open questions
 
@@ -56,7 +56,7 @@ Day one: run `catalyst` or leave the weekday schedule / `--slot` path alone. No 
 
 ## How it works
 
-`catalyst` with no tickers (and a due `catalyst --slot`) still runs the existing multi-source `Watch.scan` → triage → `run_batch` path. The deep-run cap defaults to **5** and is set with `--top N` (`--deep` remains an alias). Triage skip copy and scan help text refer to `--top`. Fewer or zero qualifiers do not invent tickers; report filenames still go through `safe_ticker_component`.
+`trade-researcher` with no tickers (and a due `trade-researcher --slot`) still runs the existing multi-source `Watch.scan` → triage → `run_batch` path. The deep-run cap defaults to **5** and is set with `--top N` (`--deep` remains an alias). Triage skip copy and scan help text refer to `--top`. Fewer or zero qualifiers do not invent tickers; report filenames still go through `safe_ticker_component`.
 
 ## Tests
 
