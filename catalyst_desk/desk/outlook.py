@@ -79,6 +79,24 @@ class Moment:
         return stamp + (" (ahead)" if ahead else "")
 
 
+def news_gap_line(d) -> str:
+    """The general news feed failed. Say so beside the news claim; do not treat it as silence."""
+    block = d.blocks.get("news") if getattr(d, "blocks", None) is not None else None
+    if block is None or block.available:
+        return ""
+    return f"General news is a gap: {block.note or 'unavailable'}"
+
+
+def scenario_line(card) -> str:
+    """Scenario percents and the edge phrase, without recomputing them."""
+    odds = getattr(card, "odds", "") or ""
+    math = odds.split(" · catalyst:")[0].strip()
+    phrase = getattr(card, "rating", "") or ""
+    if math and phrase:
+        return f"{math}. {phrase}."
+    return math or phrase
+
+
 @dataclass
 class Brief:
     ticker: str
@@ -103,6 +121,8 @@ class Brief:
     catalyst_type: str = ""
     # The final call: the sentiment board, the two-week chance and the setup (``decision.Decision``).
     decision: object = None
+    # Set when the general news feed failed. Massive stories are not a substitute.
+    news_gap: str = ""
     # The one-phrase answer ("Moderate bearish", "No clear trade") and its tier for sorting, 3 strongest.
     signal: str = ""
     tier: int = 0
@@ -143,9 +163,16 @@ class Brief:
         day = datetime.strptime(self.as_of, "%Y-%m-%d")
         timeline = [f"{m.when(day, self.seen_until):<22} {m.source}: {m.text}" for m in self.timeline]
         dec = self.decision
+        decision = decision_lines(dec) if dec else []
+        scenario = scenario_line(self)
+        if scenario:
+            decision = [decision[0], scenario, *decision[1:]] if decision else [scenario]
+        board = board_lines(dec) if dec else []
+        if self.news_gap:
+            board.append(self.news_gap)
         out = [
-            ("DECISION", decision_lines(dec) if dec else []),
-            ("SENTIMENT BOARD", board_lines(dec) if dec else []),
+            ("DECISION", decision),
+            ("SENTIMENT BOARD", board),
             ("WHAT HAPPENED", [self.headline, self.happening] + ([f"Under the radar: {self.radar}"] if self.radar else [])),
             (f"EVIDENCE: {_REAL[self.level]} ({self.verified}/100) for a "
              f"{CATALYST_TYPES.get(self.catalyst_type, 'catalyst').lower()}",
@@ -223,6 +250,89 @@ def names_company(text: str, ticker: str, name: str) -> bool:
     core = _core(name)
     return bool(re.search(rf"(?<![A-Za-z]){re.escape(ticker)}(?![A-Za-z])", text)) or \
         (len(core) >= 3 and re.search(rf"\b{re.escape(core)}", text.lower()) is not None)
+
+
+def _article_rows(d) -> list[dict] | None:
+    """Per-article titles, or None when the block only has an aggregate tone.
+
+    A missing list keeps today's net-tone vote. A present list is judged story
+    by story, including when every tone is unrated.
+    """
+    block = d.blocks.get("massive_news")
+    if block is None or not block.available:
+        return None
+    stories = block.metrics.get("stories")
+    # Only an explicit story list is judged one by one. A missing or empty list
+    # keeps the stored net tone (or Yahoo, when Massive has no articles).
+    if not stories:
+        return None
+    return [{"title": s.get("title") or "", "date": str(s.get("date") or "")[:10],
+             "tone": s.get("tone") or ""} for s in stories]
+
+
+def _on_date(d, date: str) -> bool:
+    try:
+        day = datetime.strptime(date[:10], "%Y-%m-%d")
+    except ValueError:
+        return False
+    as_of = datetime.strptime(d.as_of, "%Y-%m-%d")
+    return as_of - timedelta(days=7) <= day <= as_of
+
+
+def _move_sign(price: dict) -> int | None:
+    """Sign of the move an article would have to agree with, or None when price is quiet."""
+    ret5 = price.get("ret_5d_pct")
+    if isinstance(ret5, (int, float)) and abs(ret5) >= 3:
+        return 1 if ret5 > 0 else -1
+    big = price.get("last_big_move_pct")
+    if isinstance(big, (int, float)) and big != 0:
+        return 1 if big > 0 else -1
+    return None
+
+
+def explaining_articles(d) -> list[dict]:
+    """On-subject articles in the last 7 days whose tone matches the move."""
+    rows = _article_rows(d)
+    sign = _move_sign(d.m("price"))
+    if not rows or sign is None:
+        return []
+    want = "positive" if sign > 0 else "negative"
+    return [row for row in rows
+            if row["tone"] == want and _on_date(d, row["date"])
+            and names_company(row["title"], d.ticker, d.name)]
+
+
+def _tone_vote(rows: list[dict], prefix: str, min_count: int) -> tuple[int, float, str]:
+    pos = sum(row["tone"] == "positive" for row in rows)
+    neg = sum(row["tone"] == "negative" for row in rows)
+    rated = pos + neg + sum(row["tone"] == "neutral" for row in rows)
+    tone = (pos - neg) / rated if rated else 0.0
+    direction = (1 if tone > 0 else -1) if abs(tone) >= 0.2 and len(rows) >= min_count else 0
+    label = "mostly positive" if tone >= 0.2 else "mostly negative" if tone <= -0.2 else "mixed"
+    strength = min(1.0, abs(tone)) * min(1.0, len(rows) / 8)
+    return direction, strength, f"{prefix}, tone {tone:+.2f} ({label})"
+
+
+def scored_news(d) -> tuple[int, float, str] | None:
+    """News direction from stories that qualify, or None to keep the aggregate tone.
+
+    When a move is on, only articles about this company whose tone matches it
+    can vote. None of them means the row stays up, at strength 0.
+    """
+    rows = _article_rows(d)
+    if rows is None:
+        return None
+    n = d.m("massive_news").get("articles") or len(rows)
+    if _move_sign(d.m("price")) is not None:
+        matched = explaining_articles(d)
+        if not matched:
+            return 0, 0.0, f"{n} articles this week, none match the move"
+        return _tone_vote(matched, f"{len(matched)} of {n} articles match the move", 1)
+    named = [row for row in rows if _on_date(d, row["date"])
+             and names_company(row["title"], d.ticker, d.name)]
+    if not named:
+        return 0, 0.0, f"{n} articles this week, none name the company"
+    return _tone_vote(named, f"{len(named)} of {n} articles name the company", 2)
 
 
 def _local(m: Moment) -> datetime:
@@ -431,12 +541,23 @@ def evidence(d, moments: list[Moment], verification=None) -> tuple[str, list[Ite
     vol = price.get("volume_vs_20d_avg") or 0
     held = price.get("stage") in ("moving", "extended") and \
         (price.get("ret_5d_pct") or 0) * (price.get("ret_1d_pct") or 0) >= 0
+    if _article_rows(d) is not None:
+        matched = explaining_articles(d)
+        if matched:
+            explanation = Item("An explanation found", 30, 30, f"{len(matched)} article(s) match the move")
+        elif rung["Primary source"].points > 0:
+            explanation = Item("An explanation found", 30, 30, rung["Primary source"].detail)
+        else:
+            explanation = Item("An explanation found", 0, 30, "nothing explains it yet")
+    else:
+        explanation = Item(
+            "An explanation found", 30 if backed else 0, 30,
+            f"{outlets} outlet(s); {rung['Primary source'].detail}" if backed else "nothing explains it yet")
     return kind, [
         Item("Volume confirms the move", 40 if vol >= 2 else 20 if vol >= 1.3 else 0, 40, f"volume {vol}x average"),
         Item("Held over several days", 30 if held else 15 if price.get("stage") == "started" else 0, 30,
              price.get("stage_text", "no price data")),
-        Item("An explanation found", 30 if backed else 0, 30,
-             f"{outlets} outlet(s); {rung['Primary source'].detail}" if backed else "nothing explains it yet"),
+        explanation,
     ]
 
 
@@ -703,6 +824,7 @@ def build(result, verification=None) -> Brief | None:
         verified=verified, level=level(verified), edge=edge, happening=call.get("whats_happening", ""),
         radar=call.get("under_the_radar", "") if "nothing material" not in call.get("under_the_radar", "").lower()
         else "", timeline=moments, verification=checks, edge_items=edges, edge_notes=notes, market=market,
+        news_gap=news_gap_line(d),
         near=near_line,
         near_why=near_why, base_rate=base,
         odds=f"{k['p_down_pct']}% down · {k['p_up_pct']}% up · {flat}% flat; expected {k['expected_move_pct']:+.1f}% "
