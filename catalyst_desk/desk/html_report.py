@@ -18,57 +18,72 @@ from .outlook import _MT, _REAL, CATALYST_TYPES
 
 _CSS = SHARED_ROOT + "\n" + SHARED_DARK + "\n" + TYPE_BASE + """
 body{font-size:15px;line-height:1.5}main{max-width:1040px;margin:0 auto;padding:24px 16px 64px}
-h1{font-size:22px;margin:0 0 4px;font-weight:650;color:var(--ink)}h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-muted);
-margin:22px 0 8px}.muted{color:var(--ink-muted)}.small{font-size:13px}a{color:var(--up)}
+h1{font-size:22px;margin:0 0 4px;font-weight:650;color:var(--ink);overflow-wrap:break-word;min-width:0}
+h2{font-size:13px;font-weight:600;color:var(--ink-muted);margin:24px 0 8px;overflow-wrap:break-word;min-width:0}
+.muted{color:var(--ink-muted)}.small{font-size:13px}a{color:var(--up)}
+a:hover{text-decoration:underline}
 .summary{display:none}.row{display:grid;grid-template-columns:70px 1fr auto;gap:12px;
-align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;
+align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px;
 text-decoration:none;color:inherit}.row b{font-size:16px}
 .row .pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
 #board-view{margin:16px 0 8px}#detail-view{display:none}
-#desk-foot{margin:28px 0 8px}#desk-foot h2{margin-top:18px}
+#desk-foot{margin:28px 0 8px}#desk-foot h2{margin-top:16px}
 body.show-detail #desk-foot{opacity:.92}
 table.callboard{width:100%;table-layout:fixed;border-collapse:collapse;background:var(--card);border:1px solid var(--line);
 border-radius:var(--radius);overflow:hidden;font-size:13px}
 table.callboard th,table.callboard td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;
-vertical-align:top}table.callboard th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);
-background:var(--chip);font-weight:650}table.callboard tr.pick{cursor:pointer}table.callboard tr.pick:hover{background:color-mix(in srgb,var(--blue) 8%,var(--card))}
+vertical-align:top}table.callboard th{font-size:12px;font-weight:600;color:var(--ink2);background:var(--chip)}
+table.callboard tr.pick{cursor:pointer;transition:background var(--dur-micro) ease}
+table.callboard tr.pick:hover,table.callboard tr.pick:focus-visible{background:var(--wash)}
+table.callboard tr.pick:focus{outline:none}
 table.callboard .t{font-weight:700;color:var(--ink);font-size:15px}
 table.callboard td.why{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jump{scroll-margin-top:64px}
 .card-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px;padding:8px 0;
-border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
-.card-nav button{font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border:1px solid var(--line);
-border-radius:var(--radius);background:var(--card);color:var(--ink);cursor:pointer}
-.card-nav button:hover{border-color:var(--blue)}.card-nav button:disabled{opacity:.4;cursor:default}
+border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);color:var(--ink);z-index:5}
+.btn,button[data-nav],.card-nav button,.judgment button{
+  font:inherit;font-size:13px;font-weight:600;padding:8px 12px;min-height:32px;border:1px solid var(--line);
+  border-radius:var(--radius);background:var(--card);color:var(--ink);cursor:pointer;
+  transition:border-color var(--dur-micro) ease,background var(--dur-micro) ease,transform var(--dur-micro) ease}
+.btn:hover,button[data-nav]:hover,.card-nav button:hover,.judgment button:hover{border-color:var(--up);background:var(--wash)}
+.btn:disabled,button[data-nav]:disabled,.card-nav button:disabled{opacity:.4;cursor:default}
+.btn-primary,button.btn-primary{
+  background:var(--up);border-color:var(--up);color:var(--on-up)}
+.btn-primary:hover,button.btn-primary:hover{background:color-mix(in srgb,var(--up) 88%,var(--ink-deep));border-color:transparent;color:var(--on-up)}
+.judgment .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .card-nav .pos{margin-left:auto;color:var(--ink2);font-size:13px}
-.card{display:none;margin:12px 0}
+.card{display:none;margin:12px 0;color:var(--ink)}
 body.show-detail #board-view{display:none}body.show-detail #detail-view{display:block}
 body.show-detail .card.is-open{display:block}
 .card.is-open .full{display:none}
 .card.is-open.show-full .full{display:block}
 .card.is-open.show-full .judgment{display:none}
-.judgment .verdict{font-size:28px;font-weight:700;margin:8px 0 4px}
-details.appendix{margin:28px 0 8px;border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;
-background:var(--card)}details.appendix>summary{font-weight:600;color:var(--ink);list-style:none}
+.judgment{padding:8px 0 4px}
+.judgment .verdict{font-size:36px;font-weight:700;margin:8px 0 4px;line-height:1.1}
+.judgment .checks{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.judgment .expect{font-size:16px;margin:12px 0 4px;max-width:42rem}
+.judgment .target{font-family:var(--font-num);font-size:20px;font-weight:650;margin:4px 0 0}
+details.appendix{margin:28px 0 8px;border:1px solid var(--line);border-radius:var(--radius);padding:12px;
+background:var(--card)}details.appendix>summary{font-weight:600;color:var(--ink);list-style:none;cursor:pointer}
 details.appendix>summary::-webkit-details-marker{display:none}
 details.appendix>summary::before{content:"▸ ";color:var(--ink3)}
 details.appendix[open]>summary::before{content:"▾ "}
-.watchbox{margin:10px 0 4px;border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;background:var(--chip)}
+.watchbox{margin:10px 0 4px;border:1px solid var(--line);border-radius:var(--radius);padding:12px;background:var(--chip)}
 .watchbox summary{color:var(--ink);font-weight:600}
 .recipe .inval-line{display:block;margin-top:6px;color:var(--ink2)}
 .recipe .inval-line b{color:var(--red);font-weight:650}
 .related{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0 4px;font-size:13px}
 .related a{text-decoration:none}.related a:hover{text-decoration:underline}
 .recipe{font-size:12px;color:var(--ink2);margin:2px 0 8px}
-.pill{display:inline-block;border-radius:var(--radius);padding:2px 10px;font-size:13px;font-weight:600;background:var(--chip)}
+.pill{display:inline-block;border-radius:var(--radius);padding:2px 8px;font-size:13px;font-weight:600;background:var(--chip)}
 .pill.down{color:var(--red)}.pill.up{color:var(--blue)}.pill.none{color:var(--ink2)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin:22px 0}
-.head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline}.head .t{font-size:26px;font-weight:700;color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:20px 0}
+.head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline}.head .t{font-size:26px;font-weight:700;color:var(--ink);min-width:0;overflow-wrap:break-word}
 .head .n{color:var(--ink2)}.head .p{font-size:20px;font-weight:600;margin-left:auto}
 .call{font-size:20px;font-weight:650;margin:12px 0 6px}.lead{font-size:16px;margin:8px 0}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
-.tile{border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}.tile.off{opacity:.55}
-.tile .k{font-size:12px;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.tile{border:1px solid var(--line);border-radius:var(--radius);padding:12px}.tile.off{opacity:.55}
+.tile .k{font-size:12px;color:var(--ink2);font-weight:600}
 .tile .v{font-size:20px;font-weight:650;margin:2px 0}.tile .s{font-size:13px;color:var(--ink2)}
 ul.list{margin:0;padding-left:18px}ul.list li{margin:3px 0}
 .timeline{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}.timeline li{position:relative;
@@ -77,19 +92,19 @@ border-radius:50%;background:var(--card);border:2px solid var(--ink3)}.timeline 
 .timeline .w{color:var(--ink2);font-size:13px;display:inline-block;min-width:140px}
 .check{display:grid;grid-template-columns:22px 1fr auto;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
 .check .ok{color:var(--good);font-weight:700}.check .no{color:var(--ink3)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media (max-width:720px){.grid2{grid-template-columns:1fr}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}@media (max-width:720px){.grid2{grid-template-columns:1fr}
 .head .p{margin-left:0}.row{grid-template-columns:60px 1fr}.row .pill{grid-column:2}}
 svg text{fill:var(--ink2);font-size:11px}.chart{position:relative}.tip{position:absolute;pointer-events:none;
-background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:6px 9px;font-size:12px;
-box-shadow:0 2px 8px rgba(0,0,0,.12);display:none;max-width:260px}.tip b{font-size:13px}
+background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:8px;font-size:12px;
+box-shadow:var(--shadow-tip);display:none;max-width:260px}.tip b{font-size:13px}
 .legend{font-size:12px;color:var(--ink2);margin-top:4px}.sw{display:inline-block;width:10px;height:10px;
 border-radius:2px;vertical-align:-1px;margin:0 4px 0 10px}
 .hist{margin:4px 0;font-size:14px}.hist b{font-weight:650}.call-line{margin:8px 0 4px;font-size:15px}
 ul.scen{margin:8px 0 0;padding-left:18px}ul.scen li{margin:6px 0;line-height:1.4}
-.outlook{margin:8px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--chip)}
+.outlook{margin:8px 0 0;padding:12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--chip)}
 .outlook>p.bridge{margin:0 0 10px}.outlook h2{margin-top:14px}.outlook h2:first-of-type{margin-top:0}
 details{margin-top:10px}summary{cursor:pointer;color:var(--ink2)}
-.decision{border:1px solid var(--line);border-left:6px solid var(--ink3);border-radius:var(--radius);padding:14px 16px;
+.decision{border:1px solid var(--line);border-left:3px solid var(--ink3);border-radius:var(--radius);padding:16px;
 margin:12px 0}.decision.up{border-left-color:var(--blue)}.decision.down{border-left-color:var(--red)}
 .decision .setup{font-size:24px;font-weight:700;margin-bottom:8px}.decision.up .setup{color:var(--blue)}
 .decision.down .setup{color:var(--red)}
@@ -99,7 +114,7 @@ margin:12px 0}.decision.up{border-left-color:var(--blue)}.decision.down{border-l
 .gate.bad{border-color:color-mix(in srgb,var(--red) 45%,var(--line));opacity:.92}
 .gate .mark{font-weight:700;margin-right:4px}.gate.ok .mark{color:var(--good)}.gate.bad .mark{color:var(--red)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
-gap:10px;margin-bottom:10px}.stat .k{font-size:12px;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em}
+gap:12px;margin-bottom:10px}.stat .k{font-size:12px;color:var(--ink2);font-weight:600}
 .stat .v{font-size:20px;font-weight:650}.stat .s{font-size:12px;color:var(--ink2)}
 table.board{width:100%;border-collapse:collapse}table.board td{padding:6px 8px;border-bottom:1px solid var(--line);
 vertical-align:top}table.board tr.off{opacity:.55}td.arrow{width:28px;font-size:18px;font-weight:700;color:var(--ink3)}
@@ -109,12 +124,12 @@ border-radius:var(--radius);padding:8px 10px;margin:8px 0 4px;color:var(--ink2);
 .subs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.sub{background:var(--chip);border:1px solid var(--line);
 border-radius:var(--radius);padding:2px 9px;font-size:12px;font-weight:600}.sub b{font-weight:700}
 .related{display:flex;flex-wrap:wrap;gap:10px 14px;margin:8px 0 2px;font-size:13px}
-.related a{font-weight:600}.street-box,.statements{border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;
+.related a{font-weight:600}.street-box,.statements{border:1px solid var(--line);border-radius:var(--radius);padding:12px;
 margin:10px 0;background:var(--card)}.street-box .v,.statements .v{font-size:16px;font-weight:650;margin:2px 0 4px}
 .statements li{margin:4px 0}.na{color:var(--ink3)}
-.social{border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;margin:12px 0;background:var(--card)}
+.social{border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin:12px 0;background:var(--card)}
 .social h2{margin-top:0}.social .related{margin-top:10px}
-.massive{border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin:12px 0;background:var(--chip)}
+.massive{border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin:12px 0;background:var(--chip)}
 .massive .tape{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:8px 0 10px}
 .massive .tag{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
 padding:0 6px;font-size:11px;font-weight:650;margin-right:4px;color:var(--ink2)}
@@ -134,7 +149,7 @@ document.querySelectorAll('.chart[data-points]').forEach(function(box){
     hair.setAttribute('x1',best.x);hair.setAttribute('x2',best.x);hair.style.display='';
     dot.setAttribute('cx',best.x);dot.setAttribute('cy',best.y);dot.style.display='';
     tip.textContent='';var b=document.createElement('b');b.textContent=best.c;tip.appendChild(b);
-    tip.appendChild(document.createTextNode(' '+best.d+' · '+best.chg));
+    tip.appendChild(document.createTextNode(' '+best.d+', '+best.chg));
     (best.ev||[]).forEach(function(t){var d=document.createElement('div');d.textContent=t;tip.appendChild(d)});
     tip.style.display='block';var left=(best.x/svg.viewBox.baseVal.width)*r.width;
     tip.style.left=Math.min(left+12,r.width-200)+'px';tip.style.top='8px';}
@@ -146,9 +161,10 @@ document.querySelectorAll('.chart[data-points]').forEach(function(box){
   function cards(){return order.map(function(id){return document.getElementById(id)}).filter(Boolean)}
   function showBoard(){
     document.body.classList.remove('show-detail');
-    document.querySelectorAll('.card').forEach(function(c){c.classList.remove('is-open')});
+    document.querySelectorAll('.card').forEach(function(c){c.classList.remove('is-open','show-full')});
     i=-1; if(history.replaceState) history.replaceState(null,'',location.pathname+location.search);
     window.scrollTo(0,0);
+    var first=document.querySelector('tr.pick[data-ticker]'); if(first) first.focus();
   }
   function showAt(idx){
     var list=cards(); if(!list.length) return;
@@ -157,12 +173,17 @@ document.querySelectorAll('.chart[data-points]').forEach(function(box){
     list.forEach(function(c,n){c.classList.toggle('is-open', n===idx); c.classList.remove('show-full');});
     var t=list[idx].id;
     document.querySelectorAll('.card-nav .pos').forEach(function(el){
-      el.textContent=(idx+1)+' / '+list.length+' · '+t;
+      el.textContent=(idx+1)+' of '+list.length+', '+t;
     });
     document.querySelectorAll('.card-nav [data-nav=prev]').forEach(function(b){b.disabled=list.length<2});
     document.querySelectorAll('.card-nav [data-nav=next]').forEach(function(b){b.disabled=list.length<2});
     if(history.replaceState) history.replaceState(null,'','#'+t);
     window.scrollTo(0,0);
+    var primary=list[idx].querySelector('.btn-primary,[data-nav=card]');
+    if(primary) primary.focus();
+  }
+  function openTicker(ticker){
+    var idx=order.indexOf(ticker); if(idx>=0) showAt(idx);
   }
   function fromHash(){
     var h=(location.hash||'').replace(/^#/, '');
@@ -173,7 +194,10 @@ document.querySelectorAll('.chart[data-points]').forEach(function(box){
   document.addEventListener('DOMContentLoaded', function(){
     order=Array.prototype.map.call(document.querySelectorAll('.card[id]'), function(c){return c.id});
     document.querySelectorAll('tr.pick[data-ticker]').forEach(function(tr){
-      tr.addEventListener('click', function(){ var idx=order.indexOf(tr.getAttribute('data-ticker')); if(idx>=0) showAt(idx); });
+      tr.addEventListener('click', function(){ openTicker(tr.getAttribute('data-ticker')); });
+      tr.addEventListener('keydown', function(e){
+        if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openTicker(tr.getAttribute('data-ticker')); }
+      });
     });
     document.body.addEventListener('click', function(e){
       var b=e.target.closest('[data-nav]'); if(!b) return;
@@ -193,6 +217,17 @@ document.querySelectorAll('.chart[data-points]').forEach(function(box){
         var card=b.closest('.card');
         var target=card&&document.getElementById(card.id+'-'+nav);
         if(target) target.scrollIntoView({block:'start'});
+      }
+    });
+    document.addEventListener('keydown', function(e){
+      if(e.key==='Escape' && document.body.classList.contains('show-detail')){
+        var open=document.querySelector('.card.is-open.show-full');
+        if(open){ open.classList.remove('show-full'); window.scrollTo(0,0); }
+        else showBoard();
+      } else if(e.key==='ArrowRight' && document.body.classList.contains('show-detail') && !e.target.closest('input,textarea')){
+        showAt(i<0?0:i+1);
+      } else if(e.key==='ArrowLeft' && document.body.classList.contains('show-detail') && !e.target.closest('input,textarea')){
+        showAt(i<=0?order.length-1:i-1);
       }
     });
     window.addEventListener('hashchange', fromHash);
@@ -510,13 +545,13 @@ def _longer_landings(dec) -> str:
         if not landing or landing == "—":
             bit = f'~{escape(h.label)}: thin history'
         else:
-            prior = f" · history higher {h.prior}%" if getattr(h, "prior", None) is not None else ""
+            prior = f", history higher {h.prior}%" if getattr(h, "prior", None) is not None else ""
             bit = f'~{escape(h.label)} usual {escape(landing)}{escape(prior)}'
         bits.append(bit)
     if not bits:
         return ""
     return (f'<p class="small muted" style="margin:6px 0 0"><b>Longer range</b> (history only, not a second call): '
-            f'{" · ".join(bits)}</p>')
+            f'{"; ".join(bits)}</p>')
 
 
 def _hype_box(dec) -> str:
@@ -528,8 +563,8 @@ def _hype_box(dec) -> str:
     return (
         f'<div class="stat"><div class="k">{_tick_html(kind)} Hype</div>'
         f'<div class="v"><span class="pill {cls}">{escape(short)}</span></div>'
-        f'<div class="s">{escape(getattr(dec, "hype_verdict", "No hype"))} · score '
-        f'{getattr(dec, "hype_score", 0)}/100 · {vel} usual · '
+        f'<div class="s">{escape(getattr(dec, "hype_verdict", "No hype"))}; score '
+        f'{getattr(dec, "hype_score", 0)}/100; {vel} usual; '
         f'{getattr(dec, "breadth", 0)} platform(s)</div></div>'
     )
 
@@ -542,7 +577,7 @@ def _related_strip(dec, ticker: str = "") -> str:
     order = (("stocktwits", "StockTwits"), ("reddit", "Reddit"), ("apewisdom", "ApeWisdom"),
              ("x_search", "X search"), ("yahoo", "Yahoo analysis"))
     parts = [_link(rel[k], label) for k, label in order if rel.get(k)]
-    return f'<div class="related"><b class="small muted">Related:</b> {" · ".join(parts)}</div>' if parts else ""
+    return f'<div class="related"><b class="small muted">Related:</b> {", ".join(parts)}</div>' if parts else ""
 
 
 def _top_threads(dec) -> str:
@@ -576,7 +611,7 @@ def _where_talked(dec, ticker: str = "") -> str:
     vel = f"{dec.velocity}× usual" if getattr(dec, "velocity", None) else "—"
     breadth = getattr(dec, "breadth", 0)
     note = (f'<p class="small muted" style="margin:0 0 6px">'
-            f'Hype: {escape(short)} · {escape(vel)} · {breadth} platform(s) hot</p>')
+            f'Hype: {escape(short)}; {escape(vel)}; {breadth} platform(s) hot</p>')
     return (f'<div class="social"><h2>Where it\'s talked about</h2>{note}'
             f'{plats}{threads}{related}</div>')
 
@@ -687,7 +722,7 @@ def _street_chip(st: dict, lean: int = 0) -> str:
     rec = st.get("recommendation_key") or ""
     n = st.get("n_analysts")
     if rec and n:
-        headline = f"{rec} · {n} analysts"
+        headline = f"{rec}, {n} analysts"
     elif rec:
         headline = rec
     elif n:
@@ -707,7 +742,7 @@ def _street_chip(st: dict, lean: int = 0) -> str:
         if down_n:
             tape.append(f"{down_n} cut{'s' if down_n != 1 else ''}")
         sub_bits.append(" / ".join(tape))
-    sub = " · ".join(sub_bits) if sub_bits else (st.get("note") or "")
+    sub = "; ".join(sub_bits) if sub_bits else (st.get("note") or "")
     kind = _judge_street(st, lean)
     return (
         f'<div class="stat"><div class="k">{_tick_html(kind)} Street</div>'
@@ -751,7 +786,7 @@ def _street_block(dec) -> str:
         lo = escape(st.get("target_low_text") or "—")
         hi = escape(st.get("target_high_text") or "—")
         band = f' <span class="muted small">band {lo}–{hi}</span>'
-    consensus = " · ".join(consensus_bits) if consensus_bits else escape(st.get("pill") or "Street")
+    consensus = "; ".join(consensus_bits) if consensus_bits else escape(st.get("pill") or "Street")
     up_n, down_n = st.get("upgrades") or 0, st.get("downgrades") or 0
     tape = ""
     if up_n or down_n:
@@ -1090,14 +1125,14 @@ def decision_box(dec, card) -> str:
     if dec.target is not None:
         band = (f"${dec.target_low:,.2f}–${dec.target_high:,.2f}"
                 if dec.target_low is not None and dec.target_high is not None else "—")
-        typ = f" · typical {dec.typical:+.1f}%" if dec.typical is not None else ""
-        call_v = f'{usable}% usable · {escape(dec.target_text())}'
-        call_s = (f'raw {raw}% · conviction {conv}/100 · tape {escape(tape)} · '
-                  f'~10d · usual {escape(band)}{typ} · {escape(dec.confidence)} confidence')
+        typ = f", typical {dec.typical:+.1f}%" if dec.typical is not None else ""
+        call_v = f'{usable}% usable, {escape(dec.target_text())}'
+        call_s = (f'raw {raw}%; conviction {conv}/100; tape {escape(tape)}; '
+                  f'~10d; usual {escape(band)}{typ}; {escape(dec.confidence)} confidence')
     else:
         call_v = f'{usable}% usable up'
-        call_s = (f'raw {raw}% · conviction {conv}/100 · tape {escape(tape)} · '
-                  f'~10d · {escape(dec.confidence)} confidence')
+        call_s = (f'raw {raw}%; conviction {conv}/100; tape {escape(tape)}; '
+                  f'~10d; {escape(dec.confidence)} confidence')
     call = (f'<div class="stat"><div class="k">Act on (~2 weeks)</div>'
             f'<div class="v">{call_v}</div><div class="s">{call_s}</div></div>')
     usable_line = getattr(dec, "usable_recipe", "") or ""
@@ -1124,7 +1159,7 @@ def decision_box(dec, card) -> str:
       {street_pill}
       <div class="stat"><div class="k">{_tick_html(ev_kind)} Evidence</div>
         <div class="v">{escape(_REAL[card.level])}</div>
-        <div class="s">{card.verified}/100 · {escape(CATALYST_TYPES.get(card.catalyst_type, "catalyst").lower())}</div></div>
+        <div class="s">{card.verified}/100, {escape(CATALYST_TYPES.get(card.catalyst_type, "catalyst").lower())}</div></div>
     </div>
     {recipe_html}
   </div>"""
@@ -1183,7 +1218,7 @@ def _card_nav(ticker: str) -> str:
             ("chatter", "Chatter"), ("price", "Price"),
         ))
     return (f'<div class="card-nav" data-ticker="{escape(ticker)}">'
-            '<button type="button" data-nav="board">← Board</button>'
+            '<button type="button" data-nav="board">Board</button>'
             '<button type="button" data-nav="prev">Previous</button>'
             '<button type="button" data-nav="next">Next</button>'
             '<button type="button" data-nav="judgment">Judgment</button>'
@@ -1208,10 +1243,12 @@ def _judgment_html(dec, headline: str) -> str:
         f'{gates}'
         f'<p class="expect">{expect}</p>'
         f'<p class="target">{escape(target)}</p>'
-        f'<button type="button" data-nav="board">← Board</button>'
+        f'<div class="actions">'
+        f'<button type="button" class="btn-primary" data-nav="card">Full card</button>'
+        f'<button type="button" data-nav="board">Board</button>'
         f'<button type="button" data-nav="prev">Previous</button>'
         f'<button type="button" data-nav="next">Next</button>'
-        f'<button type="button" data-nav="card">Full card</button>'
+        f'</div>'
         f'</section>'
     )
 
@@ -1222,13 +1259,13 @@ def card_html(r, rank: int) -> str:
     price = d.m("price")
     close = f"${price['close']:,.2f}" if price.get("close") else ""
     day = f"{price['ret_1d_pct']:+.1f}% last session" if price.get("ret_1d_pct") is not None else ""
-    moved = (f"Last 5 days {price['ret_5d_pct']:+.1f}% · last month {price.get('ret_20d_pct', 0):+.1f}%"
-             + (f" — {price['stage_text'].split(':', 1)[0]}" if price.get("stage_text") else "")) if price else ""
+    moved = (f"Last 5 days {price['ret_5d_pct']:+.1f}%, last month {price.get('ret_20d_pct', 0):+.1f}%"
+             + (f", {price['stage_text'].split(':', 1)[0]}" if price.get("stage_text") else "")) if price else ""
     headline = f'<p class="lead" style="margin:8px 0 0"><b>{escape(card.headline)}</b></p>' if card.headline else ""
     radar = (f'<p class="muted small" style="margin:2px 0 0"><b>Under the radar:</b> {escape(card.radar)}</p>'
              if card.radar else "")
     tid = escape(r.ticker)
-    horizons = " · ".join(
+    horizons = "; ".join(
         f"{label} {escape(_horizon_target(dec, sessions))}"
         for label, sessions in (("~2w", 10), ("~2m", 42), ("~6m", 126)))
     return f"""
@@ -1275,7 +1312,7 @@ def _screened_top(screened: list[tuple[str, str, str]], n: int = _SCREENED_SHOW)
     """Prefer qualified-but-capped finds over chatter-only when trimming the appendix."""
     def rank(item: tuple[str, str, str]) -> int:
         why = (item[2] or "").lower()
-        if "only the best" in why or "--deep" in why or "--top" in why or "qualified" in why:
+        if "only the best" in why or "--deep" in why or "qualified" in why:
             return 0
         if "chatter" in why or "rumor" in why:
             return 2
@@ -1298,7 +1335,8 @@ def _board_table_html(rows_data: list[tuple]) -> str:
         why = escape(headline) if headline else "—"
         usable = dec.usable_text() if hasattr(dec, "usable_text") else dec.chance_text()
         body.append(
-            f'<tr class="pick" data-ticker="{escape(r.ticker)}">'
+            f'<tr class="pick" tabindex="0" role="button" '
+            f'aria-label="Open {escape(r.ticker)}" data-ticker="{escape(r.ticker)}">'
             f'<td>{rank}</td><td class="t">{escape(r.ticker)}</td>'
             f'<td>{escape(price)}</td>'
             f'<td class="small muted">{escape(today)}</td>'
@@ -1354,8 +1392,8 @@ def render(results, as_of: str, screened: list[tuple[str, str, str]] | None = No
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Catalyst Desk {escape(as_of)}</title>
 <style>{_CSS}</style></head><body><main>
 <h1>As of {escape(as_of)}</h1>
-<p class="muted">Strongest catalyst call first. Click a row for Go or No. Full card opens the rest (Board / Previous / Next, or jump to Decision, Evidence, Chatter, and Price).
-Decision = Bias · Action (stance from ~2w/~2m horizons; Action is tradability now — Setup / Wait / Crowded / No edge).
+<p class="muted">Strongest catalyst call first. Click or press Enter on a row for Go or No. Full card opens the rest; Escape returns to the board. Arrow keys move between tickers.
+Decision is Bias and Action (stance from ~2w/~2m horizons; Action is tradability now: Setup, Wait, Crowded, or No edge).
 ~2w / ~2m / ~6m targets are on the card: where similar weeks usually landed (not the Street target).
 Times are Mountain. Research signal, not advice.</p>
 <div id="board-view">{_board_table_html(board_rows)}</div>
