@@ -4,6 +4,8 @@
 - Risk: high
 - Key files: `worker/`, `.github/workflows/remote-desk.yml`, `catalyst_desk/desk/remote_publish.py`
 
+**Parked (2026-11-21):** Worker board UI is not the active product path. Code and Actions produce stay in the repo; do not delete. Primary desk is localhost — see `docs/features/local-desk-first.md`.
+
 ## Problem and goal
 
 The localhost desk only works while this Mac is awake and on loopback. You want Catalyst (and the same pattern for other He-Man apps) always producing on a schedule and a cheap cloud dashboard you can open anytime—schedule status plus decisions—without keeping a laptop on or putting Massive/LLM keys in the browser. This feature adds GitHub Actions as the producer, a private `state` branch as the artifact store, and an authenticated Cloudflare Worker as the read-only board (He-Man Auto-Scan shape). Chance, bias, and action stay code-computed at run time; the Worker only displays published artifacts.
@@ -83,6 +85,7 @@ Open the Worker dashboard URL on phone or laptop. Enter the access secret once. 
 
 ## History
 
+- 2026-11-21 · parked · Worker board UI paused; localhost is primary (`local-desk-first`); `worker/` not deleted
 - 2026-11-21 · hotfix · 401/403 from Contents API name `CATALYST_GITHUB_STATE_TOKEN` + Contents: Read (not a bare HTTP status).
 - 2026-11-21 · `.cursor/plans/archive/remote-desk-worker.md` · Worker serve (R4–R11); deployed `catalyst-desk-worker`
 - 2026-11-21 · `.cursor/plans/archive/remote-desk-publish.md` · https://github.com/hadhwaryu/catalyst-desk/pull/12 · publish slice (R1–R3)

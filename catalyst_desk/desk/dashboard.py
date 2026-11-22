@@ -9,6 +9,7 @@ only. The ``datalish`` console script is a thin alias.
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import mimetypes
 import os
@@ -24,6 +25,7 @@ from zoneinfo import ZoneInfo
 
 from catalyst_desk.default_config import build_default_config
 from catalyst_desk.desk.desk_css import SHARED_ROOT, TYPE_BASE
+from catalyst_desk.desk.schedule import MT as _SCHEDULE_MT, SLOTS as _SCHEDULE_SLOTS
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8787
@@ -163,12 +165,45 @@ def list_runs(root: Path) -> list[dict]:
     return out
 
 
+def today_slot_statuses(slots: list[dict] | None, today: str | None = None) -> list[dict]:
+    """Denver weekday slots for ``today`` (YYYY-MM-DD) with ran/missed/failed/pending."""
+    if today is None:
+        today = datetime.now(_SCHEDULE_MT).date().isoformat()
+    by_slot: dict[str, str] = {}
+    for row in slots or []:
+        if str(row.get("date") or "") != today:
+            continue
+        status = row.get("status")
+        if status not in {"ran", "missed", "failed"}:
+            continue
+        label = str(row.get("slot") or "")
+        if label:
+            by_slot[label] = status
+    out = []
+    for hour, minute in _SCHEDULE_SLOTS:
+        label = f"{hour:02d}:{minute:02d}"
+        out.append({"slot": label, "status": by_slot.get(label, "pending")})
+    return out
+
+
+def _schedule_strip_html(slots: list[dict] | None, today: str | None = None) -> str:
+    bits = []
+    for item in today_slot_statuses(slots, today=today):
+        bits.append(
+            f'<span class="slot">'
+            f'<span class="t">{html.escape(item["slot"], quote=True)}</span>'
+            f'<span class="s">{html.escape(item["status"], quote=True)}</span>'
+            f"</span>"
+        )
+    return f'<div class="schedule-strip" aria-label="Today schedule">{"".join(bits)}</div>'
+
+
 def _main_pane(root: Path | None, chosen: str | None, ticker: str | None) -> str:
     """Signal board / detail from desk.json, or report iframe when desk.json is missing."""
     if not chosen:
         return (
-            '<div class="empty">No reports yet. Run <code>catalyst NVDA,AAPL</code> '
-            "(or a scan) and refresh this page.</div>"
+            '<div class="empty">No reports yet. Run <code>catalyst NVDA</code> for named '
+            "tickers, or <code>catalyst</code> to scan what’s in play, then refresh this page.</div>"
         )
     desk = None
     if root is not None:
@@ -193,9 +228,13 @@ def _main_pane(root: Path | None, chosen: str | None, ticker: str | None) -> str
 def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
            day: str | None = None, slots: list[dict] | None = None,
            selected_slot: str | None = None, root: Path | None = None,
-           ticker: str | None = None) -> str:
+           ticker: str | None = None, today: str | None = None) -> str:
     del host, port  # URL lives in the address bar; keep the header human.
-    slots = [s for s in (slots or []) if s.get("status") in {"missed", "failed", "ran"}]
+    if today is not None and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", today):
+        today = None
+    raw_slots = list(slots or [])
+    slots = [s for s in raw_slots if s.get("status") in {"missed", "failed", "ran"}]
+    schedule_strip = _schedule_strip_html(raw_slots, today=today)
     if day and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
         day = None
     if selected_slot and not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", selected_slot):
@@ -297,6 +336,13 @@ header .brand {{
 }}
 header .brand span {{ color: var(--brand); }}
 header .meta {{ color: var(--ink-muted); font-size: .92rem; }}
+.schedule-strip {{
+  display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline;
+  margin-left: auto; font-size: .78rem; font-variant-numeric: tabular-nums;
+}}
+.schedule-strip .slot {{ display: inline-flex; gap: 6px; align-items: baseline; }}
+.schedule-strip .t {{ font-weight: 650; color: var(--ink); }}
+.schedule-strip .s {{ color: var(--ink-muted); }}
 .desk {{
   flex: 1; min-height: 0; display: grid; grid-template-columns: 196px 1fr;
 }}
@@ -412,6 +458,7 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg)
 <header>
   <h1 class="brand">Catalyst <span>Desk</span></h1>
   <div class="meta">{header_meta}</div>
+  {schedule_strip}
 </header>
 <div class="desk">
   <aside class="runs-pane">

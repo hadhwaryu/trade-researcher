@@ -1,6 +1,6 @@
 # Operations
 
-Local desk runs on this machine. Remote produce runs on GitHub Actions; the read-only remote board is a Cloudflare Worker over the private `state` branch. There is no multi-tenant production host.
+Local desk runs on this machine — **that is the primary product** (generate reports, expand past runs, read the signal board). Remote produce may still run on GitHub Actions. The Cloudflare Worker **board is parked**: leave `worker/` and its deploy alone; do not build more Worker UI until a later, explicit feature. There is no multi-tenant production host.
 
 ## How you run it
 
