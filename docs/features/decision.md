@@ -24,7 +24,7 @@ As-built.
 - R8. When Street data is present, the app shall copy the consensus, the target, and related links onto the decision.
 - R9. When scenarios do not sum to 100, the app shall scale them before deriving the expected move.
 - R10. When there are no scenarios, the derived figures shall be empty.
-- R11. When Massive has rated articles, the News row shall use that tone. When Massive has no articles and Yahoo has headlines, the News row shall stay on the board at strength 0 and shall not invent a direction.
+- R11. When Massive provides a story list and a move is on (the 5-day return is at least 3% in absolute value, or a last big move is set), the News row shall vote only from titles that name the company, fall within 7 days, and whose tone matches that move. If none qualify, the row shall stay at strength 0 and shall not vote. The stored net tone stays on the wire metrics. When there is no story list, the News row shall use the stored net tone. When Massive has no articles and Yahoo has headlines, the News row shall stay on the board at strength 0 and shall not invent a direction.
 
 Board weights, renormalized over sources that have data: News 0.18, option bets 0.18, insiders 0.14, price trend 0.14, statements 0.12, short sellers 0.09, StockTwits 0.09, consumers 0.08, Street 0.08. Reddit, X, ApeWisdom, and YouTube weigh 0 (loudness only). A source with data and strength 0 still dilutes the average. Yahoo headlines are that case: looked, no scored tone.
 
@@ -71,8 +71,9 @@ Unit tests in `tests/test_outlook.py`, `tests/test_hype.py`, `tests/test_street.
 - R8 → `tests/test_street.py::test_decide_copies_street_related_threads`
 - R9 → `tests/test_catalyst.py::test_derive_scales_probabilities_that_do_not_sum_to_100`
 - R10 → `tests/test_catalyst.py::test_derive_without_scenarios_is_empty`
-- R11 → `tests/test_outlook.py::test_yahoo_headlines_hold_the_news_row_when_massive_has_no_tone`, `tests/test_outlook.py::test_the_board_reads_each_source_in_words`
+- R11 → `tests/test_outlook.py::test_yahoo_headlines_hold_the_news_row_when_massive_has_no_tone`, `tests/test_outlook.py::test_the_board_reads_each_source_in_words`, `tests/test_honest_brief.py::test_mismatched_articles_do_not_explain_or_vote`, `tests/test_honest_brief.py::test_matching_article_or_filing_can_explain`, `tests/test_honest_brief.py::test_missing_story_list_keeps_the_stored_tone`
 
 ## History
 
+- 2026-11-21 · honest brief · When a story list is present, News votes only from titles about this company that match the move. A missing or empty list still uses the stored net tone, and Yahoo still holds the row when Massive has no articles.
 - 2026-10-08 · onboarding · as-built. News row uses Massive tone when present, and Yahoo headlines at strength 0 when Massive has no articles.

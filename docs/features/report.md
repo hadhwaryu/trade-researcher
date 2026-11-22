@@ -50,6 +50,7 @@ Report HTML is built from vendor text. R3 requires escaping. The server listens 
 ## How it works
 
 `outlook.build` turns a `CatalystResult` into a `Brief`. `html_report.render` lays out the page. `report.write_reports` writes the files and `track.record` appends the call. `summary.md` and each ticker file lead with `judgment_sentence`; the ticker file adds the chance recipe, the verified checklist, and an appendix. `dashboard.serve` lists run folders and returns the shell plus the selected HTML.
+`outlook.build` turns a `CatalystResult` into a `Brief`. `html_report.render` lays out the page. `report.write_reports` writes the files and `track.record` appends the call. Each new run is a folder named like `November 21, 2026 NVDA 7.23.36 PM`: the analysis date, the stocks in rank order (six, then "and N more"), and the America/Denver clock, including seconds so two runs in one minute stay in order. Older folders named `YYYY-MM-DD_HHMMSS` still open. `dashboard.serve` lists both, newest by that clock, and returns the shell plus the selected HTML.
 
 ## Tests
 
@@ -64,3 +65,4 @@ Report HTML is built from vendor text. R3 requires escaping. The server listens 
 ## History
 
 - 2026-10-08 · onboarding · as-built
+- 2026-11-21 · readable run folder names (`November 21, 2026 NVDA 7.23.36 PM`); legacy ids still open
