@@ -1,4 +1,4 @@
-"""A live check of every source the Catalyst Desk reads, for setting up and verifying keys.
+"""A live check of every source Trade Researcher reads, for setting up and verifying keys.
 
 Each check makes one small real request and reports ok, failed or off (a keyed
 source with no key). Keys are only ever named, never shown. The X check reads

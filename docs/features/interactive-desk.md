@@ -20,8 +20,8 @@ The localhost desk already freezes a Massive-enriched signal board into `desk.js
 - R8. When the dashboard serves the desk, it shall read only the selected saved run under the reports root. It shall not call Massive, LLMs, or other vendors from the dashboard process. Any new diagram/suggestion fields shall be written into `desk.json` at report-write time.
 - R9. When model or vendor text (headlines, scenario labels, Massive titles, gap strings, suggestion source text) is shown on the board or workspace, the page shall escape it as HTML text.
 - R10. Chance, bias, and action shown on the board and workspace shall remain the values already computed for the run; diagrams and suggestions shall not recompute or override them.
-- R11. The desk shall remain on loopback only (`127.0.0.1` by default) via the existing stdlib server; home URL stays under `/catalyst-desk`. UI stays stdlib HTML/CSS/JS (no SPA framework in this feature).
-- R12. When the dashboard has no report, the page shall tell the user to run `catalyst` and refresh, and shall not invent board rows or diagrams.
+- R11. The desk shall remain on loopback only (`127.0.0.1` by default) via the existing stdlib server; home URL stays under `/trade-researcher`. UI stays stdlib HTML/CSS/JS (no SPA framework in this feature).
+- R12. When the dashboard has no report, the page shall tell the user to run `trade-researcher` and refresh, and shall not invent board rows or diagrams.
 
 ## Out of scope
 
@@ -33,7 +33,7 @@ The localhost desk already freezes a Massive-enriched signal board into `desk.js
 
 ## Experience
 
-Open `catalyst --dashboard`. First screen: command board with a run overview strip and Massive mosaic cues on each row — scannable enough to pick the top few names in seconds. Click a row → ticker workspace with judgment, Massive mosaic, scenario/path diagram, and a suggestions strip (kill line, soft gates, gaps, news-since-last-run). Empty scenario data shows a clear empty state. “Open full card” still reaches the deep read. Empty results folder still says to run `catalyst` and refresh. After a new CLI run, refresh to update; nothing live-fetches.
+Open `trade-researcher --dashboard`. First screen: command board with a run overview strip and Massive mosaic cues on each row — scannable enough to pick the top few names in seconds. Click a row → ticker workspace with judgment, Massive mosaic, scenario/path diagram, and a suggestions strip (kill line, soft gates, gaps, news-since-last-run). Empty scenario data shows a clear empty state. “Open full card” still reaches the deep read. Empty results folder still says to run `trade-researcher` and refresh. After a new CLI run, refresh to update; nothing live-fetches.
 
 ## Data and interfaces
 
@@ -56,7 +56,7 @@ Open `catalyst --dashboard`. First screen: command board with a run overview str
 - R9 → markup in scenario/suggestion/Massive text escaped.
 - R10 → decision fields unchanged when diagram/suggestion fields are added in fixtures.
 - R11 → host/URL and “no SPA framework” assertions (stdlib serve path unchanged).
-- Manual: `catalyst --dashboard`, scan overview + mosaic, open a ticker workspace, confirm diagram + suggestions, open full card, refresh only after a new run.
+- Manual: `trade-researcher --dashboard`, scan overview + mosaic, open a ticker workspace, confirm diagram + suggestions, open full card, refresh only after a new run.
 
 ## Open questions
 
@@ -79,7 +79,7 @@ At report write, `desk_home.build` / `write_desk_json` freezes an `overview` (Go
 - R9 → `tests/test_desk_home.py::test_workspace_escapes_scenario_and_suggestion_markup`
 - R10 → `tests/test_desk_home.py::test_interactive_fields_do_not_change_decision_fields`, `test_enrichment_does_not_change_decision_fields`
 - R11 → `tests/test_dashboard.py::test_home_url`, `test_desk_home_shows_signal_board_not_report_iframe` (no SPA paths)
-- R12 → `tests/test_dashboard.py::test_dashboard_without_reports_says_to_run_catalyst`
+- R12 → `tests/test_dashboard.py::test_dashboard_without_reports_says_to_run_trade_researcher`
 
 ## History
 

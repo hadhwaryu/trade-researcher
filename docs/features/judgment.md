@@ -48,7 +48,7 @@ The expectation line is model text (the headline). Threat: markup in that line b
 - R6, R7, R8 → the headline and the about-two-week target are on the judgment screen; `~2m` and `~6m` are not; an empty headline and a missing target are em dashes; a `<b>` in the headline is escaped.
 - R9 → the existing landing-column assertions in `test_the_report_page_tells_the_story_card_by_card` still pass.
 - R10, R11 → choosing a row lands on the judgment screen, and a control still reaches the full card.
-- Manual: refresh `http://127.0.0.1:8787/catalyst-desk`, open MO (Go) and a Wait name (No), and confirm the two-week target is the only horizon until the full card is opened.
+- Manual: refresh `http://127.0.0.1:8787/trade-researcher`, open MO (Go) and a Wait name (No), and confirm the two-week target is the only horizon until the full card is opened.
 
 ## Open questions
 

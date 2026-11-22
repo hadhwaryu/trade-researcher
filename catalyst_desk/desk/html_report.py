@@ -1079,7 +1079,7 @@ def _massive_rail(dossier, setup: str = "", p_up: int | None = None, bias: str =
                 f'{_link(s.get("url") or "", s.get("title") or "story")}'
                 f' <span class="meta">{escape(s.get("date") or "")} · {escape(s.get("publisher") or "")}'
                 f' · {escape(s.get("tone") or "")}</span>{reason}</div>')
-        deals_html = f'<p class="small"><b>Catalyst headlines</b></p>{"".join(items)}'
+        deals_html = f'<p class="small"><b>Headlines</b></p>{"".join(items)}'
 
     deal_urls = {s.get("url") for s in deals if s.get("url")}
     deal_titles = {s.get("title") for s in deals if s.get("title")}
@@ -1437,12 +1437,12 @@ def render(results, as_of: str, screened: list[tuple[str, str, str]] | None = No
             '<details class="appendix"><summary>Also checked, not analysed</summary>'
             '<p class="muted">Nothing else was screened this run '
             '(tickers were requested by name, or every find went deep).</p></details>')
-    prior_body = lookback or '<p class="muted">No earlier Catalyst calls for these tickers yet.</p>'
-    prior = f"<h2>Were our last Catalyst calls right?</h2>{prior_body}"
+    prior_body = lookback or '<p class="muted">No earlier calls for these tickers yet.</p>'
+    prior = f"<h2>Were our last calls right?</h2>{prior_body}"
     track_body = record or '<p class="muted">No track record yet.</p>'
     track = f'<details class="appendix" open><summary>Track record</summary>{track_body}</details>'
     return f"""<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Catalyst Desk {escape(as_of)}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Trade Researcher {escape(as_of)}</title>
 <style>{_CSS}</style></head><body><main>
 <h1>As of {escape(as_of)}</h1>
 <p class="muted">Strongest catalyst call first. Click a row for Go or No. Full card opens the rest (Board / Previous / Next, or jump to Decision, Evidence, Chatter, and Price).

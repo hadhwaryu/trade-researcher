@@ -25,7 +25,7 @@ def test_no_env_runs_on_deepseek_with_files_in_the_home_folder(monkeypatch):
     assert config["deep_think_llm"] == "deepseek-v4-pro"
     assert config["backend_url"] is None
     assert config["llm_timeout"] == 180
-    home = os.path.join(os.path.expanduser("~"), ".catalyst-desk")
+    home = default_config_module.data_home()
     assert config["results_dir"] == os.path.join(home, "reports")
     assert config["data_cache_dir"] == os.path.join(home, "cache")
 

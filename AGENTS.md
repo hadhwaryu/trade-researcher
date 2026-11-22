@@ -4,7 +4,7 @@ Always-on context for any coding agent. Keep under 100 lines.
 
 ## Project
 
-Catalyst Desk is a local research tool for one person. It collects consumer, social, filing, and market data for a stock, then writes what is going on and what it thinks happens next. The judge proposes scenarios. Chance, bias, and action are computed in code.
+Trade Researcher is a local research tool for one person. It collects consumer, social, filing, and market data for a stock, then writes what is going on and what it thinks happens next. The judge proposes scenarios. Chance, bias, and action are computed in code.
 
 ## Stack
 
@@ -15,7 +15,7 @@ Python 3.11+. LangGraph for the analyst graph. Typer CLI. Stdlib HTTP server for
 Verified from this checkout:
 
 - Install: `pip install -e ".[dev]"`
-- Run: `catalyst NVDA` · `catalyst` · `catalyst --top 5` · `catalyst --watch` · `catalyst --dashboard` · `catalyst --check` · `catalyst --review`
+- Run: `trade-researcher NVDA` · `trade-researcher` · `trade-researcher --top 5` · `trade-researcher --watch` · `trade-researcher --dashboard` · `trade-researcher --check` · `trade-researcher --review`
 - Test: `pytest`
 - Test with coverage: `pytest --cov=catalyst_desk --cov-fail-under=72`
 - Security tests: `pytest tests/security`
@@ -43,7 +43,7 @@ Secrets come from the environment only. Do not log, print, or commit them. Escap
 
 ## Conventions
 
-Scores and flags are computed in `desk/signals.py` and `desk/decision.py`, not by the model. A missing source is a gap, recorded on the dossier, never treated as silence. One ticker's failure is stored on the result and does not stop the batch. Reports default to `~/.catalyst-desk/`.
+Scores and flags are computed in `desk/signals.py` and `desk/decision.py`, not by the model. A missing source is a gap, recorded on the dossier, never treated as silence. One ticker's failure is stored on the result and does not stop the batch. Reports default to `~/.trade-researcher/`.
 
 ## Never do
 

@@ -108,8 +108,9 @@ def test_actions_workflow_declares_denver_slots():
     for cron in ("0 14 * * 1-5", "0 16 * * 1-5", "15 21 * * 1-5",
                  "0 13 * * 1-5", "0 15 * * 1-5", "15 20 * * 1-5"):
         assert cron in crons
-    assert "catalyst --slot" in raw
-    assert "catalyst --watch" not in raw
+    assert "trade-researcher --slot" in raw
+    assert "trade-researcher --watch" not in raw
+    assert "catalyst --slot" not in raw
     assert "remote_publish" in raw
     assert "origin/state" in raw or "state-out" in raw
     assert "workflow_dispatch" in raw

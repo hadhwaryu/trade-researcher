@@ -192,7 +192,7 @@ class ProviderSpec:
     different APIs) and are intentionally NOT in this registry.
 
     The API-key env var stays in ``api_key_env.PROVIDER_API_KEY_ENV`` (the single
-    source consulted by this client and by ``catalyst --check``); only behavior that
+    source consulted by this client and by ``trade-researcher --check``); only behavior that
     is provider-specific (base URL, key optionality, wire-format quirks via
     ``chat_class``) lives here.
     """

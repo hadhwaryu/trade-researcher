@@ -87,7 +87,7 @@ jobs:
         run: |
           mkdir -p "$CATALYST_RESULTS_DIR"
           set +e
-          catalyst --slot --save
+          trade-researcher --slot --save
           echo "exit_code=$?" >> "$GITHUB_OUTPUT"
           set -e
 

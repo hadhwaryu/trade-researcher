@@ -6,7 +6,7 @@
 
 ## Problem and goal
 
-A call is only useful if someone can see, later, whether price went the way it leaned. Every run appends the call. `catalyst --review` scores those calls against later sessions.
+A call is only useful if someone can see, later, whether price went the way it leaned. Every run appends the call. `trade-researcher --review` scores those calls against later sessions.
 
 ## Requirements
 
@@ -19,7 +19,7 @@ As-built.
 - R5. When a new report is built, the app shall score up to three prior days of calls for those tickers.
 - R6. When price history covers them, the review shall score the 2-session, 10-session, and 42-session horizons.
 
-`catalyst --review` prints hit rate by decision, hype verdict, and phase, plus calibration per horizon. The report page and each scan show a short summary of the same record. Calls live in `<results_dir>/track/calls.jsonl`.
+`trade-researcher --review` prints hit rate by decision, hype verdict, and phase, plus calibration per horizon. The report page and each scan show a short summary of the same record. Calls live in `<results_dir>/track/calls.jsonl`.
 
 ## Out of scope
 
@@ -28,7 +28,7 @@ As-built.
 
 ## Experience
 
-`catalyst --review` reads the JSONL file and the price history, then prints the scorecard. A scan prints one summary line and points at `--review` for the detail.
+`trade-researcher --review` reads the JSONL file and the price history, then prints the scorecard. A scan prints one summary line and points at `--review` for the detail.
 
 ## Data and interfaces
 

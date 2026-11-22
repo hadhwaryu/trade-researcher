@@ -221,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
     """CLI: ``python -m catalyst_desk.desk.remote_publish --results-dir … --state-dir …``."""
     import argparse
 
-    parser = argparse.ArgumentParser(description="Publish Catalyst desk artifacts for the remote state tree")
+    parser = argparse.ArgumentParser(description="Publish Trade Researcher desk artifacts for the remote state tree")
     parser.add_argument("--results-dir", required=True)
     parser.add_argument("--state-dir", required=True)
     parser.add_argument("--day")

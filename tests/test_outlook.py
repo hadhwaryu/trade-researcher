@@ -435,7 +435,8 @@ def test_the_report_page_tells_the_story_card_by_card():
                  "usable", "conviction",
                  "Hype", "Vaxcyte raises $1B", "callboard", "data-nav=\"board\"",
                  "<svg", "Also checked, not analysed", "Strongest catalyst call first",
-                 "Invalidated if", "Were our last Catalyst calls right?", "Track record",
+                 "Invalidated if", "Were our last calls right?", "Track record",
+                 "<title>Trade Researcher 2026-10-06</title>",
                  "As of 2026-10-06", "After similar weeks", "Street view",
                  "Where it's talked about", "What leans the call", "Why this call", "Against",
                  "Voices / upvotes", "Talk vs usual", "Sample / boards", "WSB 12",
@@ -513,7 +514,7 @@ def test_the_report_page_tells_the_story_card_by_card():
     assert page.index('id="board-view"') < page.index('id="detail-view"')
     assert page.index('id="detail-view"') < page.index('id="desk-foot"')
     assert page.index('class="callboard"') < page.index('class="card"')
-    assert page.index("Were our last Catalyst calls right?") < page.index("Track record")
+    assert page.index("Were our last calls right?") < page.index("Track record")
     assert page.index("Track record") < page.index("Also checked, not analysed")
     assert 'id="desk-foot"' in page
     assert "<details class=\"appendix\" open><summary>Track record</summary>" in page
