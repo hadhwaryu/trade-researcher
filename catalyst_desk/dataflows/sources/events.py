@@ -1,4 +1,4 @@
-"""Catalyst Desk data: hard events around one ticker: SEC filings, earnings, insider trades, news, prediction markets.
+"""Trade Researcher data: hard events around one ticker: SEC filings, earnings, insider trades, news, prediction markets.
 
 Everything countable is counted here, in code: which filings landed when and
 what their 8-K items mean, how many days to the next earnings report, the beat

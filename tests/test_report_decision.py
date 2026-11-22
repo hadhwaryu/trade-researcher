@@ -118,6 +118,7 @@ def test_summary_is_the_table_and_one_line_per_ticker():
 
     r = _result()
     text = _summary_markdown("2026-10-06", summary_rows([r]), {"AMD": "volume spike"}, _empty_review())
+    assert text.startswith("# Trade Researcher — 2026-10-06")
     assert "| # | Ticker | Price | Decision |" in text
     assert "## The call" in text
     line = next(row for row in text.splitlines() if row.startswith("- **PCVX**"))

@@ -98,6 +98,27 @@ def test_dashboard_sets_no_store_and_no_cookie(tmp_path):
     handler.root = root / "catalyst"
     handler.host = "127.0.0.1"
     handler.port = 8787
+    handler.path = "/trade-researcher"
+    sent = {}
+    handler.send_response = lambda code, message=None: sent.update(status=code)
+    handler.send_header = lambda key, value: sent.setdefault("headers", {}).update({key: value})
+    handler.end_headers = lambda: None
+    handler.wfile = io.BytesIO()
+    handler.do_GET()
+    assert sent["status"] == 200
+    assert b"Trade Researcher" in handler.wfile.getvalue()
+    assert sent["headers"].get("Cache-Control") == "no-store"
+    assert "Set-Cookie" not in sent["headers"]
+
+
+def test_old_dashboard_path_still_opens_the_desk(tmp_path):
+    """A bookmark on /catalyst-desk still gets the desk, on loopback, with no cookie."""
+    root = tmp_path / "reports" / "catalyst"
+    root.mkdir(parents=True)
+    handler = dashboard.DashboardHandler.__new__(dashboard.DashboardHandler)
+    handler.root = root
+    handler.host = "127.0.0.1"
+    handler.port = 8787
     handler.path = "/catalyst-desk"
     sent = {}
     handler.send_response = lambda code, message=None: sent.update(status=code)
@@ -106,6 +127,5 @@ def test_dashboard_sets_no_store_and_no_cookie(tmp_path):
     handler.wfile = io.BytesIO()
     handler.do_GET()
     assert sent["status"] == 200
-    assert b"Catalyst" in handler.wfile.getvalue()
-    assert sent["headers"].get("Cache-Control") == "no-store"
-    assert "Set-Cookie" not in sent["headers"]
+    assert b"Trade Researcher" in handler.wfile.getvalue()
+    assert "Set-Cookie" not in sent.get("headers", {})

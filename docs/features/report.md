@@ -18,7 +18,7 @@ As-built.
 - R4. When Massive blocks are on the dossier, the page shall include the wire-and-tape rail with deal tags.
 - R5. When the dashboard is opened, the app shall show the newest run in the main pane and list the older runs, newest first. (Home view is the desk signal board when `desk.json` exists; see `docs/features/desk-home.md`.)
 - R6. When a saved run has no setup counts in `run.json`, the dashboard shall read them from the report HTML.
-- R7. The dashboard home URL shall be `http://127.0.0.1:8787/catalyst-desk`.
+- R7. The dashboard home URL shall be `http://127.0.0.1:8787/trade-researcher`.
 
 Each run also writes `summary.md`, one markdown file per ticker, one HTML card per ticker (`{TICKER}.html`; see `docs/features/multi-stock-report.md`), and `run.json` under the results directory. The Markdown leads with the code decision (bias, action, usable chance) and a past-calls scorecard; the full brief is not repeated, and analyst notes sit in an appendix. See `docs/features/one-decision-report.md`. `CATALYST_NO_BROWSER=1` skips opening the HTML. The dashboard is a stdlib HTTP server bound to localhost. `datalish` is an alias for the same server. There is no login.
 
@@ -31,11 +31,11 @@ The landing list is seven columns: rank, ticker, price, today's move, decision, 
 
 ## Experience
 
-Leave `catalyst --dashboard` running. Refresh after a new run to see it at the top. Click an older run to open it.
+Leave `trade-researcher --dashboard` running. Refresh after a new run to see it at the top. Click an older run to open it.
 
 ## Data and interfaces
 
-Reports default to `~/.catalyst-desk/reports/` (`CATALYST_RESULTS_DIR`). The dashboard only reads those files. It does not fetch market data.
+Reports default to `~/.trade-researcher/reports/` (`CATALYST_RESULTS_DIR`). The dashboard only reads those files. It does not fetch market data.
 
 ## Security
 

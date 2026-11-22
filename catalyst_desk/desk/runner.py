@@ -1,4 +1,4 @@
-"""Running the Catalyst Desk: the graph, one ticker, and a batch in parallel.
+"""Running Trade Researcher: the graph, one ticker, and a batch in parallel.
 
 The data is collected in code first (``signals.collect``), then the graph runs:
 the five analysts side by side, the bull/bear debate in turns, and the judge.
@@ -70,20 +70,20 @@ def build_graph(quick, deep, debate_rounds: int = 1, judge_samples: int = 1):
     graph.add_node("Radar", agents.create_radar(quick))
     graph.add_node("Bull", agents.create_bull(quick))
     graph.add_node("Bear", agents.create_bear(quick))
-    graph.add_node("Catalyst Judge", agents.create_judge(deep, judge_samples))
+    graph.add_node("Judge", agents.create_judge(deep, judge_samples))
     for name in ANALYSTS:
         graph.add_edge(START, name)
     graph.add_edge(list(ANALYSTS), "Bull")
 
     def next_speaker(state) -> str:
         if state["debate"]["count"] >= 2 * debate_rounds:
-            return "Catalyst Judge"
+            return "Judge"
         return "Bear" if state["debate"]["current"].startswith("Bull") else "Bull"
 
-    paths = {"Bull": "Bull", "Bear": "Bear", "Catalyst Judge": "Catalyst Judge"}
+    paths = {"Bull": "Bull", "Bear": "Bear", "Judge": "Judge"}
     graph.add_conditional_edges("Bull", next_speaker, paths)
     graph.add_conditional_edges("Bear", next_speaker, paths)
-    graph.add_edge("Catalyst Judge", END)
+    graph.add_edge("Judge", END)
     return graph.compile()
 
 
@@ -197,7 +197,7 @@ def analyze(ticker: str, as_of: str, graph, config: dict,
             call, result.derived = consensus(samples, result.dossier.coverage, implied)
             state["call"], state["call_text"] = call, agents.render_call(call)
     except Exception as exc:  # noqa: BLE001 - one ticker's failure must not end the batch
-        logger.exception("Catalyst run failed for %s", ticker)
+        logger.exception("Trade Researcher run failed for %s", ticker)
         result.error = f"{type(exc).__name__}: {exc}"
     result.seconds = round(time.monotonic() - started, 1)
     return result

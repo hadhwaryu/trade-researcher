@@ -80,7 +80,7 @@ def _headers(url: str = "") -> dict:
     if "apple.com" in url:
         return {"User-Agent": social.UA}  # Apple's feeds refuse a User-Agent carrying an address (403)
     contact = os.getenv("SEC_EDGAR_USER_AGENT", "").strip() or "contact@example.com"
-    return {"User-Agent": f"CatalystDesk/{__version__} (personal research; {contact})"}
+    return {"User-Agent": f"TradeResearcher/{__version__} (personal research; {contact})"}
 
 
 def _get(url: str, params: dict | None = None, retry: bool = True) -> dict:

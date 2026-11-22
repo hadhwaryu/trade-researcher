@@ -1,7 +1,7 @@
 ---
 name: desk-design
 description: >-
-  Scores and directs visual work on the Catalyst Desk shell and HTML report
+  Scores and directs visual work on the Trade Researcher shell and HTML report
   so the page reads as a one-person research desk and fails generic AI chrome.
   Use when changing catalyst_desk/desk/dashboard.py, catalyst_desk/desk/html_report.py,
   report CSS, the localhost desk layout, or when the user asks for a redesign,
@@ -10,7 +10,7 @@ description: >-
 
 # Desk design
 
-Catalyst Desk is a local research tool for one person. The page is a desk, not a product landing page. The judge writes scenarios. Chance, bias, and action are computed in code. The screen's job is to make that call readable in one second, then show the evidence.
+Trade Researcher is a local research tool for one person. The page is a desk, not a product landing page. The judge writes scenarios. Chance, bias, and action are computed in code. The screen's job is to make that call readable in one second, then show the evidence.
 
 The shell (`dashboard.py`) picks a saved run. The report (`html_report.py`) is the work. They share one visual system. Do not invent a second theme inside the iframe.
 

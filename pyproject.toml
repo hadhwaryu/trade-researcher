@@ -3,9 +3,9 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "catalyst-desk"
+name = "trade-researcher"
 dynamic = ["version"]
-description = "Multi-agent catalyst research: social chatter, hard events and market reaction, synthesized into a forward call."
+description = "Trade Researcher: social chatter, hard events and market reaction, synthesized into a forward call."
 readme = "README.md"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.11"
@@ -32,6 +32,7 @@ bedrock = ["langchain-aws>=1.7.9"]
 dev = ["ruff>=0.16", "pytest>=8.0", "pytest-cov>=6.0", "pytest-playwright>=0.7"]
 
 [project.scripts]
+trade-researcher = "catalyst_desk.cli:app"
 catalyst = "catalyst_desk.cli:app"
 datalish = "catalyst_desk.desk.dashboard:main"
 

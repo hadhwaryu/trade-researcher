@@ -1,7 +1,7 @@
 """Canonical provider -> API-key env-var mapping.
 
 A single source of truth for which environment variable holds the API
-key for each supported LLM provider. ``desk/health.py`` (``catalyst --check``)
+key for each supported LLM provider. ``desk/health.py`` (``trade-researcher --check``)
 and the OpenAI-compatible client read it. This CLI does not prompt for keys;
 a missing key fails the check or the first model call.
 
