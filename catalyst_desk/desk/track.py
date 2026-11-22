@@ -179,6 +179,24 @@ class Review:
         return (f"{len(self.scored)} calls checked at 2 weeks: {self.hit_rate}% went the way they leaned; "
                 f"Brier score {self.brier} (0.25 is a coin flip, lower is better). {self.pending} still waiting.")
 
+    def decision_record(self) -> str:
+        """Plain scorecard for summary.md. Does not recompute a chance, a bias, or an action."""
+        if not self.scored:
+            return self.summary()
+        groups: dict[str, list] = defaultdict(list)
+        for call in self.scored:
+            label = call.get("action") or call.get("setup") or ""
+            if label:
+                groups[label].append(call)
+        lines = [self.summary()]
+        ranked = sorted(groups.items(), key=lambda item: (-len(item[1]), item[0]))
+        for label, calls in ranked:
+            n = len(calls)
+            hit = round(100 * statistics.mean(c["hit"] for c in calls))
+            noun = "call" if n == 1 else "calls"
+            lines.append(f"- {label}: {n} {noun}, {hit}% went their way")
+        return "\n".join(lines)
+
     def html(self) -> str:
         if not self.scored:
             return f'<p class="muted">{escape(self.summary())}</p>'
