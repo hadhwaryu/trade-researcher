@@ -30,14 +30,16 @@ def _pct(v) -> str:
     return "—" if v is None else f"{v:+.1f}%"
 
 
+def _signal_key(r: CatalystResult):
+    """Strongest decision first, then the better-verified story. Failed runs sort last."""
+    c = r.outlook
+    return (c.decision.strength, c.verified) if c and c.decision else (-1, 0)
+
+
 def summary_rows(results: list[CatalystResult]) -> list[dict]:
     """One row per ticker, strongest signal first (then the bigger edge, then the better-verified story)."""
-    def order(r):
-        c = r.outlook
-        return (c.decision.strength, c.verified) if c and c.decision else (-1, 0)
-
     rows = []
-    for rank, r in enumerate(sorted(results, key=order, reverse=True), 1):
+    for rank, r in enumerate(sorted(results, key=_signal_key, reverse=True), 1):
         d, call, k = r.dossier, r.call, r.derived
         card = r.outlook
         rows.append({
@@ -342,7 +344,7 @@ def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, d
                   screened: list[tuple[str, str, str]] | None = None,
                   watchlist: set[str] | None = None, *,
                   saved_at: datetime | None = None) -> Path:
-    """summary.md, report.html (the page to read), one Markdown file per ticker and run.json, in a new folder."""
+    """summary.md, report.html, one HTML card and one Markdown file per ticker, and run.json."""
     when = saved_at or datetime.now(_DENVER)
     rows = summary_rows(results)
     folder = allocate_run_folder(
@@ -363,7 +365,7 @@ def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, d
     from catalyst_desk.dataflows.sources import flow
 
     from . import track
-    from .html_report import render
+    from .html_report import render, render_ticker
 
     track.record(results, as_of, results_dir)
     today = get_current_date()
@@ -382,8 +384,15 @@ def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, d
         watchlist=watchlist,
         prior_desk=find_prior_desk(results_dir, folder),
     )
-    for r in results:
-        (folder / f"{safe_ticker_component(r.ticker)}.md").write_text(_ticker_markdown(r), encoding="utf-8")
+    ranked = sorted(results, key=_signal_key, reverse=True)
+    stems = [safe_ticker_component(r.ticker) for r in ranked]
+    for index, r in enumerate(ranked):
+        prev_href = f"{stems[index - 1]}.html" if index else None
+        next_href = f"{stems[index + 1]}.html" if index + 1 < len(stems) else None
+        (folder / f"{stems[index]}.html").write_text(
+            render_ticker(r, as_of, index + 1, prev_href=prev_href, next_href=next_href),
+            encoding="utf-8")
+        (folder / f"{stems[index]}.md").write_text(_ticker_markdown(r), encoding="utf-8")
     payload = [{"ticker": r.ticker, "error": r.error, "seconds": r.seconds, "call": r.call, "derived": r.derived,
                 "setup": (r.outlook.decision.setup if r.outlook and r.outlook.decision else None),
                 "p_up": (r.outlook.decision.p_up if r.outlook and r.outlook.decision else None),
