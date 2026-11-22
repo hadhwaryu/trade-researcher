@@ -1,8 +1,8 @@
 # Feature: Multi-stock catalyst reports
 
-- Status: proposed
+- Status: built
 - Risk: medium
-- Key files: <!-- filled when built -->
+- Key files: `catalyst_desk/desk/html_report.py`, `catalyst_desk/desk/report.py`
 
 ## Problem and goal
 
@@ -48,4 +48,24 @@ Unit tests for R1–R8, including a markup escape case and a ticker that must no
 
 ## Open questions
 
-- Is one HTML catalyst card per ticker the feature you want? The other reading is a single report about the set (how the names compare), which this spec leaves out.
+---
+
+## How it works
+
+`write_reports` sorts the run with the same key as `summary_rows`, checks every ticker with `safe_ticker_component`, then writes `{TICKER}.html` and `{TICKER}.md`. `render_ticker` reuses `card_html` and opens the full card (`show-detail`, `is-open`, `show-full`). The page links to `report.html` and to the previous and next files in that rank order. A result with no decision gets a short page: "Run failed." plus the error, or "No call." The batch board's ticker cell links to the file and stays seven columns. A click on that link does not also open the in-page card.
+
+## Tests
+
+- R1 → `tests/test_multi_stock_report.py::test_each_ticker_gets_the_catalyst_card`
+- R2 → `tests/test_multi_stock_report.py::test_each_ticker_gets_the_catalyst_card`, `test_one_ticker_page_links_back_to_the_board`
+- R3 → `tests/test_multi_stock_report.py::test_a_ticker_without_a_decision_does_not_invent_one`
+- R4 → `tests/test_multi_stock_report.py::test_ticker_page_escapes_headline_name_and_failure`
+- R5 → `tests/test_multi_stock_report.py::test_unsafe_ticker_does_not_escape_the_run_folder`
+- R6 → `tests/test_multi_stock_report.py::test_board_ticker_cell_links_to_the_html_file`
+- R7 → `tests/test_multi_stock_report.py::test_each_ticker_gets_the_catalyst_card`, `test_board_ticker_cell_links_to_the_html_file`
+- R8 → `tests/test_multi_stock_report.py::test_empty_run_writes_no_ticker_html`
+
+## History
+
+- 2026-11-21 · `.cursor/plans/multi-stock-report.md` · multi-stock-report
+
