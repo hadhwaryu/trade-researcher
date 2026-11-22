@@ -14,7 +14,7 @@ from urllib.parse import quote
 
 from catalyst_desk.dataflows.sources import massive
 
-from .report import summary_rows
+from .report import iter_run_dirs, summary_rows
 from .runner import CatalystResult
 
 
@@ -375,10 +375,7 @@ def build(results: list[CatalystResult], *, as_of: str = "",
 def find_prior_desk(results_dir: str | Path, current_folder: Path | None = None) -> dict[str, Any] | None:
     """Newest desk.json under the catalyst reports tree that is not ``current_folder``."""
     root = Path(results_dir) / "catalyst"
-    if not root.is_dir():
-        return None
-    folders = sorted((p for p in root.iterdir() if p.is_dir()), reverse=True)
-    for folder in folders:
+    for folder in iter_run_dirs(root):
         if current_folder and folder.resolve() == Path(current_folder).resolve():
             continue
         data = load_desk(folder)
@@ -690,7 +687,7 @@ def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "") -> str
     full_href = ""
     if run_id:
         full_href = (
-            f'<p><a class="full-card" href="/run/{_escape(run_id)}/report.html#'
+            f'<p><a class="full-card" href="/run/{quote(run_id, safe="")}/report.html#'
             f'{_escape(ticker)}">Open full card</a></p>'
         )
     why = (row.get("why") or "").strip()
