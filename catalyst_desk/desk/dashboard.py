@@ -477,9 +477,11 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg)
 .desk-detail .scenario-path {{ margin: 0 0 14px; max-width: 36rem; }}
 .desk-detail .scenario-label {{ font-size: 15px; margin: 0 0 6px; }}
 .desk-detail .scenario-bar {{
-  height: 4px; max-width: 100%; background: var(--up); border-radius: 0;
+  height: 4px; max-width: 100%; background: var(--ink3); border-radius: 0;
 }}
+.desk-detail .scenario-bar.up {{ background: var(--up); }}
 .desk-detail .scenario-bar.down {{ background: var(--down); }}
+.desk-detail .scenario-bar.flat {{ background: var(--ink3); }}
 .desk-detail .scenario-gates {{ display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 12px; }}
 .desk-detail .gate-mark {{
   font-size: 14px; padding: 0; border: 0; border-radius: 0; color: var(--ink);

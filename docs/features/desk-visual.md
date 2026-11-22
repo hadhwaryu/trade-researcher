@@ -74,4 +74,4 @@ No new env vars or secrets. Presentation-only changes to CSS (and minimal HTML s
 ## History
 
 - 2026-11-21 · `.cursor/plans/archive/desk-visual.md` · desk-design mark **4** (Desk): shared tokens, call-then-kill hierarchy, semantic color, radius 2px; fewer than two reject-list tells. Confirm in browser after a fresh `catalyst` run.
-- 2026-11-21 · readability pass · desk-design mark **4**: sentence-case labels, 16px body, serif setup, mono only on figures, wrapping why on the signal board, session move in up/down ink, paper ground and hairline sections. The board is still wide, so the tape columns scroll while rank and ticker stay put.
+- 2026-11-21 · [.cursor/plans/desk-readability.md](../../.cursor/plans/desk-readability.md) · desk-design mark **4**: sentence-case labels, 16px body, serif setup, mono only on figures, wrapping why on the signal board, session move in up/down ink, paper ground and hairline sections. Flat scenario bars stay muted. Tradability gates stack as rows. The board is still wide, so the tape columns scroll while rank and ticker stay put.

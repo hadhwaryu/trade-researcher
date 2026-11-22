@@ -111,8 +111,8 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--ink2)}
 margin:16px 0}.decision.up{border-left-color:var(--up)}.decision.down{border-left-color:var(--down)}
 .decision .setup{font-size:28px;font-weight:650;line-height:1.2;margin-bottom:8px;color:var(--ink)}
 .decision.up .setup,.decision.down .setup{color:var(--ink)}
-.gates{display:block;margin:0 0 12px;font-size:15px;line-height:1.45}
-.gate{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:6px 0;font-size:15px}
+.gates{display:flex;flex-direction:column;align-items:stretch;gap:0;margin:0 0 12px;font-size:15px;line-height:1.45}
+.gate{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:6px 0;font-size:15px}
 .gate.ok{border-color:color-mix(in srgb,var(--good) 45%,var(--line))}
 .gate.bad{border-color:color-mix(in srgb,var(--red) 45%,var(--line));opacity:.92}
 .gate .mark{font-weight:700;margin-right:4px}.gate.ok .mark{color:var(--good)}.gate.bad .mark{color:var(--red)}
