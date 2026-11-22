@@ -141,7 +141,7 @@ padding:0 6px;font-size:11px;font-weight:650;margin-right:4px;color:var(--ink2)}
 .loud-line{font-size:13px;margin:4px 0 6px}
 """
 
-_JS = """
+_CHART_JS = """
 document.querySelectorAll('.chart[data-points]').forEach(function(box){
   var pts=JSON.parse(box.dataset.points),svg=box.querySelector('svg'),tip=box.querySelector('.tip'),
       hair=svg.querySelector('.hair'),dot=svg.querySelector('.hov');
@@ -157,6 +157,9 @@ document.querySelectorAll('.chart[data-points]').forEach(function(box){
   function hide(){tip.style.display='none';hair.style.display='none';dot.style.display='none'}
   svg.addEventListener('pointermove',show);svg.addEventListener('pointerleave',hide);
 });
+"""
+
+_JS = _CHART_JS + """
 (function(){
   var order=[], i=-1;
   function cards(){return order.map(function(id){return document.getElementById(id)}).filter(Boolean)}
@@ -1357,7 +1360,7 @@ def _ticker_filename(ticker: str) -> str:
     return f"{safe_ticker_component(ticker)}.html"
 
 
-_TICKER_PAGE_JS = """
+_TICKER_PAGE_JS = _CHART_JS + """
 document.addEventListener('DOMContentLoaded', function(){
   document.querySelectorAll('.card-nav [data-nav=prev]').forEach(function(b){
     b.disabled=!document.body.dataset.prev; });

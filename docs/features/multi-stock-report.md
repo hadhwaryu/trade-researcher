@@ -52,11 +52,11 @@ Unit tests for R1–R8, including a markup escape case and a ticker that must no
 
 ## How it works
 
-`write_reports` sorts the run with the same key as `summary_rows`, checks every ticker with `safe_ticker_component`, then writes `{TICKER}.html` and `{TICKER}.md`. `render_ticker` reuses `card_html` and opens the full card (`show-detail`, `is-open`, `show-full`). The page links to `report.html` and to the previous and next files in that rank order. A result with no decision gets a short page: "Run failed." plus the error, or "No call." The batch board's ticker cell links to the file and stays seven columns. A click on that link does not also open the in-page card.
+`write_reports` sorts the run with the same key as `summary_rows`, checks every ticker with `safe_ticker_component`, then writes `{TICKER}.html` and `{TICKER}.md`. `render_ticker` reuses `card_html` and opens the full card (`show-detail`, `is-open`, `show-full`). The price-chart hover script is the same one `report.html` uses. The page links to `report.html` and to the previous and next files in that rank order. A result with no decision gets a short page: "Run failed." plus the error, or "No call." The batch board's ticker cell links to the file and stays seven columns. A click on that link does not also open the in-page card.
 
 ## Tests
 
-- R1 → `tests/test_multi_stock_report.py::test_each_ticker_gets_the_catalyst_card`
+- R1 → `tests/test_multi_stock_report.py::test_each_ticker_gets_the_catalyst_card`, `test_ticker_page_chart_hover_uses_the_batch_handler`
 - R2 → `tests/test_multi_stock_report.py::test_each_ticker_gets_the_catalyst_card`, `test_one_ticker_page_links_back_to_the_board`
 - R3 → `tests/test_multi_stock_report.py::test_a_ticker_without_a_decision_does_not_invent_one`
 - R4 → `tests/test_multi_stock_report.py::test_ticker_page_escapes_headline_name_and_failure`

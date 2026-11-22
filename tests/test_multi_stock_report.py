@@ -62,6 +62,18 @@ def test_each_ticker_gets_the_catalyst_card(tmp_path, monkeypatch):
     assert "comparison score" not in body.lower()
 
 
+def test_ticker_page_chart_hover_uses_the_batch_handler(tmp_path, monkeypatch):
+    """The card says to hover a marked day. That handler has to be on the ticker page too."""
+    result = _named("NVDA")
+    result.dossier.history = [(f"2026-09-{i + 1:02d}", 60.0 + i, 1e6) for i in range(10)]
+    folder = _write(tmp_path, [result], monkeypatch)
+    page = (folder / "NVDA.html").read_text(encoding="utf-8")
+    assert "hover for what" in page
+    assert "querySelectorAll('.chart[data-points]')" in page
+    assert "pointermove" in page
+    assert "showBoard" not in page
+
+
 def test_one_ticker_page_links_back_to_the_board(tmp_path, monkeypatch):
     folder = _write(tmp_path, [_named("PCVX")], monkeypatch)
     page = (folder / "PCVX.html").read_text(encoding="utf-8")
