@@ -7,7 +7,7 @@
     "deploy": "wrangler deploy"
   },
   "devDependencies": {
-    "vitest": "^3.2.4",
+    "vitest": "^4.1.11",
     "wrangler": "^4.166.0"
   }
 }
