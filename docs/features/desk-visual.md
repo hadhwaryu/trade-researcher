@@ -73,3 +73,4 @@ No new env vars or secrets. Presentation-only changes to CSS (and minimal HTML s
 ## History
 
 - 2026-11-21 · `.cursor/plans/archive/desk-visual.md` · desk-design mark **4** (Desk): shared tokens, call-then-kill hierarchy, semantic color, radius 2px; fewer than two reject-list tells. Confirm in browser after a fresh `catalyst` run.
+- 2026-11-21 · Hallmark restyle (Cobalt on desk brand, app scope): cool paper + focus wash, sentence-case labels, keyboard board (Enter/Space, Escape, arrows), primary Full card. Mark still **4**.
