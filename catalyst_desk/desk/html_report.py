@@ -1275,7 +1275,7 @@ def _screened_top(screened: list[tuple[str, str, str]], n: int = _SCREENED_SHOW)
     """Prefer qualified-but-capped finds over chatter-only when trimming the appendix."""
     def rank(item: tuple[str, str, str]) -> int:
         why = (item[2] or "").lower()
-        if "only the best" in why or "--deep" in why or "qualified" in why:
+        if "only the best" in why or "--deep" in why or "--top" in why or "qualified" in why:
             return 0
         if "chatter" in why or "rumor" in why:
             return 2
