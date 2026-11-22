@@ -81,3 +81,4 @@ CI’s security job still fails on gitleaks, bandit (`-ll`), and pip-audit. Depe
 ## History
 
 - 2026-11-21 · `.cursor/plans/archive/github-security-check.md` · contract tests + ops/security checklist; vulnerability alerts on; secret scanning documented as unavailable without GHAS.
+- 2026-11-21 · follow-up · raise `COV_MIN` to 71; ban `echo "${{ secrets.* }}"` in the remote-desk contract; backlog pip-audit dep upgrades.
