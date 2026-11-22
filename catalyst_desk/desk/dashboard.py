@@ -322,9 +322,9 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
 <style>
 {SHARED_ROOT}
 {TYPE_BASE}
-html, body {{ height: 100%; overflow-x: clip; }}
+html, body {{ height: 100%; }}
 body {{
-  display: flex; flex-direction: column; overflow-x: clip; overflow-y: hidden;
+  display: flex; flex-direction: column; overflow: hidden;
 }}
 header {{
   flex: 0 0 auto; padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 8px 18px;
@@ -344,27 +344,28 @@ header .meta {{ color: var(--ink-muted); font-size: .92rem; }}
 .schedule-strip .t {{ font-weight: 650; color: var(--ink); }}
 .schedule-strip .s {{ color: var(--ink-muted); }}
 .desk {{
-  flex: 1; min-height: 0; display: grid; grid-template-columns: 196px minmax(0, 1fr);
+  flex: 1; min-height: 0; display: grid; grid-template-columns: 196px 1fr;
 }}
 aside.runs-pane {{
   border-right: 1px solid var(--line); overflow: auto; background: var(--chip);
   padding: 8px 6px 16px;
 }}
 aside.runs-pane h2 {{
-  font-size: .75rem; color: var(--ink-muted); margin: 2px 6px 6px; font-weight: 600;
+  font-size: .68rem; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--ink-muted); margin: 2px 6px 6px; font-weight: 600;
 }}
 .runs {{ display: grid; gap: 4px; }}
 a.day {{
   display: block; margin: 8px 6px 2px; font-size: .72rem; font-weight: 700;
-  color: var(--ink-muted); text-decoration: none;
+  letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); text-decoration: none;
 }}
 a.day.active {{ color: var(--ink); }}
 a.run {{
   display: grid; gap: 1px; text-decoration: none; color: inherit;
   padding: 6px 8px; background: var(--card); border: 1px solid var(--line);
-  border-radius: var(--radius); transition: border-color var(--dur-micro) ease, background var(--dur-micro) ease;
+  border-radius: var(--radius);
 }}
-a.run:hover {{ border-color: var(--up); background: var(--wash); }}
+a.run:hover {{ border-color: var(--up); background: var(--card); }}
 a.run.active {{ border-color: var(--up); background: var(--accent-soft); }}
 a.run .when {{ font-variant-numeric: tabular-nums; font-weight: 650; font-size: .78rem; }}
 a.run .mix {{ font-size: .7rem; color: var(--ink-muted); line-height: 1.3; }}
@@ -382,7 +383,7 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg)
   border-radius: var(--radius); background: var(--chip);
 }}
 .desk-overview .ov-stat .k {{
-  font-size: .75rem; font-weight: 600; color: var(--ink-muted);
+  font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-muted);
 }}
 .desk-overview .ov-stat .v {{ font-size: 1.25rem; font-weight: 700; margin-left: 6px; }}
 .desk-overview .ov-massive {{ font-size: .85rem; color: var(--ink-muted); margin-left: auto; }}
@@ -391,18 +392,17 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg)
   border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left;
   vertical-align: top; font-variant-numeric: tabular-nums;
 }}
-.desk-board th {{ font-size: .75rem; font-weight: 600; color: var(--ink-muted); }}
+.desk-board th {{ font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-muted); }}
 .desk-board .t {{ font-weight: 700; color: var(--ink); }}
 .desk-board .why {{ max-width: 18rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
-.desk-board tr.desk-pick {{ cursor: pointer; transition: background var(--dur-micro) ease; }}
-.desk-board tr.desk-pick:hover, .desk-board tr.desk-pick:focus-visible {{ background: var(--wash); }}
+.desk-board tr.desk-pick:hover {{ background: var(--accent-soft); }}
 .desk-board .mosaic {{ white-space: nowrap; }}
 .desk-board .chip, .desk-detail .chip {{
   display: inline-block; font-size: .72rem; padding: 2px 6px; border-radius: var(--radius);
   border: 1px solid var(--line); background: var(--card); margin: 0 2px 2px 0;
 }}
 .desk-board .chip .chip-k, .desk-detail .chip .chip-k {{
-  color: var(--ink-muted); font-size: .62rem; font-weight: 600;
+  color: var(--ink-muted); font-size: .62rem; text-transform: uppercase;
 }}
 .desk-board .chip.gap, .desk-detail .chip.gap {{
   color: var(--gap); background: transparent; border-color: transparent;
@@ -443,7 +443,7 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg)
 }}
 .empty code {{ background: var(--chip); padding: 2px 6px; border-radius: var(--radius); }}
 @media (max-width: 820px) {{
-  body {{ overflow-y: auto; }}
+  body {{ overflow: auto; }}
   .desk {{ grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: auto; min-height: calc(100vh - 52px); }}
   aside.runs-pane {{
     border-right: 0; border-bottom: 1px solid var(--line);
