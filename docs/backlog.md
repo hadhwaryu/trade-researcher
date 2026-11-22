@@ -21,4 +21,5 @@ How the AI tools behaved (surprised, failed, impressed). /ship asks once per cha
 
 | Date | Plan | What happened | Takeaway |
 |---|---|---|---|
+| 2026-11-22 | multi-stock-report | Bugbot caught that the per-ticker page reused the chart and its "hover" legend without the chart script. | A standalone page that reuses a card also has to reuse the script that card's copy promises. |
 | 2026-10-08 | onboarding | README odds wording and leftover key-prompt comments were aligned to the code. The News row now keeps Yahoo headlines at strength 0 when Massive has no articles, so that weight still dilutes. | Yahoo has no sentiment score, so it must not invent a direction. |

@@ -142,7 +142,7 @@ def test_board_ticker_cell_links_to_the_html_file(tmp_path, monkeypatch):
         nxt = head.index(key)
         assert nxt > pos, key
         pos = nxt
-    assert head.count("<th>") == 7
+    assert head.count("</th>") == 7
     row = page[page.index('class="pick"'):page.index("</tr>", page.index('class="pick"'))]
     dec = result.outlook.decision
     assert 'href="BRK.B.html"' in row

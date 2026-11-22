@@ -65,6 +65,7 @@ No new env vars or secrets. Presentation-only changes to CSS (and minimal HTML s
 - R3 → `tests/test_desk_visual.py::test_serif_and_mono_type_stacks`
 - R4 → `tests/test_desk_visual.py::test_semantic_color_not_brand_red_tickers`
 - R5 → `tests/test_desk_visual.py::test_hairline_low_radius_no_pill_hero`
+- Readable type → `tests/test_desk_visual.py::test_type_is_readable_and_labels_are_sentence_case`
 - R6 → `tests/test_desk_home.py`, `tests/test_outlook.py` (existing field coverage)
 - R7 → `tests/test_desk_home.py::test_workspace_escapes_scenario_and_suggestion_markup`, `test_interactive_fields_do_not_change_decision_fields`
 - R8 → `tests/test_dashboard.py::test_dashboard_without_reports_says_to_run_catalyst`, `test_home_url`
@@ -73,3 +74,4 @@ No new env vars or secrets. Presentation-only changes to CSS (and minimal HTML s
 ## History
 
 - 2026-11-21 · `.cursor/plans/archive/desk-visual.md` · desk-design mark **4** (Desk): shared tokens, call-then-kill hierarchy, semantic color, radius 2px; fewer than two reject-list tells. Confirm in browser after a fresh `catalyst` run.
+- 2026-11-21 · [.cursor/plans/desk-readability.md](../../.cursor/plans/desk-readability.md) · desk-design mark **4**: sentence-case labels, 16px body, serif setup, mono only on figures, wrapping why on the signal board, session move in up/down ink, paper ground and hairline sections. Flat scenario bars stay muted. Tradability gates stack as rows. The board is still wide, so the tape columns scroll while rank and ticker stay put.

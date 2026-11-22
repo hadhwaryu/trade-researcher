@@ -67,5 +67,5 @@ Unit tests for R1–R8, including a markup escape case and a ticker that must no
 
 ## History
 
-- 2026-11-21 · `.cursor/plans/multi-stock-report.md` · multi-stock-report
+- 2026-11-22 · `.cursor/plans/archive/multi-stock-report.md` · https://github.com/hadhwaryu/catalyst-desk/pull/33
 

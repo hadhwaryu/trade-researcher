@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from catalyst_desk.dataflows.sources.events import Block
 from catalyst_desk.dataflows.sources.social import Feed
 from catalyst_desk.desk import dashboard, desk_home, html_report
@@ -145,6 +147,53 @@ def _rule_for(css: str, selector: str) -> str:
     brace = css.find("{", i)
     end = css.find("}", brace)
     return css[brace:end + 1] if brace >= 0 and end >= 0 else ""
+
+
+def test_type_is_readable_and_labels_are_sentence_case():
+    """Readable pass: sentence-case labels, 16px report body, wrapping board why."""
+    shell = re.sub(r"\s+", "", _shell_css())
+    report = re.sub(r"\s+", "", html_report._CSS)
+    for css in (shell, report):
+        assert "text-transform:uppercase" not in css
+        assert "letter-spacing:.06em" not in css
+        assert "letter-spacing:.04em" not in css
+        assert "letter-spacing:.05em" not in css
+    assert "font-size:16px" in report
+    assert "line-height:1.55" in report
+    assert "font-size:15px" in shell
+    assert "white-space:normal" in shell
+    # Landing why stays one line so the seven-column board fits (dashboard-layout).
+    assert "text-overflow:ellipsis" in report
+    desk = desk_home.build([_result()])
+    board = desk_home.render_board(desk)
+    assert 'class="num down"' in board
+    assert 'class="setup"' in board
+
+
+def test_scenario_bar_color_follows_direction():
+    """A flat path is muted ink. Only up and down take those colors."""
+    desk = desk_home.build([_result()])
+    desk["tickers"][0]["scenarios"].append({
+        "name": "Stall", "direction": "flat", "probability_pct": 20,
+        "move_pct": 0, "trigger": "range",
+    })
+    html = desk_home.render_detail(desk, "PCVX")
+    assert 'class="scenario-bar down"' in html
+    assert 'class="scenario-bar up"' in html
+    stall = html[html.index("Stall"):html.index("Stall") + 240]
+    assert 'class="scenario-bar flat"' in stall
+    assert "scenario-bar up" not in stall
+    shell = re.sub(r"\s+", "", _shell_css())
+    assert ".scenario-bar.flat{background:var(--ink3);}" in shell
+    assert ".scenario-bar.up{background:var(--up);}" in shell
+    assert ".scenario-bar.down{background:var(--down);}" in shell
+
+
+def test_card_gates_stack_as_rows():
+    """Tradability gates are rows, not a cramped inline run of spans."""
+    css = re.sub(r"\s+", "", html_report._CSS)
+    assert ".gates{display:flex;flex-direction:column" in css
+    assert ".gate{display:flex" in css
 
 
 def test_hairline_low_radius_no_pill_hero():
