@@ -13,6 +13,8 @@ import json
 from datetime import datetime
 from html import escape
 
+from catalyst_desk.dataflows.symbols import safe_ticker_component
+
 from .desk_css import SHARED_DARK, SHARED_ROOT, TYPE_BASE
 from .outlook import _MT, _REAL, CATALYST_TYPES, scenario_line
 
@@ -155,7 +157,7 @@ padding:0;font-size:13px;font-weight:650;margin-right:6px;color:var(--ink-muted)
 .loud-line{font-size:15px;line-height:1.45;margin:4px 0 8px}
 """
 
-_JS = """
+_CHART_JS = """
 document.querySelectorAll('.chart[data-points]').forEach(function(box){
   var pts=JSON.parse(box.dataset.points),svg=box.querySelector('svg'),tip=box.querySelector('.tip'),
       hair=svg.querySelector('.hair'),dot=svg.querySelector('.hov');
@@ -171,6 +173,9 @@ document.querySelectorAll('.chart[data-points]').forEach(function(box){
   function hide(){tip.style.display='none';hair.style.display='none';dot.style.display='none'}
   svg.addEventListener('pointermove',show);svg.addEventListener('pointerleave',hide);
 });
+"""
+
+_JS = _CHART_JS + """
 (function(){
   var order=[], i=-1;
   function cards(){return order.map(function(id){return document.getElementById(id)}).filter(Boolean)}
@@ -203,7 +208,10 @@ document.querySelectorAll('.chart[data-points]').forEach(function(box){
   document.addEventListener('DOMContentLoaded', function(){
     order=Array.prototype.map.call(document.querySelectorAll('.card[id]'), function(c){return c.id});
     document.querySelectorAll('tr.pick[data-ticker]').forEach(function(tr){
-      tr.addEventListener('click', function(){ var idx=order.indexOf(tr.getAttribute('data-ticker')); if(idx>=0) showAt(idx); });
+      tr.addEventListener('click', function(e){
+        if(e.target.closest('a')) return;
+        var idx=order.indexOf(tr.getAttribute('data-ticker')); if(idx>=0) showAt(idx);
+      });
     });
     document.body.addEventListener('click', function(e){
       var b=e.target.closest('[data-nav]'); if(!b) return;
@@ -1364,6 +1372,82 @@ def _screened_top(screened: list[tuple[str, str, str]], n: int = _SCREENED_SHOW)
     return sorted(screened, key=rank)[:n]
 
 
+def _ticker_filename(ticker: str) -> str:
+    """Per-ticker report name. Raises ValueError when the ticker is not a safe path segment."""
+    return f"{safe_ticker_component(ticker)}.html"
+
+
+_TICKER_PAGE_JS = _CHART_JS + """
+document.addEventListener('DOMContentLoaded', function(){
+  document.querySelectorAll('.card-nav [data-nav=prev]').forEach(function(b){
+    b.disabled=!document.body.dataset.prev; });
+  document.querySelectorAll('.card-nav [data-nav=next]').forEach(function(b){
+    b.disabled=!document.body.dataset.next; });
+  document.body.addEventListener('click', function(e){
+    var b=e.target.closest('[data-nav]'); if(!b) return;
+    var nav=b.getAttribute('data-nav');
+    if(nav==='board'){ location.href='report.html'; return; }
+    if(nav==='prev' && document.body.dataset.prev){ location.href=document.body.dataset.prev; return; }
+    if(nav==='next' && document.body.dataset.next){ location.href=document.body.dataset.next; return; }
+    var card=b.closest('.card');
+    if(nav==='card' && card){ card.classList.add('show-full'); window.scrollTo(0,0); }
+    else if(nav==='judgment' && card){ card.classList.remove('show-full'); window.scrollTo(0,0); }
+    else if(nav==='decision'||nav==='evidence'||nav==='chatter'||nav==='price'){
+      var target=card&&document.getElementById(card.id+'-'+nav);
+      if(target) target.scrollIntoView({block:'start'});
+    }
+  });
+});
+"""
+
+
+def _ticker_file_nav(prev_href: str | None, next_href: str | None) -> str:
+    bits = ['<a href="report.html">Board</a>']
+    if prev_href:
+        bits.append(f'<a href="{escape(prev_href)}">Previous</a>')
+    if next_href:
+        bits.append(f'<a href="{escape(next_href)}">Next</a>')
+    return '<p class="muted small">' + " · ".join(bits) + "</p>"
+
+
+def _ticker_page(title: str, body: str, prev_href: str | None, next_href: str | None) -> str:
+    attrs = ""
+    if prev_href:
+        attrs += f' data-prev="{escape(prev_href)}"'
+    if next_href:
+        attrs += f' data-next="{escape(next_href)}"'
+    return f"""<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>
+<style>{_CSS}</style></head><body class="show-detail"{attrs}><main>
+{_ticker_file_nav(prev_href, next_href)}
+{body}
+</main><script>{_TICKER_PAGE_JS}</script></body></html>"""
+
+
+def _failed_ticker_page(result, as_of: str, prev_href: str | None, next_href: str | None) -> str:
+    """A name with no decision. No chance, bias, action, or price."""
+    ticker = escape(result.ticker) if isinstance(result.ticker, str) else ""
+    if result.error:
+        lead = f"<p><b>Run failed.</b> {escape(result.error)}</p>"
+    else:
+        lead = "<p><b>No call.</b></p>"
+    body = f"<h1>{ticker}</h1>{lead}<p class=\"muted\">No chance, bias, or action for this name.</p>"
+    title = f"{ticker} — Catalyst Desk {escape(as_of)}"
+    return _ticker_page(title, body, prev_href, next_href)
+
+
+def render_ticker(result, as_of: str, rank: int, *,
+                  prev_href: str | None = None, next_href: str | None = None) -> str:
+    """One ticker's catalyst card, full card open, with links back to the batch and its neighbors."""
+    card = result.outlook
+    if card is None or card.decision is None or result.dossier is None:
+        return _failed_ticker_page(result, as_of, prev_href, next_href)
+    article = card_html(result, rank).replace(
+        '<article class="card"', '<article class="card is-open show-full"', 1)
+    title = f"{escape(result.ticker)} — Catalyst Desk {escape(as_of)}"
+    return _ticker_page(title, article, prev_href, next_href)
+
+
 def _move_class(value: object) -> str:
     """Right-aligned number, colored only when the session move has a sign."""
     text = "" if value is None else str(value).strip()
@@ -1390,7 +1474,7 @@ def _board_table_html(rows_data: list[tuple]) -> str:
         usable = dec.usable_text() if hasattr(dec, "usable_text") else dec.chance_text()
         body.append(
             f'<tr class="pick" data-ticker="{escape(r.ticker)}">'
-            f'<td class="num">{rank}</td><td class="t">{escape(r.ticker)}</td>'
+            f'<td class="num">{rank}</td><td class="t"><a href="{escape(_ticker_filename(r.ticker))}">{escape(r.ticker)}</a></td>'
             f'<td class="num">{escape(price)}</td>'
             f'<td class="{_move_class(today)}">{escape(today)}</td>'
             f'<td class="setup">{escape(getattr(dec, "display_setup", None) or dec.setup)}</td>'
