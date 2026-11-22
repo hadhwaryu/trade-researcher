@@ -4,15 +4,15 @@ _Last updated: 2026-11-21_
 
 ## What this is
 
-Catalyst Desk is a local research tool for one person screening stocks. For each ticker it collects consumer attention, social chatter, filings, and the market's reaction, then writes a short call: what is going on, what is being missed, and what it thinks happens next. The call is a research signal, not advice. Scenario text comes from a model; the chance, bias, and action are computed in code.
+Trade Researcher is a local research tool for one person screening stocks. For each ticker it collects consumer attention, social chatter, filings, and the market's reaction, then writes a short call: what is going on, what is being missed, and what it thinks happens next. The call is a research signal, not advice. Scenario text comes from a model; the chance, bias, and action are computed in code.
 
 ## How it works
 
-A run starts at `catalyst` (`catalyst_desk/cli.py`). Named tickers go through `desk/runner.py`. No tickers means a scan: `watch/loop.py` detects names, `watch/verify.py` cross-checks them, and the best few get the full desk.
+A run starts at `trade-researcher` (`catalyst_desk/cli.py`). Named tickers go through `desk/runner.py`. No tickers means a scan: `watch/loop.py` detects names, `watch/verify.py` cross-checks them, and the best few get the full desk.
 
 ```mermaid
 flowchart LR
-  CLI[catalyst CLI] --> Collect[signals.collect]
+  CLI[trade-researcher CLI] --> Collect[signals.collect]
   CLI --> Scan[watch detect and verify]
   Scan --> Collect
   Collect --> Flags[compute_signals]
@@ -24,9 +24,9 @@ flowchart LR
 
 1. **Collect, in code.** `desk/signals.py` `collect()` fetches every source in parallel and builds a `Dossier`. A missing source is a gap, not silence.
 2. **Score, in code.** `compute_signals()` writes finance-attention, consumer, and event scores (0–100) plus flags such as `AWARENESS_GAP` and `CROWDED_BULLISH`.
-3. **Agents.** `desk/runner.py` `build_graph()` runs five analysts in parallel on the quick model (Trend Spotter, Social Pulse, Event Scanner, Flow Reader, Radar), then a bull and a bear debate, then the Catalyst Judge on the deep model. The judge is sampled (`judge_samples`, default 2) and averaged in `desk/schemas.py`.
+3. **Agents.** `desk/runner.py` `build_graph()` runs five analysts in parallel on the quick model (Trend Spotter, Social Pulse, Event Scanner, Flow Reader, Radar), then a bull and a bear debate, then the judge on the deep model. The judge is sampled (`judge_samples`, default 2) and averaged in `desk/schemas.py`.
 4. **Arithmetic, in code.** `desk/decision.py` turns the judge's scenarios plus the sentiment board into raw chance, usable chance, bias (Up / Down / Mixed / Flat), and action (Setup / Wait / No edge, or Crowded when hype is pump risk). Weights and gates are also written in `docs/features/decision.md`. The older copy is `docs/archive/DESK_SPEC.md`.
-5. **Write.** `desk/html_report.py` and `desk/report.py` write `report.html`, `summary.md`, per-ticker markdown, and `run.json` under `~/.catalyst-desk/reports/` (override `CATALYST_RESULTS_DIR`). The Markdown leads with the code decision and how often that label was right; analyst notes are an appendix (`docs/features/one-decision-report.md`). `desk/desk_home.py` also writes `desk.json` (command-board overview, mosaic cues, scenarios, suggestions). `desk/track.py` appends the call to `track/calls.jsonl`. `catalyst --dashboard` (alias `datalish`) opens the command board for the newest run at `http://127.0.0.1:8787/catalyst-desk` (today’s Denver schedule strip, ticker workspace on click; full card via `report.html`). The Cloudflare Worker board is parked; localhost is primary.
+5. **Write.** `desk/html_report.py` and `desk/report.py` write `report.html`, `summary.md`, per-ticker markdown, and `run.json` under `~/.trade-researcher/reports/` (override `CATALYST_RESULTS_DIR`). The Markdown leads with the code decision and how often that label was right; analyst notes are an appendix (`docs/features/one-decision-report.md`). `desk/desk_home.py` also writes `desk.json` (command-board overview, mosaic cues, scenarios, suggestions). `desk/track.py` appends the call to `track/calls.jsonl`. `trade-researcher --dashboard` (alias `datalish`) opens the command board for the newest run at `http://127.0.0.1:8787/trade-researcher` (today’s Denver schedule strip, ticker workspace on click; full card via `report.html`). The Cloudflare Worker board is parked; localhost is primary.
 
 ## Modules
 
@@ -85,7 +85,9 @@ No code moves in this list. Each step is its own Plan → Build → /ship, and n
 
 ## Decisions
 
-Confirmed 2026-10-08; desk home added 2026-11-21; interactive desk 2026-11-21; desk visual 2026-11-21; auto-scan top-N 2026-11-21; one-decision report 2026-11-21.
+Confirmed 2026-10-08; desk home added 2026-11-21; interactive desk 2026-11-21; desk visual 2026-11-21; auto-scan top-N 2026-11-21; one-decision report 2026-11-21; renamed Trade Researcher 2026-11-21.
+
+- 2026-11-21 · The product name is Trade Researcher and the command is `trade-researcher` plus the ticker. `catalyst` still starts the same program. A new data folder is `~/.trade-researcher`; an existing `~/.catalyst-desk` is kept when the new folder is absent. `CATALYST_*` settings and the `catalyst_desk` package stay as they are. Plan: `.cursor/plans/rename-trade-researcher.md`.
 
 - 2026-11-21 · One decision on the Markdown: `summary.md` and each ticker file lead with bias · action, usable chance, failed gates, and the two-week target. Edge is not a rank on those files. A disagreement sentence names the usable chance when the judge's near-term direction points the other way. Past-call hit rates by label sit on the summary. `report.html` and the chance math stay as they are. Spec: `docs/features/one-decision-report.md`.
 Confirmed 2026-10-08; desk home added 2026-11-21; interactive desk 2026-11-21; desk visual 2026-11-21; auto-scan top-N 2026-11-21; report story visual 2026-11-21; honest brief 2026-11-21.
@@ -103,6 +105,6 @@ Confirmed 2026-10-08; desk home added 2026-11-21; interactive desk 2026-11-21; d
 - 2026-10-08 · Default models are DeepSeek: `deepseek-flash` for analysts and debaters, `deepseek-v4-pro` for the judge · One required key; other providers are optional · Alternative: OpenAI as the default.
 - 2026-10-08 · The agent graph is LangGraph, five analysts in parallel, then bull/bear, then judge · Matches `desk/agents.py` · Alternative: a single prompt over the dossier.
 - 2026-10-08 · Hype can mark Action Crowded and haircut usable chance; it does not flip Bias · `decision.classify_action` · Alternative: hype as a directional vote.
-- 2026-10-08 · Reports and the dashboard stay on the machine (`~/.catalyst-desk`, `127.0.0.1:8787`) · No host, no accounts · Alternative: a deployed web app.
+- 2026-10-08 · Reports and the dashboard stay on the machine (`~/.trade-researcher`, `127.0.0.1:8787`) · No host, no accounts · Alternative: a deployed web app.
 - 2026-10-08 · Tests refuse the network and stub keyed sources · `tests/` can run without API keys · Alternative: live integration tests in the default suite.
 - 2026-10-08 · API keys are read from the environment. Nothing prompts for them · `llm_clients/api_key_env.py` · Alternative: an interactive CLI prompt. That module is not in this repo.

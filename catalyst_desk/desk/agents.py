@@ -1,4 +1,4 @@
-"""The Catalyst Desk's agents.
+"""Trade Researcher's agents.
 
 Five analysts read the dossier side by side, each from one angle:
 
@@ -13,7 +13,7 @@ Five analysts read the dossier side by side, each from one angle:
 
 Then a bull and a bear argue what happens next, taking turns and answering each
 other, with equal briefs; the judge reads their final cases side by side (neither
-has the last word) and starts from the stock's own base rates. The Catalyst Judge writes the call: scenarios with probabilities and
+has the last word) and starts from the stock's own base rates. The judge writes the call: scenarios with probabilities and
 moves, the horizon the catalyst implies, and a short blip. The code, not the
 judge, does the arithmetic on that call (see ``schemas.derive``).
 """
@@ -156,11 +156,11 @@ def create_bear(llm):
 
 def create_judge(llm, samples: int = 1):
     """The judge; with ``samples`` above 1 it answers that many times in parallel, and the code averages them."""
-    structured = bind_structured(llm, CatalystCall, "Catalyst Judge")
+    structured = bind_structured(llm, CatalystCall, "Judge")
 
     def node(state) -> dict:
         prompt = (
-            "You are the Catalyst Judge. From the reports and the debate, make the forward call on this stock.\n"
+            "You are the judge. From the reports and the debate, make the forward call on this stock.\n"
             "- Pick the horizon from the catalyst itself: a report in 5 days and a regulatory decision in two "
             "months call for different horizons. If nothing is scheduled, use the horizon over which the "
             "current chatter, flow or event usually plays out, and say why.\n"
@@ -189,7 +189,7 @@ def create_judge(llm, samples: int = 1):
             f"{_RULES}{get_language_instruction()}"
         )
         with ThreadPoolExecutor(max_workers=max(1, samples)) as pool:
-            results = list(pool.map(lambda _: invoke_structured(structured, prompt, "Catalyst Judge"),
+            results = list(pool.map(lambda _: invoke_structured(structured, prompt, "Judge"),
                                     range(max(1, samples))))
         calls = [r.model_dump() for r in results if r is not None]
         if calls:

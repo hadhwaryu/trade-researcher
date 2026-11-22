@@ -1,6 +1,6 @@
-"""Localhost dashboard for Catalyst Desk reports.
+"""Localhost dashboard for Trade Researcher reports.
 
-Serves ``http://127.0.0.1:8787/catalyst-desk`` (default): two-pane desk chrome —
+Serves ``http://127.0.0.1:8787/trade-researcher`` (default): two-pane desk chrome —
 runs on the left, the signal board (from ``desk.json``) or detail pane on the
 right; full card via ``report.html``. No extra packages — stdlib ``http.server``
 only. The ``datalish`` console script is a thin alias.
@@ -30,11 +30,13 @@ from catalyst_desk.desk.schedule import MT as _SCHEDULE_MT, SLOTS as _SCHEDULE_S
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8787
-DASHBOARD_PATH = "/catalyst-desk"
+DASHBOARD_PATH = "/trade-researcher"
 _MT = ZoneInfo("America/Denver")
 _SHELL_PATHS = frozenset({
     "/", "/datalish", "/datalish/",
     DASHBOARD_PATH, f"{DASHBOARD_PATH}/",
+    # Old bookmarks from before the rename.
+    "/catalyst-desk", "/catalyst-desk/",
 })
 _PILL_RE = re.compile(
     r'class="pill[^"]*"[^>]*>('
@@ -210,15 +212,15 @@ def _main_pane(root: Path | None, chosen: str | None, ticker: str | None) -> str
     """Signal board / detail from desk.json, or report iframe when desk.json is missing."""
     if not chosen:
         return (
-            '<div class="empty">No reports yet. Run <code>catalyst NVDA</code> for named '
-            "tickers, or <code>catalyst</code> to scan what’s in play, then refresh this page.</div>"
+            '<div class="empty">No reports yet. Run <code>trade-researcher NVDA</code> for named '
+            "tickers, or <code>trade-researcher</code> to scan what’s in play, then refresh this page.</div>"
         )
     desk = None
     if root is not None:
         from catalyst_desk.desk import desk_home
         desk = desk_home.load_desk(Path(root) / chosen)
     if not desk:
-        return f'<iframe title="Catalyst report" src="/run/{_quote_run(chosen)}/report.html"></iframe>'
+        return f'<iframe title="Trade Researcher report" src="/run/{_quote_run(chosen)}/report.html"></iframe>'
     from catalyst_desk.desk import desk_home
     if ticker:
         detail = desk_home.render_detail(desk, ticker, run_id=chosen)
@@ -328,7 +330,7 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Catalyst Desk</title>
+<title>Trade Researcher</title>
 <style>
 {SHARED_ROOT}
 {TYPE_BASE}
@@ -520,7 +522,7 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg)
 </head>
 <body>
 <header>
-  <h1 class="brand">Catalyst <span>Desk</span></h1>
+  <h1 class="brand">Trade <span>Researcher</span></h1>
   <div class="meta">{header_meta}</div>
   {schedule_strip}
 </header>
@@ -549,7 +551,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
     port: int = DEFAULT_PORT
 
     def log_message(self, fmt: str, *args) -> None:
-        # Quiet by default; noise belongs in the catalyst CLI, not every asset hit.
+        # Quiet by default; noise belongs in the trade-researcher CLI, not every asset hit.
         if os.environ.get("CATALYST_DASHBOARD_VERBOSE") or os.environ.get("DATALISH_VERBOSE"):
             super().log_message(fmt, *args)
 
@@ -635,7 +637,7 @@ def serve(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT, results_dir: str |
     DashboardHandler.port = port
     server = ThreadingHTTPServer((host, port), DashboardHandler)
     url = home_url(host, port)
-    print(f"Catalyst Desk · {url}")
+    print(f"Trade Researcher · {url}")
     print(f"Reports from {root}")
     print("Press Ctrl+C to stop.")
     if open_browser and not os.environ.get("CATALYST_NO_BROWSER"):
@@ -650,8 +652,8 @@ def serve(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT, results_dir: str |
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
-        prog="catalyst-desk",
-        description="Catalyst Desk — localhost report dashboard (datalish is an alias)",
+        prog="trade-researcher",
+        description="Trade Researcher — localhost report dashboard (datalish is an alias)",
     )
     parser.add_argument("--host", default=DEFAULT_HOST, help=f"bind address (default {DEFAULT_HOST})")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"port (default {DEFAULT_PORT})")

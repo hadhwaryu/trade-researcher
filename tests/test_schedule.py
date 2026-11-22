@@ -10,7 +10,8 @@ def test_weekday_slots_are_three_scan_times():
     from catalyst_desk.desk.schedule import SLOTS, launchd_plist
 
     assert SLOTS == ((7, 0), (9, 0), (14, 15))
-    plist = launchd_plist(["/usr/bin/catalyst", "--slot"])
+    plist = launchd_plist(["/usr/bin/trade-researcher", "--slot"])
+    assert "com.trade.researcher.scan" in plist
     assert "<integer>7</integer>" in plist
     assert "<integer>9</integer>" in plist
     assert "<integer>14</integer>" in plist
@@ -45,6 +46,27 @@ def test_a_late_start_is_missed_and_does_not_scan(tmp_path):
     on_time = datetime(2026, 10, 9, 7, 20, tzinfo=MT)
     assert run_due(on_time, lambda: calls.append("scan"), str(tmp_path)) == "ran"
     assert calls == ["scan"]
+
+
+def test_install_deletes_the_previous_launch_agent(tmp_path):
+    """The old weekday plist must leave disk, or login starts both jobs."""
+    from catalyst_desk.desk.schedule import LABEL, install_schedule
+
+    old = tmp_path / "com.catalystdesk.scan.plist"
+    old.write_text("old agent", encoding="utf-8")
+    dest = tmp_path / f"{LABEL}.plist"
+    removed = install_schedule(dest, ["/usr/bin/trade-researcher", "--slot"], workdir="/work")
+    assert removed == [old]
+    assert not old.exists()
+    assert dest.is_file()
+    text = dest.read_text(encoding="utf-8")
+    assert "com.trade.researcher.scan" in text
+    assert "--slot" in text
+    assert "/work" in text
+
+    again = install_schedule(dest, ["/usr/bin/trade-researcher", "--slot"])
+    assert again == []
+    assert dest.is_file()
 
 
 def test_a_failed_scan_is_recorded_and_the_next_slot_still_runs(tmp_path):

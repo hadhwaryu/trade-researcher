@@ -25,7 +25,7 @@ As-built.
 - R11. When several detectors name the same ticker, the app shall check that ticker before a busy single-source feed, shall cap how many it checks, and shall honour the cooldown.
 - R12. When judging volume, the app shall compare it with what normally trades by that time of day.
 
-Watch mode writes every verdict to `~/.catalyst-desk/reports/watch/<date>/alerts.md` and `alerts.jsonl`. `EARLY`, `CONFIRMED`, `UNEXPLAINED_MOVE`, and a `RUMOR` with whale options start a background desk run, at most `--max-runs` (default 10) an hour. A ticker is checked at most once every 3 hours. Those rate limits are not covered by a test yet.
+Watch mode writes every verdict to `~/.trade-researcher/reports/watch/<date>/alerts.md` and `alerts.jsonl`. `EARLY`, `CONFIRMED`, `UNEXPLAINED_MOVE`, and a `RUMOR` with whale options start a background desk run, at most `--max-runs` (default 10) an hour. A ticker is checked at most once every 3 hours. Those rate limits are not covered by a test yet.
 
 ## Out of scope
 
@@ -34,9 +34,9 @@ Watch mode writes every verdict to `~/.catalyst-desk/reports/watch/<date>/alerts
 
 ## Experience
 
-`catalyst` with no tickers is one scan. `catalyst --watch` repeats until stopped. `catalyst --watch --once` does one pass and waits for its desk runs. The triage table lists ticker, price, today's move, what it is, who flagged it, the evidence, and whether it goes deep. Names that do not qualify show under Also checked.
+`trade-researcher` with no tickers is one scan. `trade-researcher --watch` repeats until stopped. `trade-researcher --watch --once` does one pass and waits for its desk runs. The triage table lists ticker, price, today's move, what it is, who flagged it, the evidence, and whether it goes deep. Names that do not qualify show under Also checked.
 
-Detectors: StockTwits trending, Reddit hot posts, Massive movers and news, the SEC 8-K feed, Trump posts via the trumpstruth.org archive, followed X accounts (`~/.catalyst-desk/x_accounts.json` when `X_BEARER_TOKEN` is set), App Store climbers, and Wikipedia pages read about 3× their usual.
+Detectors: StockTwits trending, Reddit hot posts, Massive movers and news, the SEC 8-K feed, Trump posts via the trumpstruth.org archive, followed X accounts (`~/.trade-researcher/x_accounts.json` when `X_BEARER_TOKEN` is set), App Store climbers, and Wikipedia pages read about 3× their usual.
 
 ## Data and interfaces
 

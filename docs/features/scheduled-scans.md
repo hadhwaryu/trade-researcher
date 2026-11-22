@@ -27,11 +27,11 @@ A person wants today's scans without starting them by hand, and wants each one o
 
 ## Experience
 
-Leave `catalyst --dashboard` running. On a weekday the Mac runs a scan at the three times above if it is awake. The left side lists dates. Click a date to see that day's times. Click a time to open that run's desk board (or the report iframe for older runs). A missed time is labeled missed and has no report. Refresh the page to see a run that finished while the page was open.
+Leave `trade-researcher --dashboard` running. On a weekday the Mac runs a scan at the three times above if it is awake. The left side lists dates. Click a date to see that day's times. Click a time to open that run's desk board (or the report iframe for older runs). A missed time is labeled missed and has no report. Refresh the page to see a run that finished while the page was open.
 
 ## Data and interfaces
 
-No new secrets. The schedule starts the existing `catalyst` scan. Missed and failed slots are local records the dashboard reads. Reports stay under the existing results directory. The home URL stays `http://127.0.0.1:8787/catalyst-desk`.
+No new secrets. The schedule starts the existing `trade-researcher` scan. Missed and failed slots are local records the dashboard reads. Reports stay under the existing results directory. The home URL stays `http://127.0.0.1:8787/trade-researcher`.
 
 ## Security
 
@@ -44,7 +44,7 @@ No new input from the network. The schedule is a local clock. Threat: a missed-s
 - R3 → a test that a failed on-time scan is recorded and a later slot is not blocked.
 - R4, R5, R6 → `tests/test_dashboard.py` for dates newest first, times under a date, and the report iframe for a chosen time.
 - R7 → a dashboard test that a missed slot renders the word missed and no `<iframe>`.
-- R8 → the existing home-URL test stays `http://127.0.0.1:8787/catalyst-desk`.
+- R8 → the existing home-URL test stays `http://127.0.0.1:8787/trade-researcher`.
 - Manual: with the dashboard open, run one scan, refresh, and open that time from its date. A late fake slot shows missed.
 
 ## Open questions
@@ -54,7 +54,7 @@ No new input from the network. The schedule is a local clock. Threat: a missed-s
 
 ## How it works
 
-`catalyst --install-schedule` writes a LaunchAgent whose working directory is the folder you ran it from, so the existing `.env` load still finds the keys. The plist is not given the key values. At 7:00, 9:00, and 14:15 America/Denver, Monday through Friday, it runs `catalyst --slot`. `run_due` scans when the clock is at most 20 minutes after that slot. Later than that, it appends `missed` to `<results_dir>/schedule/slots.jsonl` and does not scan. A scan that raises appends `failed`. The next fire is a new process, so a failure does not block it. The dashboard groups report folders by date and lists that day's times. A missed or failed slot is a label, not an iframe.
+`trade-researcher --install-schedule` writes a LaunchAgent whose working directory is the folder you ran it from, so the existing `.env` load still finds the keys. It also deletes `com.catalystdesk.scan.plist` from that LaunchAgents folder when the file is present. The plist is not given the key values. At 7:00, 9:00, and 14:15 America/Denver, Monday through Friday, it runs `trade-researcher --slot`. `run_due` scans when the clock is at most 20 minutes after that slot. Later than that, it appends `missed` to `<results_dir>/schedule/slots.jsonl` and does not scan. A scan that raises appends `failed`. The next fire is a new process, so a failure does not block it. The dashboard groups report folders by date and lists that day's times. A missed or failed slot is a label, not an iframe.
 
 ## Tests
 
