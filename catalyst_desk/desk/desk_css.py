@@ -11,16 +11,16 @@ from __future__ import annotations
 SHARED_ROOT = """
 :root{
   color-scheme:light;
-  --bg:#ffffff;--card:#ffffff;
-  --ink:#0b0b0b;--ink-muted:#4a4a4a;--ink2:#4a4a4a;--ink3:#8a8a8a;
-  --line:#e8e8e8;
-  --up:#2a78d6;--down:#e34948;--good:#008300;--gap:#8a8a8a;
+  --bg:#f3f2ee;--card:#fffcf8;
+  --ink:#141413;--ink-muted:#3c3c39;--ink2:#3c3c39;--ink3:#5c5b56;
+  --line:#d4d3cd;
+  --up:#1f5fad;--down:#c62828;--good:#0b6b0b;--gap:#5c5b56;
   --blue:var(--up);--red:var(--down);
-  --mid:#d9d8d3;--chip:#f5f5f5;--vol:#b7d3f6;
-  --brand:#c62828;--accent:var(--brand);--accent-soft:#f3f3f1;
-  --font-call:"Iowan Old Style",Palatino,"Palatino Linotype",Georgia,serif;
-  --font-ui:"Avenir Next","Helvetica Neue",sans-serif;
-  --font-num:"SF Mono",ui-monospace,Menlo,monospace;
+  --mid:#d4d3cd;--chip:#e7e6e0;--vol:#b7d3f6;
+  --brand:#c62828;--accent:var(--brand);--accent-soft:#e7e6e0;
+  --font-call:"Iowan Old Style",Palatino,"Palatino Linotype",Georgia,"Liberation Serif","DejaVu Serif",serif;
+  --font-ui:"Avenir Next","Helvetica Neue","Liberation Sans",sans-serif;
+  --font-num:"SF Mono",ui-monospace,Menlo,"Cascadia Mono","Liberation Mono","DejaVu Sans Mono",monospace;
   --radius:2px;
 }
 """.strip()
@@ -29,9 +29,9 @@ SHARED_DARK = """
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   color-scheme:dark;
   --bg:#121211;--card:#1a1a19;
-  --ink:#fff;--ink-muted:#c3c2b7;--ink2:#c3c2b7;--ink3:#8f8e86;
-  --line:#2e2e2b;
-  --up:#3987e5;--down:#e66767;--good:#3fae3f;--gap:#8f8e86;
+  --ink:#f4f3ee;--ink-muted:#c8c7bc;--ink2:#c8c7bc;--ink3:#a4a398;
+  --line:#3a3a36;
+  --up:#6aa7ef;--down:#f08a88;--good:#6dcc6d;--gap:#a4a398;
   --blue:var(--up);--red:var(--down);
   --mid:#4a4a46;--chip:#262624;--vol:#1c5cab;
   --brand:#ef5350;--accent:var(--brand);--accent-soft:#262624;
@@ -39,9 +39,9 @@ SHARED_DARK = """
 :root[data-theme="dark"]{
   color-scheme:dark;
   --bg:#121211;--card:#1a1a19;
-  --ink:#fff;--ink-muted:#c3c2b7;--ink2:#c3c2b7;--ink3:#8f8e86;
-  --line:#2e2e2b;
-  --up:#3987e5;--down:#e66767;--good:#3fae3f;--gap:#8f8e86;
+  --ink:#f4f3ee;--ink-muted:#c8c7bc;--ink2:#c8c7bc;--ink3:#a4a398;
+  --line:#3a3a36;
+  --up:#6aa7ef;--down:#f08a88;--good:#6dcc6d;--gap:#a4a398;
   --blue:var(--up);--red:var(--down);
   --mid:#4a4a46;--chip:#262624;--vol:#1c5cab;
   --brand:#ef5350;--accent:var(--brand);--accent-soft:#262624;
@@ -51,8 +51,11 @@ SHARED_DARK = """
 TYPE_BASE = """
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);
-  font-family:var(--font-ui);font-variant-numeric:tabular-nums}
-.num,.call-metrics,table.callboard td,table.desk-board td,.stat .v,.head .p{
+  font-family:var(--font-ui);font-size:16px;line-height:1.5;
+  font-variant-numeric:tabular-nums}
+.num,.call-metrics,.stat .v,.head .p,td.num,td.mosaic{
   font-family:var(--font-num);font-variant-numeric:tabular-nums}
-.setup,.call,.verdict,.decision .setup{font-family:var(--font-call)}
+.setup,.call,.verdict,.decision .setup,.head .t,.ticker-call,td.setup{
+  font-family:var(--font-call)}
+h2,th,.k,.chip-k{letter-spacing:0;text-transform:none}
 """.strip()
