@@ -16,7 +16,7 @@ trade-researcher --check
 | `trade-researcher NVDA,PLTR` | Full desk on those tickers |
 | `trade-researcher` | One scan, then a full desk on the best names (default `--top 5`; `--deep` is an alias) |
 | `trade-researcher --watch` | Keep scanning until stopped |
-| `trade-researcher --dashboard` or `datalish` | Local desk at http://127.0.0.1:8787/trade-researcher (signal board from `desk.json`; full card in `report.html`) |
+| `trade-researcher --dashboard` or `datalish` | Local desk at http://127.0.0.1:8787/trade-researcher — tabs **Runs** (`?tab=runs`) and **Track record** (`?tab=track`); board/workspace from `desk.json`; Track from `track/calls.jsonl` + `track/followed.json`; full card in `report.html` |
 | `trade-researcher --install-schedule` | Write a LaunchAgent for one scan at 7:00, 9:00, and 2:15 PM America/Denver, Monday through Friday. A start more than 20 minutes late is recorded as missed and does not scan. |
 | `trade-researcher --review` | Score saved calls against later prices |
 | `pytest` | Offline suite. Network calls are refused. |

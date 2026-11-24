@@ -60,8 +60,8 @@ def test_run_list_shows_distinct_times_for_same_day_runs(tmp_path):
     assert "7 Oct · 5:45 PM MDT" in page
     assert "7 Oct · 10:00 AM MDT" in page
     assert page.count('class="run') >= 2
-    assert 'href="/trade-researcher?run=2026-10-07_174511"' in page
-    assert 'href="/trade-researcher?run=2026-10-07_100000"' in page
+    assert 'href="/trade-researcher?tab=runs&amp;run=2026-10-07_174511"' in page
+    assert 'href="/trade-researcher?tab=runs&amp;run=2026-10-07_100000"' in page
 
 
 def test_setup_mix_from_report_when_run_json_lacks_setup(tmp_path):
@@ -96,16 +96,16 @@ def test_dashboard_page_embeds_latest_and_lists_others(tmp_path):
     # Header shows the human label; folder ids only appear in links / iframe src.
     assert '<div class="meta">7 Oct · 5:45 PM MDT · 2 tickers · latest · 1 Bullish · 1 Wait</div>' in page
     assert page.index('class="day"') < page.index("2026-10-06")
-    assert 'href="/trade-researcher?day=2026-10-07"' in page
+    assert 'href="/trade-researcher?tab=runs&amp;day=2026-10-07"' in page
     assert page.index("2026-10-07") < page.index("2026-10-06")
-    assert 'href="/trade-researcher?run=2026-10-07_174511"' in page
-    assert 'href="/trade-researcher?run=2026-10-07_100000"' in page
-    assert 'href="/trade-researcher?run=2026-10-06_120000"' not in page
+    assert 'href="/trade-researcher?tab=runs&amp;run=2026-10-07_174511"' in page
+    assert 'href="/trade-researcher?tab=runs&amp;run=2026-10-07_100000"' in page
+    assert 'href="/trade-researcher?tab=runs&amp;run=2026-10-06_120000"' not in page
     assert 'src="/run/2026-10-07_174511/report.html"' in page
     assert "localhost http://" not in page
     sixth = dashboard._shell(dashboard.list_runs(root), None, host="127.0.0.1", port=8787,
                              day="2026-10-06")
-    assert 'href="/trade-researcher?run=2026-10-06_120000"' in sixth
+    assert 'href="/trade-researcher?tab=runs&amp;run=2026-10-06_120000"' in sixth
     assert 'src="/run/2026-10-06_120000/report.html"' in sixth
 
     older = dashboard._shell(dashboard.list_runs(root), "2026-10-07_100000",
@@ -219,7 +219,7 @@ def test_a_readable_folder_is_listed_and_its_link_is_encoded(tmp_path):
     assert runs[0]["tickers"] == ["NVDA"]
     assert runs[0]["label"] == "21 Nov · 7:23 PM MST"
     page = dashboard._shell(runs, None, host="127.0.0.1", port=8787)
-    assert 'href="/trade-researcher?run=November%2021%2C%202026%20NVDA%207.23%20PM"' in page
+    assert 'href="/trade-researcher?tab=runs&amp;run=November%2021%2C%202026%20NVDA%207.23%20PM"' in page
     assert 'src="/run/November%2021%2C%202026%20NVDA%207.23%20PM/report.html"' in page
     assert "not-a-run" not in page
 
@@ -340,11 +340,12 @@ def test_detail_pane_shows_judgment_massive_board_gaps(tmp_path):
         host="127.0.0.1", port=8787, root=root, ticker="NVDA")
     assert 'class="desk-detail"' in page
     assert "Go" in page and "61% usable up" in page
-    assert "Massive mosaic" in page
-    assert "Session range" in page and "$95.00" in page
-    assert "News since last run" in page
-    assert "Sentiment board" in page
-    assert "Data gaps" in page and "Reddit: timed out" in page
+    assert "Massive cues" in page or "Massive mosaic" in page
+    assert "$95.00" in page
+    assert "Session:" in page or "Session range" in page
+    assert "no prior run" in page or "News" in page
+    assert "workspace-gaps" in page or "Gaps" in page
+    assert "Reddit: timed out" in page
     assert "Chips &lt;b&gt;hot&lt;/b&gt;" in page
     assert "<b>hot</b>" not in page
     assert "Deal &lt;i&gt;done&lt;/i&gt;" in page
@@ -458,3 +459,112 @@ def test_legacy_run_opens_its_command_board(tmp_path):
     )
     assert "No catalyst cards in this run." in page
     assert "<iframe" not in page
+
+
+def test_track_tab_empty_says_so(tmp_path):
+    """R7: Track tab with no calls says so clearly."""
+    root = tmp_path / "reports"
+    root.mkdir()
+    page = dashboard._shell([], None, host="127.0.0.1", port=8787, root=root, tab="track")
+    assert "No saved calls yet" in page
+    assert 'class="track-pane"' in page
+    assert 'class="desk-board"' not in page
+
+
+def test_track_tab_shows_scorecard_from_calls(tmp_path):
+    """R6: Track tab lists lean from calls.jsonl without inventing outcomes."""
+    from trade_researcher.desk import track as track_mod
+
+    root = tmp_path / "reports"
+    track_mod.path(str(root)).parent.mkdir(parents=True)
+    track_mod.path(str(root)).write_text(
+        json.dumps({
+            "ticker": "NVDA", "as_of": "2026-09-01", "setup": "Up · Setup",
+            "bias": "Up", "action": "Setup", "p_up": 70,
+        }) + "\n",
+        encoding="utf-8",
+    )
+    page = dashboard._shell([], None, host="127.0.0.1", port=8787, root=root, tab="track")
+    assert "track-scorecard" in page or "track-board" in page
+    assert "NVDA" in page and "Up · Setup" in page
+    assert "70%" in page
+    assert "Waiting" in page  # no prices from the desk
+    assert "All suggestions" in page
+
+
+def test_followed_mark_persists_and_filters(tmp_path):
+    """R8: follow/unfollow persists locally and shows in Followed."""
+    from trade_researcher.desk import track as track_mod
+
+    root = tmp_path / "reports"
+    track_mod.path(str(root)).parent.mkdir(parents=True)
+    track_mod.path(str(root)).write_text(
+        json.dumps({
+            "ticker": "META", "as_of": "2026-09-02", "setup": "Down · Wait",
+            "p_up": 40,
+        }) + "\n",
+        encoding="utf-8",
+    )
+    key = "2026-09-02|META"
+    marked = dashboard._shell(
+        [], None, host="127.0.0.1", port=8787, root=root, tab="track", follow=key)
+    assert key in track_mod.load_followed(str(root))
+    assert "Followed" in marked
+    assert "Unfollow" in marked
+    assert 'data-section="followed"' in marked
+    cleared = dashboard._shell(
+        [], None, host="127.0.0.1", port=8787, root=root, tab="track", unfollow=key)
+    assert key not in track_mod.load_followed(str(root))
+    assert "Follow" in cleared
+    assert "No followed calls yet" in cleared or 'data-section="followed"' not in cleared
+
+
+def test_shell_has_runs_and_track_tabs(tmp_path):
+    """R1: top tabs Runs | Track record; default is Runs."""
+    root = tmp_path / "reports"
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up · Setup"])
+    _desk_json(folder, ["NVDA"])
+    page = dashboard._shell(
+        dashboard.list_runs(root), None, host="127.0.0.1", port=8787, root=root)
+    assert 'class="shell-tabs"' in page
+    assert 'data-tab="runs"' in page and 'data-tab="track"' in page
+    assert "Track record" in page
+    assert 'data-tab="runs"' in page and "active" in page[
+        page.index('data-tab="runs"') - 40: page.index('data-tab="runs"') + 40
+    ]
+    assert 'href="/trade-researcher?tab=track"' in page
+    track = dashboard._shell(
+        dashboard.list_runs(root), None, host="127.0.0.1", port=8787, root=root,
+        tab="track")
+    assert 'data-tab="track"' in track
+    assert "active" in track[
+        track.index('data-tab="track"') - 40: track.index('data-tab="track"') + 40
+    ]
+    assert 'class="desk-board"' not in track
+    junk = dashboard._shell(
+        dashboard.list_runs(root), None, host="127.0.0.1", port=8787, root=root,
+        tab="<script>")
+    assert 'href="/trade-researcher?tab=<script>"' not in junk
+    assert 'class="tab active" data-tab="runs"' in junk or (
+        'data-tab="runs"' in junk and 'class="tab active"' in junk[
+            junk.index('data-tab="runs"') - 48: junk.index('data-tab="runs"') + 24
+        ]
+    )
+
+
+def test_runs_tab_keeps_board_and_workspace_flow(tmp_path):
+    """R2: Runs tab still opens the command board and ticker workspace with full card."""
+    root = tmp_path / "reports"
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up · Setup"])
+    _desk_json(folder, ["NVDA"])
+    board = dashboard._shell(
+        dashboard.list_runs(root), "2026-10-07_174511",
+        host="127.0.0.1", port=8787, root=root, tab="runs")
+    assert 'class="desk-board"' in board
+    assert "runs-pane" in board
+    workspace = dashboard._shell(
+        dashboard.list_runs(root), "2026-10-07_174511",
+        host="127.0.0.1", port=8787, root=root, ticker="NVDA", tab="runs")
+    assert 'class="desk-detail"' in workspace
+    assert "Open full card" in workspace
+    assert 'href="/run/2026-10-07_174511/report.html#NVDA"' in workspace

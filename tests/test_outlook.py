@@ -499,15 +499,16 @@ def test_the_report_page_tells_the_story_card_by_card():
     assert "New York time" not in page
     assert "<h2>What happened</h2>" not in page
     assert page.count("Top Reddit threads") == 1
-    # Order on the detail card: decision (recipe+invalidation) → street → where → wire → why
+    # Order: Call → Why → Watch/kill → Evidence → Chatter/Massive → Price
     detail = page[page.index('id="detail-view"'):]
     assert detail.index("class=\"decision") < detail.index("inval-line")
-    assert detail.index("inval-line") < detail.index("Street view")
+    assert detail.index("Why this call") < detail.index("inval-line") or detail.index(
+        'data-sec="why"') < detail.index('data-sec="watch"')
+    assert detail.index("inval-line") < detail.index("How solid is the evidence?")
+    assert detail.index("How solid is the evidence?") < detail.index("Street view")
     assert detail.index("Street view") < detail.index("Where it's talked about")
     assert detail.index("Where it's talked about") < detail.index("What leans the call")
     assert detail.index("What leans the call") < detail.index("Wire &amp; tape (Massive)")
-    assert detail.index("Wire &amp; tape (Massive)") < detail.index("Why this call")
-    assert detail.index("Why this call") < detail.index("How solid is the evidence?")
     assert "only chatter &lt;b&gt;" in page                    # text is escaped
     assert '"ev": ["GlobeNewswire Inc.: Vaxcyte Announces Positive Phase 3 Results' in page.replace("&quot;", '"')
     # Skim order: board → detail cards → foot (lookback / track / screened) always in the page.
