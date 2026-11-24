@@ -118,7 +118,7 @@ def main(
     once: bool = typer.Option(False, "--once", help="With --watch: one pass, wait for its desk runs, then exit"),
     review: bool = typer.Option(False, "--review", help="Check saved calls against what the stocks did, then exit"),
     dashboard: bool = typer.Option(False, "--dashboard", help="Open Trade Researcher on localhost "
-                                                              "(http://127.0.0.1:8787/trade-researcher)"),
+                                                              "(http://127.0.0.1:8787/dashboard)"),
     deep: int = typer.Option(5, "--top", "--deep", min=1,
                              help="With no tickers: how many of the scan's best finds get a full "
                                   "desk run (default 5; --deep is an alias; the rest land in Also checked)"),
@@ -417,13 +417,15 @@ def print_card(card, blip: str = "") -> None:
 
 
 def _open(folder) -> None:
-    """Open the run's page in the browser (set CATALYST_NO_BROWSER=1 to skip)."""
+    """Print dashboard + folder paths; open the report page (NO_BROWSER skips the browser)."""
     from trade_researcher.desk.dashboard import home_url
 
     page = folder / "report.html"
-    console.print(f"[bold]Report page:[/bold] {page}")
-    console.print(f"[dim]Trade Researcher (localhost):[/dim] {home_url()} "
-                  f"(run [bold]trade-researcher --dashboard[/bold])")
+    console.print(f"[bold]Folder:[/bold] {folder.resolve()}")
+    console.print(f"[bold]Dashboard:[/bold] {home_url()} "
+                  f"(run [bold]trade-researcher --dashboard[/bold]; "
+                  f"Full detail tab lists summary.md and the other run files)")
+    console.print(f"[dim]Report page:[/dim] {page}")
     if not setting("NO_BROWSER"):
         import webbrowser
 

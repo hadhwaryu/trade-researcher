@@ -1,9 +1,12 @@
 """Localhost dashboard for Trade Researcher reports.
 
-Serves ``http://127.0.0.1:8787/trade-researcher`` (default): two-pane desk chrome —
-runs on the left, the signal board (from ``desk.json``) or detail pane on the
-right; full card via ``report.html``. No extra packages — stdlib ``http.server``
-only. The ``datalish`` console script is a thin alias.
+Serves ``http://127.0.0.1:8787/dashboard`` (default): tabs Runs | Track record |
+Full detail. Runs: two-pane desk (run list + signal board / ticker workspace from
+``desk.json``). Full detail (also ``/detail``): date → run folder → file tree for
+every saved report. Full card via ``report.html``. Legacy paths
+``/trade-researcher``, ``/datalish``, ``/catalyst-desk`` still open the desk.
+No extra packages — stdlib ``http.server`` only. The ``datalish`` console script
+is a thin alias.
 """
 
 from __future__ import annotations
@@ -30,12 +33,15 @@ from trade_researcher.desk.schedule import MT as _SCHEDULE_MT, SLOTS as _SCHEDUL
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8787
-DASHBOARD_PATH = "/trade-researcher"
+DASHBOARD_PATH = "/dashboard"
+DETAIL_PATH = "/detail"
 _MT = ZoneInfo("America/Denver")
 _SHELL_PATHS = frozenset({
-    "/", "/datalish", "/datalish/",
-    DASHBOARD_PATH, f"{DASHBOARD_PATH}/",
-    # Old bookmarks from before the rename.
+    "/", DASHBOARD_PATH, f"{DASHBOARD_PATH}/",
+    DETAIL_PATH, f"{DETAIL_PATH}/",
+    # Legacy bookmarks.
+    "/trade-researcher", "/trade-researcher/",
+    "/datalish", "/datalish/",
     "/catalyst-desk", "/catalyst-desk/",
 })
 _PILL_RE = re.compile(
@@ -269,21 +275,150 @@ def _main_pane(root: Path | None, chosen: str | None, ticker: str | None) -> str
     return f'<div class="desk-main">{board}{script}</div>'
 
 
+_ALLOWED_RUN_FILE_SUFFIXES = frozenset({".html", ".htm", ".md", ".json", ".txt", ".csv"})
+_SAFE_RUN_FILE_NAME = re.compile(
+    r"^[A-Za-z0-9._^=+-]+\.(html|htm|md|json|txt|csv)$", re.IGNORECASE)
+_BATCH_FILE_ORDER = ("summary.md", "report.html", "desk.json", "run.json")
+
+
+def list_run_files(folder: Path | None) -> list[dict]:
+    """Safe files in a run folder for the Full detail tab (name + short label)."""
+    if folder is None or not folder.is_dir():
+        return []
+    found: dict[str, dict] = {}
+    for path in folder.iterdir():
+        if not path.is_file():
+            continue
+        name = path.name
+        if ".." in name or not _SAFE_RUN_FILE_NAME.fullmatch(name):
+            continue
+        if path.suffix.lower() not in _ALLOWED_RUN_FILE_SUFFIXES:
+            continue
+        found[name] = {"name": name, "label": _run_file_label(name)}
+    out: list[dict] = []
+    for name in _BATCH_FILE_ORDER:
+        if name in found:
+            out.append(found.pop(name))
+    for name in sorted(found):
+        out.append(found[name])
+    return out
+
+
+def _run_file_label(name: str) -> str:
+    known = {
+        "summary.md": "Batch summary",
+        "report.html": "Full report",
+        "desk.json": "Desk board data",
+        "run.json": "Run payload",
+    }
+    if name in known:
+        return known[name]
+    stem, _, suffix = name.rpartition(".")
+    low = suffix.lower()
+    if low == "md":
+        return f"{stem} notes"
+    if low in ("html", "htm"):
+        return f"{stem} card"
+    return name
+
+
 def _normalize_tab(tab: str | None) -> str:
-    """Only ``runs`` and ``track`` are real tabs; anything else falls back to Runs."""
+    """Only ``runs``, ``track``, and ``detail`` are real tabs; anything else → Runs."""
     if tab == "track":
         return "track"
+    if tab == "detail":
+        return "detail"
     return "runs"
 
 
 def _shell_tabs_html(*, active: str) -> str:
     runs_on = " active" if active == "runs" else ""
     track_on = " active" if active == "track" else ""
+    detail_on = " active" if active == "detail" else ""
     return (
         f'<nav class="shell-tabs" aria-label="Desk sections">'
         f'<a class="tab{runs_on}" data-tab="runs" href="{DASHBOARD_PATH}?tab=runs">Runs</a>'
         f'<a class="tab{track_on}" data-tab="track" href="{DASHBOARD_PATH}?tab=track">'
-        f'Track record</a></nav>'
+        f'Track record</a>'
+        f'<a class="tab{detail_on}" data-tab="detail" href="{DASHBOARD_PATH}?tab=detail">'
+        f'Full detail</a></nav>'
+    )
+
+
+def _reports_tree_html(*, root: Path | None, runs: list[dict]) -> str:
+    """Full detail body: reports root → dates → run folders → files."""
+    if root is None:
+        return (
+            '<div class="files-pane"><h2>Full detail</h2>'
+            '<p class="empty">No reports folder. Run <code>trade-researcher</code> '
+            "and refresh.</p></div>"
+        )
+    root_bit = (
+        f'<p class="folder-path">Reports root: '
+        f'<code>{_escape(str(root.resolve()))}</code></p>'
+    )
+    reported = [r for r in runs if r.get("has_report")]
+    if not reported:
+        return (
+            f'<div class="files-pane"><h2>Full detail</h2>{root_bit}'
+            '<p class="empty">No saved reports yet. Run <code>trade-researcher</code> '
+            "and refresh.</p></div>"
+        )
+    by_day: dict[str, list[dict]] = {}
+    for row in reported:
+        by_day.setdefault(str(row.get("as_of") or ""), []).append(row)
+    day_blocks: list[str] = []
+    for day in sorted(by_day, reverse=True):
+        if not day:
+            continue
+        run_blocks: list[str] = []
+        day_runs = sorted(
+            by_day[day],
+            key=lambda r: str(r.get("clock") or ""),
+            reverse=True,
+        )
+        for row in day_runs:
+            run_id = str(row["id"])
+            folder = run_folder(root, run_id)
+            files = list_run_files(folder)
+            file_rows = []
+            for item in files:
+                href = f"/run/{_quote_run(run_id)}/{quote(item['name'], safe='')}"
+                file_rows.append(
+                    f'<li><a href="{_escape(href)}">{_escape(item["name"])}</a>'
+                    f'<span class="file-label">{_escape(item["label"])}</span></li>'
+                )
+            files_html = (
+                f'<ul class="run-files">{"".join(file_rows)}</ul>'
+                if file_rows
+                else '<p class="empty">No readable files in this run folder.</p>'
+            )
+            folder_bit = ""
+            if folder is not None:
+                folder_bit = (
+                    f'<p class="folder-path">On disk: '
+                    f'<code>{_escape(str(folder.resolve()))}</code></p>'
+                )
+            tickers = ", ".join(str(t) for t in (row.get("tickers") or [])[:8])
+            if len(row.get("tickers") or []) > 8:
+                tickers += "…"
+            meta = _escape(row.get("label") or run_id)
+            if tickers:
+                meta = f"{meta} · {_escape(tickers)}"
+            run_blocks.append(
+                f'<li class="tree-run"><details open>'
+                f'<summary><span class="run-id">{_escape(run_id)}</span>'
+                f'<span class="meta">{meta}</span></summary>'
+                f"{folder_bit}{files_html}</details></li>"
+            )
+        day_blocks.append(
+            f'<li class="tree-day"><details open>'
+            f"<summary>{_escape(day)}</summary>"
+            f'<ul class="tree-runs">{"".join(run_blocks)}</ul></details></li>'
+        )
+    return (
+        f'<div class="files-pane"><h2>Full detail</h2>{root_bit}'
+        f'<ul class="tree-days">{"".join(day_blocks)}</ul></div>'
     )
 
 
@@ -339,7 +474,8 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
     for when in days:
         active = " active" if when == active_day else ""
         rows.append(
-            f'<a class="day{active}" href="{DASHBOARD_PATH}?tab=runs&amp;day={when}">{_escape(when)}</a>'
+            f'<a class="day{active}" href="{DASHBOARD_PATH}?tab=runs&amp;day={when}">'
+            f'{_escape(when)}</a>'
         )
         if when != active_day:
             continue
@@ -392,6 +528,8 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
     tabs = _shell_tabs_html(active=active_tab)
     if active_tab == "track":
         body_main = _track_pane_html(root=root)
+    elif active_tab == "detail":
+        body_main = _reports_tree_html(root=root, runs=runs)
     else:
         body_main = f"""<div class="desk">
   <aside class="runs-pane">
@@ -439,6 +577,55 @@ header .meta {{ color: var(--ink-muted); font-size: 1rem; }}
 .shell-tabs .tab.active {{ color: var(--ink); border-bottom-color: var(--ink); }}
 .track-pane {{
   flex: 1; min-height: 0; overflow: auto; padding: 18px 22px 48px; background: var(--bg);
+}}
+.files-pane {{
+  flex: 1; min-height: 0; overflow: auto; padding: 18px 22px 48px; background: var(--bg);
+}}
+.files-pane h2 {{
+  margin: 0 0 10px; font-size: 1.05rem; font-weight: 650; color: var(--ink);
+}}
+.files-pane .folder-path {{
+  margin: 0 0 12px; color: var(--ink-muted); font-size: 0.92rem; word-break: break-all;
+}}
+.files-pane .folder-path code {{
+  font-size: 0.88rem; color: var(--ink);
+}}
+.files-pane ul.tree-days,
+.files-pane ul.tree-runs,
+.files-pane ul.run-files {{
+  list-style: none; margin: 0; padding: 0;
+}}
+.files-pane li.tree-day {{ margin: 0 0 14px; }}
+.files-pane li.tree-run {{ margin: 8px 0 8px 12px; }}
+.files-pane .tree-day > details > summary,
+.files-pane .tree-run > details > summary {{
+  cursor: pointer; font-weight: 650; color: var(--ink); list-style: none;
+  display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline;
+}}
+.files-pane .tree-day > details > summary::-webkit-details-marker,
+.files-pane .tree-run > details > summary::-webkit-details-marker {{ display: none; }}
+.files-pane .tree-day > details > summary::before,
+.files-pane .tree-run > details > summary::before {{
+  content: "▸ "; color: var(--ink-muted); font-weight: 400;
+}}
+.files-pane .tree-day > details[open] > summary::before,
+.files-pane .tree-run > details[open] > summary::before {{ content: "▾ "; }}
+.files-pane .tree-run .run-id {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92rem; }}
+.files-pane .tree-run .meta {{ color: var(--ink-muted); font-weight: 400; font-size: 0.92rem; }}
+.files-pane ul.run-files {{
+  margin: 4px 0 8px 18px; display: flex; flex-direction: column; gap: 4px;
+}}
+.files-pane ul.run-files li {{
+  display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline;
+  padding: 6px 0; border-bottom: 1px solid var(--line);
+}}
+.files-pane ul.run-files a {{
+  font-weight: 650; color: var(--ink); text-decoration: underline;
+  text-underline-offset: 2px;
+}}
+.files-pane ul.run-files .file-label {{
+  color: var(--ink-muted); font-size: 0.92rem;
 }}
 .track-pane h2 {{
   font-size: 16px; font-weight: 650; margin: 24px 0 10px; color: var(--ink);
@@ -649,7 +836,14 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg)
 .desk-detail li {{ margin: 5px 0; line-height: 1.45; }}
 .desk-detail .workspace-suggestions ul {{ margin: 0; padding-left: 1.15rem; }}
 .desk-back {{ margin: 0 0 14px; font-size: 14px; }}
-.desk-back a, a.full-card {{ color: var(--up); }}
+.desk-back a, a.full-card, .desk-detail a {{ color: var(--up); }}
+.desk-detail .related {{
+  display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 10px 0 0;
+  font-size: 13px; align-items: baseline;
+}}
+.desk-detail .related a {{ font-weight: 600; text-decoration: none; }}
+.desk-detail .related a:hover {{ text-decoration: underline; }}
+.desk-detail .workspace-mosaic a {{ font-weight: 650; }}
 .empty {{
   margin: 32px 0; padding: 0; text-align: left; color: var(--ink-muted); max-width: 32rem;
   font-size: 16px; line-height: 1.5;
@@ -731,6 +925,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
             selected_slot = (qs.get("slot") or [None])[0]
             ticker = (qs.get("ticker") or [None])[0]
             tab = (qs.get("tab") or [None])[0]
+            if path.rstrip("/") == DETAIL_PATH:
+                tab = "detail"
             from trade_researcher.desk.schedule import load_slots
             slots = load_slots(str(self.root))
             body = _shell(runs, selected, host=self.host, port=self.port, day=day, slots=slots,
