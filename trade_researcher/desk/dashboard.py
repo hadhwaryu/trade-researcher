@@ -257,11 +257,56 @@ def _main_pane(root: Path | None, chosen: str | None, ticker: str | None) -> str
     return f'<div class="desk-main">{board}{script}</div>'
 
 
+def _normalize_tab(tab: str | None) -> str:
+    """Only ``runs`` and ``track`` are real tabs; anything else falls back to Runs."""
+    if tab == "track":
+        return "track"
+    return "runs"
+
+
+def _shell_tabs_html(*, active: str) -> str:
+    runs_on = " active" if active == "runs" else ""
+    track_on = " active" if active == "track" else ""
+    return (
+        f'<nav class="shell-tabs" aria-label="Desk sections">'
+        f'<a class="tab{runs_on}" data-tab="runs" href="{DASHBOARD_PATH}?tab=runs">Runs</a>'
+        f'<a class="tab{track_on}" data-tab="track" href="{DASHBOARD_PATH}?tab=track">'
+        f'Track record</a></nav>'
+    )
+
+
+def _track_pane_html(*, root: Path | None) -> str:
+    """Track tab body: scorecard from local calls.jsonl + followed marks (no live prices)."""
+    from trade_researcher.desk import track as track_mod
+
+    results_dir = str(root) if root is not None else ""
+    rows = track_mod.scorecard_rows(results_dir) if results_dir else []
+    body = track_mod.scorecard_html(rows, board_path=DASHBOARD_PATH)
+    return f'<div class="track-pane">{body}</div>'
+
+
+def _apply_follow_query(root: Path | None, *, follow: str | None, unfollow: str | None) -> None:
+    """Persist followed marks from query params; ignore unsafe keys."""
+    if root is None:
+        return
+    from trade_researcher.desk import track as track_mod
+
+    if follow:
+        track_mod.set_followed(str(root), follow, followed=True)
+    if unfollow:
+        track_mod.set_followed(str(root), unfollow, followed=False)
+
+
 def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
            day: str | None = None, slots: list[dict] | None = None,
            selected_slot: str | None = None, root: Path | None = None,
-           ticker: str | None = None, today: str | None = None) -> str:
+           ticker: str | None = None, today: str | None = None,
+           tab: str | None = None, follow: str | None = None,
+           unfollow: str | None = None) -> str:
     del host, port  # URL lives in the address bar; keep the header human.
+    active_tab = _normalize_tab(tab)
+    if active_tab == "track":
+        _apply_follow_query(root, follow=follow, unfollow=unfollow)
     if today is not None and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", today):
         today = None
     raw_slots = list(slots or [])
@@ -297,7 +342,7 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
     for when in days:
         active = " active" if when == active_day else ""
         rows.append(
-            f'<a class="day{active}" href="{DASHBOARD_PATH}?day={when}">{_escape(when)}</a>'
+            f'<a class="day{active}" href="{DASHBOARD_PATH}?tab=runs&amp;day={when}">{_escape(when)}</a>'
         )
         if when != active_day:
             continue
@@ -316,7 +361,7 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
                 when_label = f"{item['label']} · {names}" if names and mix else item["label"]
                 n = len(item["tickers"])
                 rows.append(
-                    f'<a class="run{on}" href="{DASHBOARD_PATH}?run={_quote_run(item["id"])}" '
+                    f'<a class="run{on}" href="{DASHBOARD_PATH}?tab=runs&amp;run={_quote_run(item["id"])}" '
                     f'title="{_escape(item["id"])}">'
                     f'<span class="when">{_escape(when_label)}</span>'
                     f'<span class="mix">{_escape(sub)}</span>'
@@ -326,7 +371,7 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
                 stamp = f'{item["date"]}T{item["slot"]}'
                 word = "missed" if item["status"] == "missed" else "failed"
                 rows.append(
-                    f'<a class="run missed" href="{DASHBOARD_PATH}?slot={_escape(stamp)}">'
+                    f'<a class="run missed" href="{DASHBOARD_PATH}?tab=runs&amp;slot={_escape(stamp)}">'
                     f'{_escape(item["slot"])} {word}</a>'
                 )
     if missed_hit:
@@ -347,6 +392,19 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
         )
     else:
         header_meta = "No report selected"
+    tabs = _shell_tabs_html(active=active_tab)
+    if active_tab == "track":
+        body_main = _track_pane_html(root=root)
+    else:
+        body_main = f"""<div class="desk">
+  <aside class="runs-pane">
+    <h2>Runs</h2>
+    <div class="runs">
+      {"".join(rows) if rows else '<p class="empty" style="padding:12px 8px">No saved reports yet.</p>'}
+    </div>
+  </aside>
+  <div class="frame">{iframe}</div>
+</div>"""
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -370,6 +428,36 @@ header .brand {{
 }}
 header .brand span {{ color: var(--brand); }}
 header .meta {{ color: var(--ink-muted); font-size: 1rem; }}
+.shell-tabs {{
+  flex: 0 0 auto; display: flex; gap: 4px 18px; padding: 0 22px;
+  border-bottom: 1px solid var(--line); background: var(--bg);
+}}
+.shell-tabs .tab {{
+  display: inline-block; padding: 10px 2px 12px; text-decoration: none;
+  color: var(--ink-muted); font-size: 15px; font-weight: 650;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}}
+.shell-tabs .tab:hover {{ color: var(--ink); }}
+.shell-tabs .tab.active {{ color: var(--ink); border-bottom-color: var(--ink); }}
+.track-pane {{
+  flex: 1; min-height: 0; overflow: auto; padding: 18px 22px 48px; background: var(--bg);
+}}
+.track-pane h2 {{
+  font-size: 16px; font-weight: 650; margin: 24px 0 10px; color: var(--ink);
+}}
+.track-pane h2:first-child {{ margin-top: 0; }}
+.track-board {{
+  width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.4;
+  table-layout: fixed;
+}}
+.track-board th, .track-board td {{
+  border-bottom: 1px solid var(--line); padding: 10px 8px; text-align: left;
+  vertical-align: top; overflow-wrap: anywhere;
+}}
+.track-board th {{
+  font-size: 13px; font-weight: 650; color: var(--ink-muted);
+}}
+.track-board a.follow-toggle {{ color: var(--up); }}
 .schedule-strip {{
   display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline;
   margin-left: auto; font-size: .9rem; font-variant-numeric: tabular-nums;
@@ -444,13 +532,19 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg)
 .desk-board td.setup {{
   font-size: 16px; line-height: 1.35; overflow-wrap: anywhere;
 }}
-.desk-board .call-metrics {{ overflow-wrap: anywhere; }}
+.desk-board .usable,
+.desk-board td.bias,
+.desk-board td.action,
+.desk-board td.gaps {{
+  overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+}}
 .desk-board .why {{
   white-space: normal; line-height: 1.4; font-family: var(--font-ui);
   overflow-wrap: anywhere;
 }}
 .desk-board .kill-line {{
-  color: var(--ink-muted); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere;
+  color: var(--ink-muted); font-size: 13px; line-height: 1.35; margin-top: 6px;
+  overflow-wrap: anywhere;
 }}
 .desk-board tr.desk-pick:hover td {{ background: var(--accent-soft); }}
 .desk-board .mosaic-under {{
@@ -491,13 +585,24 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg)
 }}
 .desk-detail section {{ margin: 0 0 28px; }}
 .desk-detail .massive .tape {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px 18px; }}
+.desk-detail .workspace-call,
 .desk-detail .workspace-judgment,
+.desk-detail .workspace-why,
+.desk-detail .workspace-watch,
+.desk-detail .workspace-gaps,
 .desk-detail .workspace-mosaic,
 .desk-detail .workspace-scenarios,
 .desk-detail .workspace-suggestions,
 .desk-detail .sentiment,
 .desk-detail .gaps {{
   margin: 0 0 28px; padding-bottom: 8px; border-bottom: 1px solid var(--line);
+}}
+.desk-detail .workspace-call ul,
+.desk-detail .workspace-why ul,
+.desk-detail .workspace-watch ul,
+.desk-detail .workspace-gaps ul,
+.desk-detail .mosaic-bullets {{
+  margin: 0; padding-left: 1.15rem;
 }}
 .desk-detail .mosaic-row {{
   display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
@@ -551,23 +656,15 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg)
   <div class="meta">{header_meta}</div>
   {schedule_strip}
 </header>
-<div class="desk">
-  <aside class="runs-pane">
-    <h2>Runs</h2>
-    <div class="runs">
-      {"".join(rows) if rows else '<p class="empty" style="padding:12px 8px">No saved reports yet.</p>'}
-    </div>
-  </aside>
-  <div class="frame">{iframe}</div>
-</div>
+{tabs}
+{body_main}
 </body>
 </html>
 """
 
 
 def _escape(text: str) -> str:
-    return (text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-            .replace('"', "&quot;"))
+    return html.escape(str(text), quote=True)
 
 
 class DashboardHandler(BaseHTTPRequestHandler):
@@ -591,10 +688,14 @@ class DashboardHandler(BaseHTTPRequestHandler):
             day = (qs.get("day") or [None])[0]
             selected_slot = (qs.get("slot") or [None])[0]
             ticker = (qs.get("ticker") or [None])[0]
+            tab = (qs.get("tab") or [None])[0]
+            follow = (qs.get("follow") or [None])[0]
+            unfollow = (qs.get("unfollow") or [None])[0]
             from trade_researcher.desk.schedule import load_slots
             slots = load_slots(str(self.root))
             body = _shell(runs, selected, host=self.host, port=self.port, day=day, slots=slots,
-                          selected_slot=selected_slot, root=self.root, ticker=ticker).encode("utf-8")
+                          selected_slot=selected_slot, root=self.root, ticker=ticker,
+                          tab=tab, follow=follow, unfollow=unfollow).encode("utf-8")
             self._send(200, "text/html; charset=utf-8", body)
             return
 

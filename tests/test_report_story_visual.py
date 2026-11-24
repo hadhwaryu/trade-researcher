@@ -89,13 +89,35 @@ def test_full_card_first_viewport_is_call_then_kill():
     evidence = full.index("How solid is the evidence?")
     timeline = full.index("When it showed up")
     price = full.index("What the price has done")
-    assert head < setup < metrics < kill < street < evidence
+    assert head < setup < metrics < kill < evidence
     assert kill < timeline < price
+    assert kill < street  # Street lives under Chatter / Massive after Watch
     chunk = full[metrics:kill]
     assert "bias" in chunk.lower()
     assert "action" in chunk.lower()
     assert "chance" in chunk.lower() or "%" in chunk
-    assert "close above $72" in full[kill:street]
+    assert "close above $72" in full[kill:evidence]
+
+
+def test_full_card_point_form_section_hierarchy():
+    """desk-researcher-ux R9: call → why → watch → evidence → chatter → price; fields kept."""
+    page = render([_result()], "2026-10-06")
+    full = _full_card(page)
+    order = ("call", "why", "watch", "evidence", "chatter", "price")
+    positions = []
+    for sec in order:
+        marker = f'data-sec="{sec}"'
+        assert marker in full, f"missing section {sec}"
+        positions.append(full.index(marker))
+    assert positions == sorted(positions)
+    assert "call-metrics" in full
+    assert "close above $72" in full
+    assert "Street view" in full
+    assert "How solid is the evidence?" in full
+    assert "Wire &amp; tape" in full or "Massive" in full
+    assert "What the price has done" in full
+    # Chance/bias/action still present and not invented.
+    assert "bias" in full.lower() and "action" in full.lower()
 
 
 def test_chapter_nav_sticky_and_scroll_highlight():
@@ -178,7 +200,7 @@ def test_full_card_polish_readable_measure_no_horizontal_clip():
     """desk-run-landing R7/R8: story measure, wrapping grids, fields kept."""
     page = render([_result()], "2026-10-06")
     full = _full_card(page)
-    assert 'class="card-story"' in full
+    assert 'class="card-story' in full
     css = html_report._CSS.replace(" ", "")
     assert ".card-story{" in css
     assert "minmax(0,1fr)" in css

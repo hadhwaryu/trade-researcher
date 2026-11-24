@@ -478,12 +478,12 @@ def render_board(desk: dict[str, Any], *, run_id: str = "",
         earn = row.get("earnings") or "—"
         trigger = row.get("trigger") or "—"
         kill = (row.get("invalidation") or "").strip()
-        kill_cell = _escape(kill) if kill else "—"
-        metrics = (
-            f'{_escape(row.get("usable") or "—")} · '
-            f'bias {_escape(row.get("bias") or "—")} · '
-            f'action {_escape(row.get("action") or "—")}'
+        kill_bit = (
+            f'<div class="kill-line">{_escape(kill)}</div>' if kill else ""
         )
+        usable = _escape(row.get("usable") or "—")
+        bias = _escape(row.get("bias") or "—")
+        action = _escape(row.get("action") or "—")
         mosaic = (
             f'<div class="mosaic-under" data-edge="tape">'
             f'{_mosaic_chip("Rel vol", rel, gap=rel == "—")}'
@@ -495,7 +495,6 @@ def render_board(desk: dict[str, Any], *, run_id: str = "",
             f'{_mosaic_cue_chip(massive.get("shorts"), label="Shorts", gap=not available)}'
             f'{_mosaic_cue_chip(massive.get("peers"), label="Peers", gap=not available)}'
             f'{_mosaic_chip("Sentiment", sentiment)}'
-            f'{_mosaic_chip("Gaps", gaps_mark, gap=gaps_mark == "—")}'
             f"</div>"
         )
         body.append(
@@ -505,16 +504,19 @@ def render_board(desk: dict[str, Any], *, run_id: str = "",
             f'<td class="num">{_escape(row.get("price") or "—")}</td>'
             f'<td class="{_move_class(row.get("today"))}">{_escape(row.get("today") or "—")}</td>'
             f'<td class="setup">{_escape(row.get("decision") or "—")}</td>'
-            f'<td class="call-metrics">{metrics}</td>'
-            f'<td class="why">{why_cell}</td>'
-            f'<td class="kill-line">{kill_cell}</td>'
+            f'<td class="usable">{usable}</td>'
+            f'<td class="bias">{bias}</td>'
+            f'<td class="action">{action}</td>'
+            f'<td class="gaps num">{_escape(gaps_mark)}</td>'
+            f'<td class="why">{why_cell}{kill_bit}</td>'
             f"</tr>"
         )
     table = (
         '<table class="desk-board"><thead><tr>'
         '<th class="num">#</th><th>Ticker</th>'
         '<th class="num">Price</th><th class="num">Today</th>'
-        '<th>Decision</th><th>Usable</th><th>Why</th><th>Kill</th>'
+        '<th>Decision</th><th>Usable</th><th>Bias</th><th>Action</th>'
+        '<th class="num">Gaps</th><th>Why</th>'
         f"</tr></thead><tbody>{''.join(body)}</tbody></table>"
     )
     return _overview_html(desk) + table
@@ -610,15 +612,15 @@ def _suggestions_html(suggestions: list[dict[str, Any]], *, row: dict[str, Any] 
 
 
 def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "") -> str:
-    """Ticker workspace HTML from desk.json: judgment, Massive mosaic, scenarios, suggestions."""
+    """Ticker workspace: Call → Why → Watch/kill → Gaps → Massive → Scenarios (bullets)."""
     row = _ticker_row(desk, ticker)
     if not row:
         return f'<div class="empty">No desk detail for {_escape(ticker)}.</div>'
-    gates = []
+    gate_items = []
     for g in row.get("gates") or []:
-        gates.append(
-            f'<div class="gate"><b>{_escape(g.get("name"))}</b> '
-            f'{_escape(g.get("mark"))} {_escape(g.get("detail"))}</div>'
+        gate_items.append(
+            f'<li><b>{_escape(g.get("name"))}</b> '
+            f'{_escape(g.get("mark"))} {_escape(g.get("detail"))}</li>'
         )
     board = []
     for r in row.get("board") or []:
@@ -660,23 +662,11 @@ def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "") -> str
         _mosaic_chip("News", strip.get("news_since_last_run_label") or "—",
                      gap=not strip.get("news_since_last_run_label")),
     ]
-    range_html = (
-        f'<div class="stat"><div class="k">Session range</div>'
-        f'<div class="v">{_escape(strip.get("session_range") or "—")}</div></div>'
-    )
-    news_html = (
-        f'<div class="stat"><div class="k">News since last run</div>'
-        f'<div class="v">{_escape(strip.get("news_since_last_run_label") or "—")}</div></div>'
-    )
     peer_bits = []
     for p in strip.get("peers") or []:
         peer_bits.append(
             f'{_escape(p.get("ticker") or "")} {_escape(_pct_or_gap(p.get("ret_5d_pct")))}'
         )
-    peers_html = (
-        f'<p class="small"><b>Peers</b>: {", ".join(peer_bits)}</p>'
-        if peer_bits else '<p class="small muted">Peers: —</p>'
-    )
     stories = []
     for s in massive.get("stories") or []:
         title = _escape(s.get("title") or "")
@@ -689,16 +679,25 @@ def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "") -> str
             f'<li>{_escape(s.get("date"))}: {_escape(s.get("title"))} '
             f'[{_escape(", ".join(s.get("tags") or []))}]</li>'
         )
-    tape_extra = ""
-    if available:
-        tape_extra = (
-            (f'<p class="small"><b>Stories</b></p><ul>{"".join(stories)}</ul>' if stories else "")
-            + (f'<p class="small"><b>Deals</b></p><ul>{"".join(deals)}</ul>' if deals else "")
-        )
+    mosaic_list = (
+        f'<ul class="mosaic-bullets">'
+        f'<li>Rel vol: {_escape(row.get("rel_volume") or "—")}</li>'
+        f'<li>5D: {_escape(row.get("ret_5d") or "—")}</li>'
+        f'<li>20D: {_escape(row.get("ret_20d") or "—")}</li>'
+        f'<li>Tone: {_escape((None if not available else (massive.get("tone") or {}).get("head")) or "—")}</li>'
+        f'<li>Shorts: {_escape((None if not available else (massive.get("shorts") or {}).get("head")) or "—")}</li>'
+        f'<li>Peers: {_escape((None if not available else (massive.get("peers") or {}).get("head")) or "—")}</li>'
+        f'<li>Session: {_escape(strip.get("session_range") or "—")}</li>'
+        f'<li>News: {_escape(strip.get("news_since_last_run_label") or "—")}</li>'
+        + ("".join(f"<li>Peer tape: {b}</li>" for b in peer_bits) if peer_bits else "")
+        + ("".join(stories) if available and stories else "")
+        + ("".join(deals) if available and deals else "")
+        + "</ul>"
+    )
     mosaic_html = (
-        f'<section class="workspace-mosaic massive"><h2>Massive mosaic</h2>'
+        f'<section class="workspace-mosaic massive"><h2>Massive cues</h2>'
         f'<div class="mosaic-row">{"".join(mosaic_chips)}</div>'
-        f'<div class="tape">{range_html}{news_html}</div>{peers_html}{tape_extra}'
+        f'{mosaic_list}'
         f"</section>"
     )
 
@@ -709,40 +708,50 @@ def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "") -> str
             f'{_escape(ticker)}">Open full card</a></p>'
         )
     why = (row.get("why") or "").strip()
-    expect = _escape(why) if why else "—"
+    why_text = _escape(why) if why else "—"
     sentiment_line = _escape(
         f'{int(row.get("sentiment") or 0):+d} {row.get("sentiment_lean") or "mixed"}'
     )
     kill = (row.get("invalidation") or "").strip()
-    kill_html = (
-        f'<p class="kill-line">Kill: {_escape(kill)}</p>'
-        if kill else '<p class="kill-line muted">Kill: —</p>'
-    )
-    judgment = (
-        f'<section class="workspace-judgment">'
+    kill_text = _escape(kill) if kill else "—"
+    call_html = (
+        f'<section class="workspace-call workspace-judgment">'
+        f'<h2>Call</h2>'
         f'<p class="ticker-call">{_escape(ticker)}</p>'
-        f'<p class="verdict setup">{_escape(row.get("verdict") or "No")}</p>'
-        f'<p class="decision setup">{_escape(row.get("decision") or "—")}</p>'
-        f'<p class="call-metrics">'
-        f'{_escape(row.get("usable") or "—")} · '
-        f'bias {_escape(row.get("bias") or "—")} · '
-        f'action {_escape(row.get("action") or "—")}</p>'
-        f'{kill_html}'
-        f'{"".join(gates)}'
-        f'<p class="expect">{expect}</p>'
-        f'<p class="target">{_escape(row.get("target") or "—")}</p>'
-        f"</section>"
+        f'<ul>'
+        f'<li class="decision setup">{_escape(row.get("decision") or "—")}</li>'
+        f'<li class="call-metrics usable">{_escape(row.get("usable") or "—")}</li>'
+        f'<li>Bias: {_escape(row.get("bias") or "—")}</li>'
+        f'<li>Action: {_escape(row.get("action") or "—")}</li>'
+        f'<li>Verdict: {_escape(row.get("verdict") or "No")}</li>'
+        f'<li>Target: {_escape(row.get("target") or "—")}</li>'
+        f'</ul></section>'
+    )
+    why_items = [f'<li class="expect">{why_text}</li>']
+    why_items.extend(gate_items)
+    if board:
+        why_items.append(f'<li>Sentiment: {sentiment_line}</li>')
+        why_items.extend(board)
+    why_html = (
+        f'<section class="workspace-why"><h2>Why</h2>'
+        f'<ul>{"".join(why_items)}</ul></section>'
+    )
+    watch_html = (
+        f'<section class="workspace-watch"><h2>Watch / kill</h2>'
+        f'<ul><li class="kill-line">{kill_text}</li></ul></section>'
+    )
+    gaps_section = (
+        f'<section class="workspace-gaps gaps"><h2>Gaps</h2>{gaps_html}</section>'
     )
     return (
         f'<section class="desk-detail" data-ticker="{_escape(ticker)}">'
-        f'{judgment}'
+        f'{call_html}'
+        f'{why_html}'
+        f'{watch_html}'
+        f'{gaps_section}'
         f'{mosaic_html}'
         f'{_scenario_diagram_html(list(row.get("scenarios") or []), list(row.get("gates") or []))}'
         f'{_suggestions_html(list(row.get("suggestions") or []), row=row)}'
-        f'<section class="sentiment"><h2>Sentiment board</h2>'
-        f'<p>{sentiment_line}</p>'
-        f'<ul>{"".join(board)}</ul></section>'
-        f'<section class="gaps"><h2>Data gaps</h2>{gaps_html}</section>'
         f'{full_href}'
         f"</section>"
     )

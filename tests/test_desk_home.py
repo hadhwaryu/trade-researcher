@@ -440,7 +440,9 @@ def test_board_primary_columns_and_mosaic_under_ticker():
     assert head, "board must have a thead row"
     headers = re.findall(r"<th[^>]*>(.*?)</th>", head.group(1))
     headers = [re.sub(r"<[^>]+>", "", h).strip() for h in headers]
-    primary = {"#", "Ticker", "Price", "Today", "Decision", "Usable", "Why"}
+    primary = {
+        "#", "Ticker", "Price", "Today", "Decision", "Usable", "Bias", "Action", "Gaps", "Why",
+    }
     assert primary.issubset(set(headers)), f"missing primary headers: {headers}"
     for banned in ("Rel vol", "5D", "20D", "Earn", "Trigger", "Tone", "Shorts", "Peers"):
         assert banned not in headers, f"{banned!r} must not be a primary column"
@@ -454,6 +456,56 @@ def test_board_primary_columns_and_mosaic_under_ticker():
     assert "Tone" in under or "Rel vol" in under
     # No leftover mosaic <td> columns on the primary row.
     assert '<td class="mosaic"' not in html
+
+
+def test_board_row_shows_bias_action_and_gap_count():
+    """desk-researcher-ux R4: bias, action, and gap count are primary cells (escaped)."""
+    import re
+
+    from trade_researcher.desk import desk_home
+
+    rich = _result()
+    rich.state = {
+        "call": {**CALL, "headline": "Why <b>x</b>", "bias": "Up", "action": "Setup"},
+    }
+    gappy = _result()
+    gappy.ticker = "GAPY"
+    gappy.dossier.social["reddit"] = Feed("Reddit", False, {}, note="timed out")
+    desk = desk_home.build([rich, gappy])
+    desk["tickers"][0]["bias"] = "Up<"
+    desk["tickers"][0]["action"] = "Setup>"
+    html = desk_home.render_board(desk)
+    assert ">Bias</th>" in html and ">Action</th>" in html and ">Gaps</th>" in html
+    assert 'class="bias"' in html and "Up&lt;" in html
+    assert 'class="action"' in html and "Setup&gt;" in html
+    assert "<b>x</b>" not in html
+    # Gap count appears as its own primary cell, not only a mosaic chip.
+    row = re.search(r'data-ticker="GAPY".*?</tr>', html, re.S)
+    assert row
+    assert 'class="gaps' in row.group(0)
+    assert re.search(r'class="gaps[^"]*"[^>]*>\s*[1-9]', row.group(0))
+
+
+def test_board_primary_columns_do_not_force_sideways_clip():
+    """desk-researcher-ux R3: primary decision cells wrap; no overflow:hidden on them."""
+    from trade_researcher.desk import dashboard
+
+    page = dashboard._shell([], None, host="127.0.0.1", port=8787)
+    setup_at = page.find(".desk-board td.setup")
+    assert setup_at != -1
+    setup_block = page[setup_at: setup_at + 160]
+    assert "overflow-wrap" in setup_block
+    assert "overflow: hidden" not in setup_block and "overflow:hidden" not in setup_block
+    why_at = page.find(".desk-board .why")
+    assert why_at != -1
+    why_block = page[why_at: why_at + 180]
+    assert "white-space: nowrap" not in why_block and "white-space:nowrap" not in why_block
+    assert "overflow-wrap" in why_block
+    for label in (".desk-board .usable", ".desk-board td.bias", ".desk-board td.action",
+                  ".desk-board td.gaps"):
+        assert label in page
+        block = page[page.find(label): page.find(label) + 140]
+        assert "overflow-wrap" in block
 
 
 def test_board_primary_row_has_no_horizontal_clip_css():
@@ -507,13 +559,45 @@ def test_workspace_has_judgment_mosaic_scenarios():
 
     desk = desk_home.build([_result()])
     html = desk_home.render_detail(desk, "PCVX", run_id="2026-10-06_120000")
-    assert 'class="workspace-judgment"' in html or "workspace-judgment" in html
+    assert 'class="workspace-call"' in html or "workspace-judgment" in html
     assert 'class="workspace-mosaic"' in html or "workspace-mosaic" in html
     assert 'class="workspace-scenarios"' in html or "workspace-scenarios" in html
+
+
+def test_workspace_uses_bullet_researcher_sections():
+    """desk-researcher-ux R5: Call → Why → Watch/kill → Gaps → Massive → Scenarios as bullets."""
+    import re
+
+    from trade_researcher.desk import desk_home
+
+    r = _result()
+    r.state = {"call": {**CALL, "headline": "Why <b>now</b>"}}
+    r.dossier.social["reddit"] = Feed("Reddit", False, {}, note="timed out")
+    desk = desk_home.build([r])
+    html = desk_home.render_detail(desk, "PCVX")
+    order = [
+        ("workspace-call", "Call"),
+        ("workspace-why", "Why"),
+        ("workspace-watch", "Watch"),
+        ("workspace-gaps", "Gaps"),
+        ("workspace-mosaic", "Massive"),
+        ("workspace-scenarios", "Scenarios"),
+    ]
+    positions = []
+    for cls, label in order:
+        assert f'class="{cls}' in html or f'class="{cls}"' in html, f"missing section {cls}"
+        positions.append(html.index(cls))
+        assert f"<h2>{label}" in html or f">{label}</h2>" in html or label in html
+    assert positions == sorted(positions)
+    # Bullet lists, not a single prose dump for Call/Why/Gaps.
+    call_block = re.search(r'class="workspace-call[^"]*"[^>]*>(.*?)</section>', html, re.S)
+    assert call_block and "<ul>" in call_block.group(1) and "<li>" in call_block.group(1)
+    why_block = re.search(r'class="workspace-why[^"]*"[^>]*>(.*?)</section>', html, re.S)
+    assert why_block and "<ul>" in why_block.group(1)
+    assert "Why &lt;b&gt;now&lt;/b&gt;" in html or "&lt;b&gt;now&lt;/b&gt;" in html
+    assert "<b>now</b>" not in html
     assert "scenario-bar" in html or "scenario-path" in html
-    assert "scenario-gates" in html or "gate-mark" in html  # R4: gates frame the path diagram
     assert "Vol crush" in html or "Reclaims" in html
-    assert "Open full card" in html
 
 
 def test_workspace_suggestions_strip_and_empty_scenarios():
