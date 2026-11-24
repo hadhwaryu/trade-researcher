@@ -57,6 +57,8 @@ No new secrets, env vars, or network calls.
 
 User asked to keep building without `plan approved`; build proceeds on this plan.
 
+Ship fix (Bugbot): iframe uses `?embed=1`; Board/Prev/Next (and file-nav links) call `parent.location` to `/dashboard?run=…` so navigation is not trapped in the iframe. Embed JS stays `$`-free so failed ticker pages stay dollar-free.
+
 ## Status
 
 Done 2026-11-24. Shipped.
