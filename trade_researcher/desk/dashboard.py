@@ -285,28 +285,13 @@ def _track_pane_html(*, root: Path | None) -> str:
     return f'<div class="track-pane">{body}</div>'
 
 
-def _apply_follow_query(root: Path | None, *, follow: str | None, unfollow: str | None) -> None:
-    """Persist followed marks from query params; ignore unsafe keys."""
-    if root is None:
-        return
-    from trade_researcher.desk import track as track_mod
-
-    if follow:
-        track_mod.set_followed(str(root), follow, followed=True)
-    if unfollow:
-        track_mod.set_followed(str(root), unfollow, followed=False)
-
-
 def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
            day: str | None = None, slots: list[dict] | None = None,
            selected_slot: str | None = None, root: Path | None = None,
            ticker: str | None = None, today: str | None = None,
-           tab: str | None = None, follow: str | None = None,
-           unfollow: str | None = None) -> str:
+           tab: str | None = None) -> str:
     del host, port  # URL lives in the address bar; keep the header human.
     active_tab = _normalize_tab(tab)
-    if active_tab == "track":
-        _apply_follow_query(root, follow=follow, unfollow=unfollow)
     if today is not None and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", today):
         today = None
     raw_slots = list(slots or [])
@@ -457,7 +442,11 @@ header .meta {{ color: var(--ink-muted); font-size: 1rem; }}
 .track-board th {{
   font-size: 13px; font-weight: 650; color: var(--ink-muted);
 }}
-.track-board a.follow-toggle {{ color: var(--up); }}
+.track-board form.follow-toggle {{ margin: 0; display: inline; }}
+.track-board form.follow-toggle button {{
+  font: inherit; font-size: 14px; font-weight: 650; color: var(--up);
+  background: transparent; border: 0; padding: 0; cursor: pointer; text-decoration: underline;
+}}
 .schedule-strip {{
   display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline;
   margin-left: auto; font-size: .9rem; font-variant-numeric: tabular-nums;
