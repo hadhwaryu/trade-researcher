@@ -170,7 +170,8 @@ def create_judge(llm, samples: int = 1):
             "fall. Weigh the bull and bear cases equally; neither has the last word.\n"
             "- Give two to four mutually exclusive scenarios with probabilities summing to 100 and a signed "
             "% move for each. Size the moves against the evidence: the options' implied move, the average "
-            "move after past reports, and the recent daily range.\n"
+            "move after past reports, and the recent daily range. For each scenario set drivers (what must "
+            "differ for that case) and trigger (the observable that confirms it).\n"
             "- A consumer trend (the Trend Spotter's AWARENESS_GAP, CONSUMER_SURGE, TREND_BUILDING or "
             "TREND_FADING) plays out when the numbers show it: make the next report the catalyst and the horizon "
             "unless something sooner dominates, and weigh how material the trend is to total revenue. A trend "
@@ -205,8 +206,9 @@ def create_judge(llm, samples: int = 1):
 
 
 def render_call(call: dict) -> str:
-    rows = "\n".join(f"| {s['name']} | {s['direction']} | {s['probability_pct']}% | {s['move_pct']:+g}% | "
-                     f"{s['trigger']} |" for s in call["scenarios"])
+    rows = "\n".join(
+        f"| {s['name']} | {s['direction']} | {s['probability_pct']}% | {s['move_pct']:+g}% | "
+        f"{s.get('drivers') or '—'} | {s['trigger']} |" for s in call["scenarios"])
     watch = "\n".join(f"- {w}" for w in call["watch"])
     near = call.get("near_term")
     near_text = (f"**Next {near['sessions']} sessions:** {near['direction']} ({near['probability_pct']}%), "
@@ -216,7 +218,8 @@ def render_call(call: dict) -> str:
             f"**Under the radar:** {call['under_the_radar']}\n\n"
             f"**Primary catalyst:** {call['primary_catalyst']} ({call['catalyst_date']})\n\n"
             f"**Horizon:** {call['horizon_days']} days: {call['horizon_reason']}\n\n"
-            f"| Scenario | Direction | Probability | Move | Trigger |\n|---|---|---|---|---|\n{rows}\n\n"
+            f"| Scenario | Direction | Probability | Move | Drivers | Trigger |\n"
+            f"|---|---|---|---|---|---|\n{rows}\n\n"
             f"**Conviction:** {call['conviction']}/100\n\n**Watch:**\n{watch}\n\n"
             f"**Invalidation:** {call['invalidation']}")
 

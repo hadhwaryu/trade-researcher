@@ -201,7 +201,9 @@ def run(tickers: str | None, discover_n: int, date: str | None, parallel: int, r
     results = run_batch(names, as_of, config, parallel=parallel, debate_rounds=rounds, on_stage=on_stage)
     show(results)
     if save:
-        folder = write_reports(results, as_of, config["results_dir"], discovered, watchlist=set(watch))
+        folder = write_reports(
+            results, as_of, config["results_dir"], discovered, watchlist=set(watch),
+            config=config, debate_rounds=rounds)
         _open(folder)
         console.print(f"\nReports: [bold]{folder}[/bold] "
                       "(summary.md, report.html, one HTML and Markdown file per ticker, run.json)")
@@ -277,7 +279,9 @@ def scan(deep: int, parallel: int, rounds: int, save: bool, provider: str | None
         for t in watch:
             why.setdefault(t, "watchlist")
         screened = [(v.ticker, PLAIN.get(v.verdict, v.verdict), reason) for v, reason in triaged if reason != "deep"]
-        folder = write_reports(results, as_of, config["results_dir"], why, screened, watchlist=set(watch))
+        folder = write_reports(
+            results, as_of, config["results_dir"], why, screened, watchlist=set(watch),
+            config=config, debate_rounds=rounds)
         _open(folder)
         console.print(f"\nReports: [bold]{folder}[/bold] "
                       "(summary.md, report.html, one HTML and Markdown file per ticker, run.json)")

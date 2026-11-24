@@ -91,9 +91,26 @@ class Dossier:
         return f"{scores}\n{flags}"
 
     def gaps(self) -> list[str]:
-        out = [f"{f.platform}: {f.note}" for f in [*self.social.values(), *self.consumer.values()]
-               if not f.available]
-        out += [f"{b.title}: {b.note}" for b in self.blocks.values() if not b.available]
+        """Missing or thin sources, with honest-card status words when attached."""
+        out: list[str] = []
+        for feed in [*self.social.values(), *self.consumer.values()]:
+            status = getattr(feed, "status", "") or ""
+            if feed.available and status not in {"empty", "unavailable", "not_read"}:
+                continue
+            label = status or ("unavailable" if not feed.available else "empty")
+            sid = getattr(feed, "source_id", "") or ""
+            prefix = f"[{sid}] " if sid else ""
+            note = f" — {feed.note}" if feed.note else ""
+            out.append(f"{prefix}{feed.platform}: {label}{note}")
+        for block in self.blocks.values():
+            status = getattr(block, "status", "") or ""
+            if block.available and status not in {"empty", "unavailable", "not_read"}:
+                continue
+            label = status or ("unavailable" if not block.available else "empty")
+            sid = getattr(block, "source_id", "") or ""
+            prefix = f"[{sid}] " if sid else ""
+            note = f" — {block.note}" if block.note else ""
+            out.append(f"{prefix}{block.title}: {label}{note}")
         return out
 
 
@@ -175,6 +192,9 @@ def collect(ticker: str, as_of: str, benchmark: str = "SPY") -> Dossier:
         dossier.blocks = {k: v for k, v in blocks.items() if v is not None}
     dossier.trending = social.trending_entry(ticker)
     compute_signals(dossier)
+    from trade_researcher.desk.provenance import attach
+
+    attach(dossier)
     return dossier
 
 

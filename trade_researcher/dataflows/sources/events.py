@@ -33,11 +33,15 @@ class Block:
     note: str = ""
     # Dated moments for the catalyst timeline: {"at": ISO time or date, "kind", "source", "text"}.
     timeline: list[dict] = field(default_factory=list)
+    # Honest-card provenance (filled by desk.provenance.attach).
+    source_id: str = ""
+    status: str = ""  # ok | empty | unavailable | not_read
 
     def render(self) -> str:
         head = f"### {self.title}"
-        if not self.available:
-            return f"{head}\n<unavailable: {self.note}; this is not an absence of events>"
+        if not self.available or self.status in {"unavailable", "not_read", "empty"}:
+            label = self.status or ("unavailable" if not self.available else "empty")
+            return f"{head}\n<{label}: {self.note}; this is not an absence of events>"
         body = [head] + ([f"_{self.note}_"] if self.note else [])
         if self.metrics:
             body.append("Computed metrics: " + "; ".join(f"{k}={v}" for k, v in self.metrics.items()))

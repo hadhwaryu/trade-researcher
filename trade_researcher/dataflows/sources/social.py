@@ -52,10 +52,15 @@ class Feed:
     note: str = ""
     # Dated moments for the catalyst timeline: {"at": ISO time or date, "kind", "source", "text"}.
     timeline: list[dict] = field(default_factory=list)
+    # Honest-card provenance (filled by desk.provenance.attach).
+    source_id: str = ""
+    status: str = ""  # ok | empty | unavailable | not_read
 
     def render(self) -> str:
-        if not self.available:
-            return f"### {self.platform}\n<unavailable: {self.note}; this is not an absence of discussion>"
+        if not self.available or self.status in {"unavailable", "not_read", "empty"}:
+            label = self.status or ("unavailable" if not self.available else "empty")
+            return (f"### {self.platform}\n<{label}: {self.note}; "
+                    f"this is not an absence of discussion>")
         lines = [f"### {self.platform}"]
         if self.note:
             lines.append(f"_{self.note}_")
