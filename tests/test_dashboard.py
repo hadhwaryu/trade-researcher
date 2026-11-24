@@ -60,8 +60,8 @@ def test_run_list_shows_distinct_times_for_same_day_runs(tmp_path):
     assert "7 Oct, 5:45 PM MDT" in page
     assert "7 Oct, 10:00 AM MDT" in page
     assert page.count('class="run') >= 2
-    assert 'href="/trade-researcher?tab=runs&amp;run=2026-10-07_174511"' in page
-    assert 'href="/trade-researcher?tab=runs&amp;run=2026-10-07_100000"' in page
+    assert 'href="/dashboard?tab=runs&amp;run=2026-10-07_174511"' in page
+    assert 'href="/dashboard?tab=runs&amp;run=2026-10-07_100000"' in page
 
 
 def test_setup_mix_from_report_when_run_json_lacks_setup(tmp_path):
@@ -96,16 +96,16 @@ def test_dashboard_page_embeds_latest_and_lists_others(tmp_path):
     # Header shows the human label; folder ids only appear in links / iframe src.
     assert '<div class="meta">7 Oct, 5:45 PM MDT, 2 tickers, latest, 1 Bullish, 1 Wait</div>' in page
     assert page.index('class="day"') < page.index("2026-10-06")
-    assert 'href="/trade-researcher?tab=runs&amp;day=2026-10-07"' in page
+    assert 'href="/dashboard?tab=runs&amp;day=2026-10-07"' in page
     assert page.index("2026-10-07") < page.index("2026-10-06")
-    assert 'href="/trade-researcher?tab=runs&amp;run=2026-10-07_174511"' in page
-    assert 'href="/trade-researcher?tab=runs&amp;run=2026-10-07_100000"' in page
-    assert 'href="/trade-researcher?tab=runs&amp;run=2026-10-06_120000"' not in page
+    assert 'href="/dashboard?tab=runs&amp;run=2026-10-07_174511"' in page
+    assert 'href="/dashboard?tab=runs&amp;run=2026-10-07_100000"' in page
+    assert 'href="/dashboard?tab=runs&amp;run=2026-10-06_120000"' not in page
     assert 'src="/run/2026-10-07_174511/report.html"' in page
     assert "localhost http://" not in page
     sixth = dashboard._shell(dashboard.list_runs(root), None, host="127.0.0.1", port=8787,
                              day="2026-10-06")
-    assert 'href="/trade-researcher?tab=runs&amp;run=2026-10-06_120000"' in sixth
+    assert 'href="/dashboard?tab=runs&amp;run=2026-10-06_120000"' in sixth
     assert 'src="/run/2026-10-06_120000/report.html"' in sixth
 
     older = dashboard._shell(dashboard.list_runs(root), "2026-10-07_100000",
@@ -183,7 +183,7 @@ def test_a_missed_slot_says_missed_and_has_no_report(tmp_path):
 
 
 def test_home_url():
-    assert dashboard.home_url() == "http://127.0.0.1:8787/trade-researcher"
+    assert dashboard.home_url() == "http://127.0.0.1:8787/dashboard"
 
 
 def test_remote_worker_board_is_parked_in_docs():
@@ -219,7 +219,7 @@ def test_a_readable_folder_is_listed_and_its_link_is_encoded(tmp_path):
     assert runs[0]["tickers"] == ["NVDA"]
     assert runs[0]["label"] == "21 Nov, 7:23 PM MST"
     page = dashboard._shell(runs, None, host="127.0.0.1", port=8787)
-    assert 'href="/trade-researcher?tab=runs&amp;run=November%2021%2C%202026%20NVDA%207.23%20PM"' in page
+    assert 'href="/dashboard?tab=runs&amp;run=November%2021%2C%202026%20NVDA%207.23%20PM"' in page
     assert 'src="/run/November%2021%2C%202026%20NVDA%207.23%20PM/report.html"' in page
     assert "not-a-run" not in page
 
@@ -400,7 +400,7 @@ def test_board_row_href_encodes_plus_in_ticker(tmp_path):
         "massive": {"available": False, "gap": "—"},
     }]}
     board = desk_home.render_board(
-        desk, run_id="2026-10-07_174511", board_path="/trade-researcher")
+        desk, run_id="2026-10-07_174511", board_path="/dashboard")
     assert "ticker=BRK%2BB" in board
     assert "ticker=BRK+B" not in board
 
@@ -537,7 +537,7 @@ def test_shell_has_runs_and_track_tabs(tmp_path):
     assert 'data-tab="runs"' in page and "active" in page[
         page.index('data-tab="runs"') - 40: page.index('data-tab="runs"') + 40
     ]
-    assert 'href="/trade-researcher?tab=track"' in page
+    assert 'href="/dashboard?tab=track"' in page
     track = dashboard._shell(
         dashboard.list_runs(root), None, host="127.0.0.1", port=8787, root=root,
         tab="track")
@@ -549,7 +549,7 @@ def test_shell_has_runs_and_track_tabs(tmp_path):
     junk = dashboard._shell(
         dashboard.list_runs(root), None, host="127.0.0.1", port=8787, root=root,
         tab="<script>")
-    assert 'href="/trade-researcher?tab=<script>"' not in junk
+    assert 'href="/dashboard?tab=<script>"' not in junk
     assert 'class="tab active" data-tab="runs"' in junk or (
         'data-tab="runs"' in junk and 'class="tab active"' in junk[
             junk.index('data-tab="runs"') - 48: junk.index('data-tab="runs"') + 24
@@ -573,3 +573,60 @@ def test_runs_tab_keeps_board_and_workspace_flow(tmp_path):
     assert 'class="desk-detail"' in workspace
     assert "Open full card" in workspace
     assert 'href="/run/2026-10-07_174511/report.html#NVDA"' in workspace
+
+
+def test_full_detail_tab_shows_date_run_file_tree(tmp_path):
+    """Full detail: full reports tree — dates → run folders → files (not the board)."""
+    root = tmp_path / "reports"
+    older = _run(root, "2026-10-06_120000", ["AAPL"], setups=["No edge"])
+    (older / "summary.md").write_text("# old\n", encoding="utf-8")
+    newer = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
+    (newer / "summary.md").write_text("# Summary\n", encoding="utf-8")
+    (newer / "NVDA.html").write_text("<html>NVDA</html>", encoding="utf-8")
+    (newer / "desk.json").write_text("{}", encoding="utf-8")
+    page = dashboard._shell(
+        dashboard.list_runs(root), None,
+        host="127.0.0.1", port=8787, root=root, tab="detail")
+    assert 'data-tab="detail"' in page
+    assert "Full detail" in page
+    assert 'class="files-pane"' in page
+    assert 'class="tree-days"' in page
+    assert 'class="tree-run"' in page
+    assert "2026-10-07" in page and "2026-10-06" in page
+    assert "2026-10-07_174511" in page and "2026-10-06_120000" in page
+    assert 'href="/run/2026-10-07_174511/summary.md"' in page
+    assert 'href="/run/2026-10-07_174511/report.html"' in page
+    assert 'href="/run/2026-10-07_174511/NVDA.md"' in page
+    assert 'href="/run/2026-10-07_174511/NVDA.html"' in page
+    assert 'href="/run/2026-10-06_120000/summary.md"' in page
+    assert str(root.resolve()) in page
+    assert str(newer.resolve()) in page
+    assert 'href="/dashboard?tab=detail"' in page
+    assert 'class="runs-pane"' not in page and "<aside" not in page
+    assert 'class="desk-board"' not in page
+    empty = dashboard._shell(
+        [], None, host="127.0.0.1", port=8787, root=root, tab="detail")
+    assert "No saved reports" in empty
+    assert 'href="/run/' not in empty
+
+
+def test_list_run_files_skips_path_escape_and_unknown_suffixes(tmp_path):
+    """Only safe files under the run folder are listed for Full detail."""
+    root = tmp_path / "reports"
+    folder = _run(root, "2026-10-07_174511", ["NVDA"])
+    (folder / "summary.md").write_text("ok", encoding="utf-8")
+    (folder / "secret.bin").write_text("nope", encoding="utf-8")
+    (folder / "..evil.md").write_text("nope", encoding="utf-8")
+    names = [f["name"] for f in dashboard.list_run_files(folder)]
+    assert "summary.md" in names
+    assert "report.html" in names
+    assert "NVDA.md" in names
+    assert "secret.bin" not in names
+    assert "..evil.md" not in names
+
+
+def test_home_url_is_slash_dashboard():
+    assert dashboard.home_url() == "http://127.0.0.1:8787/dashboard"
+    assert "/dashboard" in dashboard._SHELL_PATHS
+    assert "/detail" in dashboard._SHELL_PATHS
+    assert "/trade-researcher" in dashboard._SHELL_PATHS  # legacy alias

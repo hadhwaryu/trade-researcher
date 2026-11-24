@@ -33,9 +33,10 @@ def test_installable_command_points_at_trade_researcher():
     assert "catalyst_desk" not in text
 
 
-def test_dashboard_home_is_trade_researcher():
-    assert dashboard.DASHBOARD_PATH == "/trade-researcher"
-    assert dashboard.home_url() == "http://127.0.0.1:8787/trade-researcher"
+def test_dashboard_home_is_slash_dashboard():
+    assert dashboard.DASHBOARD_PATH == "/dashboard"
+    assert dashboard.home_url() == "http://127.0.0.1:8787/dashboard"
+    assert "/trade-researcher" in dashboard._SHELL_PATHS
 
 
 def test_fresh_home_is_trade_researcher(monkeypatch, tmp_path):

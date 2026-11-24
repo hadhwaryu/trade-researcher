@@ -30,7 +30,7 @@ def test_dashboard_shows_the_latest_report(tmp_path):
         with sync_playwright() as p:
             browser = p.chromium.launch()
             page = browser.new_page()
-            page.goto(f"http://127.0.0.1:{port}/trade-researcher", wait_until="domcontentloaded")
+            page.goto(f"http://127.0.0.1:{port}/dashboard", wait_until="domcontentloaded")
             expect(page.frame_locator("iframe").locator("#lead")).to_have_text("Sample desk report")
             browser.close()
     finally:
