@@ -19,6 +19,7 @@ older summaries keep reading the same way.
 from __future__ import annotations
 
 import json
+import re
 import statistics
 from collections import defaultdict
 from collections.abc import Callable
@@ -401,3 +402,179 @@ def review(results_dir: str, today: str, prices: Callable[[str, str], pd.DataFra
         elif not scored_any and start + HORIZON >= len(frame):
             pass  # already counted as pending when the 10-session check ran
     return out
+
+
+def followed_path(results_dir: str) -> Path:
+    return Path(results_dir) / "track" / "followed.json"
+
+
+def call_key(as_of: str, ticker: str) -> str:
+    """Stable key for a call: ``YYYY-MM-DD|TICKER``."""
+    return f"{as_of}|{(ticker or '').upper()}"
+
+
+def parse_call_key(key: str) -> tuple[str, str] | None:
+    """Return (as_of, ticker) when the key is safe; else None (reject path escapes)."""
+    from trade_researcher.dataflows.symbols import safe_ticker_component
+
+    if not key or "|" not in key or ".." in key or "/" in key or "\\" in key:
+        return None
+    as_of, _, ticker = key.partition("|")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", as_of):
+        return None
+    try:
+        safe = safe_ticker_component(ticker)
+    except Exception:
+        return None
+    if not safe or safe.upper() != ticker.upper():
+        return None
+    return as_of, safe.upper()
+
+
+def load_followed(results_dir: str) -> set[str]:
+    target = followed_path(results_dir)
+    if not target.exists():
+        return set()
+    try:
+        data = json.loads(target.read_text(encoding="utf-8"))
+    except ValueError:
+        return set()
+    if not isinstance(data, list):
+        return set()
+    out: set[str] = set()
+    for item in data:
+        if not isinstance(item, str):
+            continue
+        parsed = parse_call_key(item)
+        if parsed:
+            out.add(call_key(*parsed))
+    return out
+
+
+def set_followed(results_dir: str, key: str, *, followed: bool) -> bool:
+    """Add or remove a followed mark. Returns False when the key is rejected."""
+    parsed = parse_call_key(key)
+    if not parsed:
+        return False
+    normalized = call_key(*parsed)
+    current = load_followed(results_dir)
+    if followed:
+        current.add(normalized)
+    else:
+        current.discard(normalized)
+    target = followed_path(results_dir)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # Refuse to write outside the track folder (resolved path must stay under results/track).
+    track_root = (Path(results_dir) / "track").resolve()
+    if not str(target.resolve()).startswith(str(track_root)):
+        return False
+    target.write_text(json.dumps(sorted(current), indent=2) + "\n", encoding="utf-8")
+    return True
+
+
+def scorecard_rows(
+    results_dir: str,
+    *,
+    today: str | None = None,
+    prices: Callable[[str, str], pd.DataFrame | None] | None = None,
+) -> list[dict]:
+    """Desk Track rows from saved calls. Outcomes only when ``prices`` scores them; else waiting."""
+    calls = load(results_dir)
+    followed = load_followed(results_dir)
+    scored_by: dict[tuple[str, str], dict] = {}
+    if prices is not None and today:
+        review_out = review(results_dir, today, prices)
+        for row in review_out.scored:
+            scored_by[(row["ticker"], row["as_of"])] = row
+    rows: list[dict] = []
+    for call in sorted(calls, key=lambda c: (c.get("as_of") or "", c.get("ticker") or ""), reverse=True):
+        ticker = (call.get("ticker") or "").upper()
+        as_of = call.get("as_of") or ""
+        key = call_key(as_of, ticker)
+        lean = call.get("setup") or call.get("action") or call.get("bias") or "—"
+        chance = call.get("p_up")
+        scored = scored_by.get((ticker, as_of))
+        if scored is None:
+            result = "Waiting"
+            hit = None
+            move = None
+        else:
+            hit = bool(scored.get("hit"))
+            result = "Hit" if hit else "Miss"
+            move = scored.get("move_pct")
+        rows.append({
+            "key": key,
+            "ticker": ticker,
+            "as_of": as_of,
+            "lean": lean,
+            "bias": call.get("bias") or "",
+            "action": call.get("action") or "",
+            "p_up": chance,
+            "result": result,
+            "hit": hit,
+            "move_pct": move,
+            "followed": key in followed,
+        })
+    return rows
+
+
+def scorecard_html(rows: list[dict], *, board_path: str = "/trade-researcher") -> str:
+    """HTML scorecard for the Track tab. Escapes every cell."""
+    if not rows:
+        return (
+            '<p class="empty">No saved calls yet. Run <code>trade-researcher</code> '
+            "so calls land in the track record, then refresh.</p>"
+        )
+    followed_rows = [r for r in rows if r.get("followed")]
+    all_table = _scorecard_table(rows, board_path=board_path, section="all")
+    followed_block = (
+        f'<h2>Followed</h2>{_scorecard_table(followed_rows, board_path=board_path, section="followed")}'
+        if followed_rows else
+        '<h2>Followed</h2><p class="muted">No followed calls yet. Mark a row below.</p>'
+    )
+    return (
+        f'<div class="track-scorecard"><h2>All suggestions</h2>{all_table}{followed_block}</div>'
+    )
+
+
+def _scorecard_table(rows: list[dict], *, board_path: str, section: str) -> str:
+    if not rows:
+        return '<p class="muted">None.</p>'
+    head = ("Ticker", "Date", "Lean", "Chance", "Result", "Follow")
+    body = []
+    for r in rows:
+        chance = f"{r['p_up']}%" if r.get("p_up") is not None else "—"
+        move = r.get("move_pct")
+        result = r.get("result") or "Waiting"
+        if move is not None and result in {"Hit", "Miss"}:
+            result = f"{result} ({move:+.1f}%)"
+        key = r.get("key") or ""
+        if r.get("followed"):
+            action, label = "unfollow", "Unfollow"
+        else:
+            action, label = "follow", "Follow"
+        # POST forms only — never mutate followed.json from a GET query (local CSRF).
+        toggle = (
+            f'<form class="follow-toggle" method="post" action="{escape(board_path)}">'
+            f'<input type="hidden" name="tab" value="track">'
+            f'<input type="hidden" name="action" value="{escape(action)}">'
+            f'<input type="hidden" name="key" value="{escape(key)}">'
+            f'<button type="submit">{escape(label)}</button></form>'
+        )
+        body.append(
+            f'<tr data-section="{escape(section)}">'
+            f'<td><b>{escape(r.get("ticker") or "")}</b></td>'
+            f'<td>{escape(r.get("as_of") or "")}</td>'
+            f'<td>{escape(r.get("lean") or "—")}</td>'
+            f'<td>{escape(chance)}</td>'
+            f'<td>{escape(result)}</td>'
+            f'<td>{toggle}</td>'
+            f"</tr>"
+        )
+    return (
+        '<table class="track-board"><thead><tr>'
+        + "".join(f"<th>{escape(h)}</th>" for h in head)
+        + "</tr></thead><tbody>"
+        + "".join(body)
+        + "</tbody></table>"
+    )

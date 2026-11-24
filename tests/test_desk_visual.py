@@ -80,28 +80,30 @@ def test_shell_and_report_share_token_names():
 
 
 def test_workspace_leads_with_call_then_kill():
-    """R2: workspace and board lead with setup + metrics + kill before mosaic."""
+    """R2: workspace leads Call → Why → Watch/kill before mosaic."""
     desk = desk_home.build([_result()])
     html = desk_home.render_detail(desk, "PCVX")
-    j = html.index("workspace-judgment")
+    call_i = html.index("workspace-call")
     metrics = html.index("call-metrics")
     kill = html.index("kill-line")
     mosaic = html.index("workspace-mosaic")
-    assert j < metrics < kill < mosaic
+    assert call_i < metrics < kill < mosaic
     assert "close above $72" in html[kill:mosaic]
-    assert "Bias" in html[j:kill] or "bias" in html[j:kill].lower()
-    assert "Action" in html[j:kill] or "action" in html[j:kill].lower()
+    assert "Bias" in html[call_i:kill] or "bias" in html[call_i:kill].lower()
+    assert "Action" in html[call_i:kill] or "action" in html[call_i:kill].lower()
 
     board = desk_home.render_board(desk)
     # Mosaic sits under the ticker; decision columns stay on the primary row.
     ticker_i = board.index('class="t"')
     mosaic_i = board.index("mosaic-under")
     setup_i = board.index('class="setup"')
-    metrics_i = board.index("call-metrics")
+    usable_i = board.index('class="usable"')
+    bias_i = board.index('class="bias"')
+    action_i = board.index('class="action"')
     kill_i = board.index("kill-line")
-    assert ticker_i < mosaic_i < setup_i < metrics_i < kill_i
+    assert ticker_i < mosaic_i < setup_i < usable_i < bias_i < action_i < kill_i
     assert "close above $72" in board
-    assert "bias " in board and "action " in board
+    assert ">Bias</th>" in board and ">Action</th>" in board
 
 
 def test_serif_and_mono_type_stacks():
