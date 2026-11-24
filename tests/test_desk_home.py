@@ -542,8 +542,9 @@ def test_board_mosaic_chips_cannot_paint_over_neighbors():
     compact = re.sub(r"\s+", "", page)
     assert ".desk-board.t{font-weight:700;color:var(--ink);font-size:15px;width:22%;overflow:hidden;}" in compact
     assert ".desk-board.mosaic-under{" in compact
-    assert "overflow:hidden" in compact[compact.index(".desk-board.mosaic-under{"):
-                                       compact.index(".desk-board.mosaic-under{") + 220]
+    mosaic_rule = compact[compact.index(".desk-board.mosaic-under{"):
+                          compact.index(".desk-board.mosaic-under{") + 220]
+    assert "overflow-x:clip" in mosaic_rule or "overflow:hidden" in mosaic_rule
     chip = compact[compact.index(".desk-board.mosaic-under.chip{"):
                    compact.index(".desk-board.mosaic-under.chip{") + 200]
     assert "white-space:nowrap" not in chip

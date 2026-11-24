@@ -441,8 +441,8 @@ def _overview_html(desk: dict[str, Any]) -> str:
         f'<span class="v">{_escape(ov.get("go", 0))}</span></div>'
         f'<div class="ov-stat"><span class="k">No</span> '
         f'<span class="v">{_escape(ov.get("no", 0))}</span></div>'
-        f'<div class="ov-massive">Massive cues {_escape(massive.get("with_cues", 0))} '
-        f'· gaps {_escape(massive.get("gap", 0))}</div>'
+        f'<div class="ov-massive">Massive cues {_escape(massive.get("with_cues", 0))}, '
+        f'gaps {_escape(massive.get("gap", 0))}</div>'
         "</div>"
     )
 
