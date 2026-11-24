@@ -106,7 +106,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -f "$CATALYST_RESULTS_DIR/schedule/slots.jsonl" ]; then
-            python -m catalyst_desk.desk.remote_publish \
+            python -m trade_researcher.desk.remote_publish \
               --results-dir "$CATALYST_RESULTS_DIR" \
               --state-dir state-out
           else

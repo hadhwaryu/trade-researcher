@@ -113,6 +113,38 @@ it("returns empty when latest board is missing (404)", async () => {
   expect(input.kind).toBe("empty");
 });
 
+it("prefers TRADE_RESEARCHER_GITHUB_STATE_TOKEN and still reads the old name", async () => {
+  const headers: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const auth = new Headers(init?.headers).get("authorization") ?? "";
+      headers.push(auth);
+      return new Response(JSON.stringify({ message: "Not Found" }), { status: 404 });
+    }),
+  );
+  await fetchRemoteDesk(
+    {
+      TRADE_RESEARCHER_GITHUB_STATE_TOKEN: "new-gh-token",
+      CATALYST_GITHUB_STATE_TOKEN: "old-gh-token",
+      GITHUB_REPOSITORY: "hadhwaryu/catalyst-desk",
+    },
+    "2026-11-21",
+  );
+  expect(headers[0]).toBe("Bearer new-gh-token");
+
+  headers.length = 0;
+  await fetchRemoteDesk(
+    {
+      TRADE_RESEARCHER_GITHUB_STATE_TOKEN: "",
+      CATALYST_GITHUB_STATE_TOKEN: "old-gh-token",
+      GITHUB_REPOSITORY: "hadhwaryu/catalyst-desk",
+    },
+    "2026-11-21",
+  );
+  expect(headers[0]).toBe("Bearer old-gh-token");
+});
+
 it("fails closed when GitHub token is missing", async () => {
   const fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);

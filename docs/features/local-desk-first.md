@@ -2,7 +2,7 @@
 
 - Status: built
 - Risk: medium
-- Key files: `catalyst_desk/desk/dashboard.py`, `tests/test_dashboard.py`
+- Key files: `trade_researcher/desk/dashboard.py`, `tests/test_dashboard.py`
 
 ## Problem and goal
 
@@ -30,7 +30,7 @@ Open `trade-researcher --dashboard`. Header (or adjacent chrome) shows today’s
 
 ## Data and interfaces
 
-No new env vars or secrets. Reuse `catalyst_desk/desk/schedule.py` `load_slots` and existing slot folder semantics. Presentation changes in `dashboard.py` (and tests). Docs only for park. Reports still under `~/.trade-researcher/reports/catalyst/`.
+No new env vars or secrets. Reuse `trade_researcher/desk/schedule.py` `load_slots` and existing slot folder semantics. Presentation changes in `dashboard.py` (and tests). Docs only for park. New reports sit directly under `~/.trade-researcher/reports/`. A run still under `reports/catalyst/` still opens.
 
 ## Security
 

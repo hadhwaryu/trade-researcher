@@ -2,7 +2,7 @@
 
 - Status: built
 - Risk: high
-- Key files: `catalyst_desk/cli.py`, `catalyst_desk/desk/signals.py`, `catalyst_desk/desk/runner.py`, `catalyst_desk/desk/agents.py`, `catalyst_desk/dataflows/sources/`
+- Key files: `trade_researcher/cli.py`, `trade_researcher/desk/signals.py`, `trade_researcher/desk/runner.py`, `trade_researcher/desk/agents.py`, `trade_researcher/dataflows/sources/`
 
 ## Problem and goal
 

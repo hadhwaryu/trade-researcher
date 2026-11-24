@@ -17,11 +17,11 @@ Verified from this checkout:
 - Install: `pip install -e ".[dev]"`
 - Run: `trade-researcher NVDA` · `trade-researcher` · `trade-researcher --top 5` · `trade-researcher --watch` · `trade-researcher --dashboard` · `trade-researcher --check` · `trade-researcher --review`
 - Test: `pytest`
-- Test with coverage: `pytest --cov=catalyst_desk --cov-fail-under=72`
+- Test with coverage: `pytest --cov=trade_researcher --cov-fail-under=72`
 - Security tests: `pytest tests/security`
 - UI smoke: `pytest tests/e2e -m e2e` (needs `python -m playwright install chromium`)
 - Lint: `ruff check .`
-- Scans: `bandit -r catalyst_desk -ll` · `pip-audit --skip-editable`
+- Scans: `bandit -r trade_researcher -ll` · `pip-audit --skip-editable`
 - Remote Worker tests: `cd worker && npm test`
 
 ## How work happens
@@ -57,10 +57,10 @@ Scores and flags are computed in `desk/signals.py` and `desk/decision.py`, not b
 
 ## High-risk paths
 
-- `catalyst_desk/desk/decision.py` — chance, bias, action
-- `catalyst_desk/desk/html_report.py` and `catalyst_desk/desk/dashboard.py` — escaping and the local file server
-- `catalyst_desk/dataflows/net.py`, `catalyst_desk/dataflows/sources/massive.py`, `catalyst_desk/llm_clients/` — API keys
-- `catalyst_desk/dataflows/symbols.py` — `safe_ticker_component`
+- `trade_researcher/desk/decision.py` — chance, bias, action
+- `trade_researcher/desk/html_report.py` and `trade_researcher/desk/dashboard.py` — escaping and the local file server
+- `trade_researcher/dataflows/net.py`, `trade_researcher/dataflows/sources/massive.py`, `trade_researcher/llm_clients/` — API keys
+- `trade_researcher/dataflows/symbols.py` — `safe_ticker_component`
 
 ## Docs map
 

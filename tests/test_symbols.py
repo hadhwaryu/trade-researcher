@@ -4,8 +4,8 @@ import unittest
 
 import pytest
 
-from catalyst_desk.dataflows.errors import NoMarketDataError
-from catalyst_desk.dataflows.symbols import crypto_base, normalize_symbol
+from trade_researcher.dataflows.errors import NoMarketDataError
+from trade_researcher.dataflows.symbols import crypto_base, normalize_symbol
 
 
 @pytest.mark.unit

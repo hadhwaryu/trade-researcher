@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from catalyst_desk.dataflows.sources.events import Block
-from catalyst_desk.dataflows.sources.social import Feed
-from catalyst_desk.desk.runner import CatalystResult
-from catalyst_desk.desk.schemas import derive
-from catalyst_desk.desk.signals import Dossier, compute_signals
+from trade_researcher.dataflows.sources.events import Block
+from trade_researcher.dataflows.sources.social import Feed
+from trade_researcher.desk.runner import CatalystResult
+from trade_researcher.desk.schemas import derive
+from trade_researcher.desk.signals import Dossier, compute_signals
 
 CALL = {
     "headline": "Watchlist name",
@@ -42,7 +42,7 @@ def _result(ticker: str = "NVDA"):
 
 
 def test_watchlist_missing_or_empty_returns_nothing(tmp_path):
-    from catalyst_desk.desk import watchlist as wl
+    from trade_researcher.desk import watchlist as wl
 
     assert wl.load(tmp_path / "missing.txt") == []
     empty = tmp_path / "empty.txt"
@@ -51,7 +51,7 @@ def test_watchlist_missing_or_empty_returns_nothing(tmp_path):
 
 
 def test_watchlist_skips_invalid_lines(tmp_path, caplog):
-    from catalyst_desk.desk import watchlist as wl
+    from trade_researcher.desk import watchlist as wl
 
     path = tmp_path / "watchlist.txt"
     path.write_text("NVDA\n../etc/passwd\npltr\n# comment\n\nFOO/BAR\nAAPL\n", encoding="utf-8")
@@ -61,7 +61,7 @@ def test_watchlist_skips_invalid_lines(tmp_path, caplog):
 
 
 def test_watchlist_merged_and_marked(tmp_path):
-    from catalyst_desk.desk import desk_home, watchlist as wl
+    from trade_researcher.desk import desk_home, watchlist as wl
 
     path = tmp_path / "watchlist.txt"
     path.write_text("NVDA\nTSLA\n", encoding="utf-8")

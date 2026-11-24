@@ -1,9 +1,9 @@
 """The brief may claim an explanation only from articles that fit the move."""
 
-from catalyst_desk.dataflows.sources.events import Block
-from catalyst_desk.desk.decision import board, decide, net_sentiment, two_week_chance
-from catalyst_desk.desk.outlook import evidence, timeline
-from catalyst_desk.desk.signals import Dossier
+from trade_researcher.dataflows.sources.events import Block
+from trade_researcher.desk.decision import board, decide, net_sentiment, two_week_chance
+from trade_researcher.desk.outlook import evidence, timeline
+from trade_researcher.desk.signals import Dossier
 
 
 def _story(date: str, title: str, tone: str, publisher: str = "Zacks") -> dict:
@@ -104,8 +104,8 @@ def _scenario_math(odds: str) -> str:
 
 
 def test_decision_line_shows_scenario_math():
-    from catalyst_desk.desk.html_report import decision_box
     from tests.test_outlook import _result
+    from trade_researcher.desk.html_report import decision_box
 
     brief = _result().outlook
     dec = brief.decision
@@ -119,8 +119,8 @@ def test_decision_line_shows_scenario_math():
 
 
 def test_decision_box_escapes_vendor_text():
-    from catalyst_desk.desk.html_report import decision_box
     from tests.test_outlook import _result
+    from trade_researcher.desk.html_report import decision_box
 
     brief = _result().outlook
     brief.odds = '60% down · 25% up · expected -2.4% <script>alert(1)</script>'
@@ -132,7 +132,7 @@ def test_decision_box_escapes_vendor_text():
 
 
 def test_insider_line_dates_the_sales():
-    from catalyst_desk.dataflows.sources.events import sale_window
+    from trade_researcher.dataflows.sources.events import sale_window
 
     d = _price_move()
     value = 66_418_254
@@ -156,7 +156,7 @@ def test_insider_line_dates_the_sales():
 
 
 def test_thin_hype_does_not_say_building():
-    from catalyst_desk.dataflows.sources.social import Feed
+    from trade_researcher.dataflows.sources.social import Feed
 
     d = _price_move()
     d.social["stocktwits"] = Feed(
@@ -171,10 +171,10 @@ def test_thin_hype_does_not_say_building():
 
 
 def test_news_gap_is_in_the_brief():
-    from catalyst_desk.desk.html_report import decision_box
-    from catalyst_desk.desk.outlook import build
-    from catalyst_desk.desk.runner import CatalystResult
-    from catalyst_desk.desk.schemas import derive
+    from trade_researcher.desk.html_report import decision_box
+    from trade_researcher.desk.outlook import build
+    from trade_researcher.desk.runner import CatalystResult
+    from trade_researcher.desk.schemas import derive
 
     d = _price_move()
     note = "news unavailable <script>"

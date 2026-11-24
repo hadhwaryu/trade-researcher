@@ -5,9 +5,9 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-import catalyst_desk.default_config as default_config
-from catalyst_desk.cli import app
-from catalyst_desk.desk import dashboard
+import trade_researcher.default_config as default_config
+from trade_researcher.cli import app
+from trade_researcher.desk import dashboard
 
 
 def test_cli_is_named_trade_researcher():
@@ -17,7 +17,20 @@ def test_cli_is_named_trade_researcher():
 def test_installable_command_is_trade_researcher():
     text = Path("pyproject.toml").read_text(encoding="utf-8")
     assert 'name = "trade-researcher"' in text
-    assert 'trade-researcher = "catalyst_desk.cli:app"' in text
+    assert 'trade-researcher = "trade_researcher.cli:app"' in text
+
+
+def test_package_import_is_trade_researcher():
+    import trade_researcher
+
+    assert trade_researcher.__version__
+
+
+def test_installable_command_points_at_trade_researcher():
+    text = Path("pyproject.toml").read_text(encoding="utf-8")
+    assert 'catalyst = "trade_researcher.cli:app"' in text
+    assert 'datalish = "trade_researcher.desk.dashboard:main"' in text
+    assert "catalyst_desk" not in text
 
 
 def test_dashboard_home_is_trade_researcher():
@@ -31,7 +44,7 @@ def test_fresh_home_is_trade_researcher(monkeypatch, tmp_path):
     assert default_config.data_home() == str(tmp_path / ".trade-researcher")
 
 
-def test_existing_catalyst_desk_folder_is_kept(monkeypatch, tmp_path):
+def test_existing_trade_researcher_folder_is_kept(monkeypatch, tmp_path):
     old = str(tmp_path / ".catalyst-desk")
     monkeypatch.setattr(default_config.os.path, "expanduser", lambda _path: str(tmp_path))
     monkeypatch.setattr(default_config.os.path, "isdir", lambda path: path == old)

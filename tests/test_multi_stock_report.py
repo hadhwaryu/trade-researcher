@@ -3,9 +3,9 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from catalyst_desk.desk.runner import CatalystResult
-from catalyst_desk.desk.schemas import derive
 from tests.test_outlook import CALL, _result
+from trade_researcher.desk.runner import CatalystResult
+from trade_researcher.desk.schemas import derive
 
 _WHEN = datetime(2026, 11, 21, 19, 23, 36, tzinfo=ZoneInfo("America/Denver"))
 
@@ -24,8 +24,8 @@ def _named(ticker: str, headline: str | None = None, name: str | None = None):
 
 
 def _write(tmp_path, results, monkeypatch):
-    from catalyst_desk.dataflows.sources import flow
-    from catalyst_desk.desk.report import write_reports
+    from trade_researcher.dataflows.sources import flow
+    from trade_researcher.desk.report import write_reports
 
     monkeypatch.setattr(flow, "prices", lambda *_a, **_k: None)
     return write_reports(results, "2026-11-21", str(tmp_path), saved_at=_WHEN)

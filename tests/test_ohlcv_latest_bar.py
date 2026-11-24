@@ -19,8 +19,8 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
-from catalyst_desk.dataflows.errors import NoMarketDataError
-from catalyst_desk.dataflows.vendors.yahoo import ohlcv
+from trade_researcher.dataflows.errors import NoMarketDataError
+from trade_researcher.dataflows.vendors.yahoo import ohlcv
 
 
 def _stamp(path, ts):

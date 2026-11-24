@@ -7,7 +7,7 @@ than forward it and crash the run. The GPT-5 family and the o-series accept it.
 
 import pytest
 
-from catalyst_desk.llm_clients.openai_client import (
+from trade_researcher.llm_clients.openai_client import (
     OpenAIClient,
     _supports_reasoning_effort,
 )
