@@ -21,7 +21,7 @@ The label splits stance from tradability:
 * **Action** — Chance / Evidence / Sources gates: 3/3 Setup, 2/3 Wait, 0–1/3 No edge.
   Pump → Crowded; Flat → No edge; Mixed → Wait.
 
-Display ``setup`` is ``"{bias} · {action}"``; UI appends ``(n/3)`` via ``display_setup``.
+Display ``setup`` is ``"{bias} / {action}"``; UI appends ``(n/3)`` via ``display_setup``.
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ MARKET_UP_PCT = 54  # share of two-week windows a typical stock ends higher, whe
 # (sessions, short label, price metric key prefix) — ~2 weeks / ~2 months / ~6 months
 HORIZONS = ((10, "2 weeks", "similar_10d"), (42, "2 months", "similar_42d"), (126, "6 months", "similar_126d"))
 
-# Bias · Action vocabulary (``Decision.setup`` is ``f"{bias} · {action}"``).
+# Bias · Action vocabulary (``Decision.setup`` is ``f"{bias} / {action}"``).
 BIAS_UP, BIAS_DOWN, BIAS_MIXED, BIAS_FLAT = "Up", "Down", "Mixed", "Flat"
 ACTION_SETUP, ACTION_WAIT, ACTION_NO_EDGE, ACTION_CROWDED = "Setup", "Wait", "No edge", "Crowded"
 
@@ -604,7 +604,7 @@ def classify_action(bias: str, p_up: int, evidence: int, agree_up: int, agree_do
 
 def label_setup(bias: str, action: str) -> str:
     """Board / card base string (append (n/3) via Decision.display_setup)."""
-    return f"{bias} · {action}"
+    return f"{bias} / {action}"
 
 
 def _lean_from_bias(bias: str, p_up: int) -> int:

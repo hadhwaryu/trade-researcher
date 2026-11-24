@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -594,6 +595,8 @@ def _suggestions_html(suggestions: list[dict[str, Any]], *, row: dict[str, Any] 
             gaps=list(row.get("gaps") or []),
             strip=dict(row.get("massive_strip") or {}),
         )
+    # Kill already leads the Call / Watch blocks — do not restate it here.
+    items_src = [s for s in items_src if (s.get("kind") or "") != "kill"]
     if not items_src:
         return (
             '<section class="workspace-suggestions"><h2>Suggestions</h2>'
@@ -609,6 +612,15 @@ def _suggestions_html(suggestions: list[dict[str, Any]], *, row: dict[str, Any] 
         '<section class="workspace-suggestions"><h2>Suggestions</h2>'
         f'<ul>{"".join(items)}</ul></section>'
     )
+
+
+def _chance_metric(usable: str) -> str:
+    """Pull a leading percent from usable text for the mono call line."""
+    text = (usable or "").strip()
+    if not text or text == "—":
+        return "—"
+    m = re.match(r"(\d+)\s*%", text)
+    return f"{m.group(1)}%" if m else text
 
 
 def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "") -> str:
@@ -679,20 +691,15 @@ def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "") -> str
             f'<li>{_escape(s.get("date"))}: {_escape(s.get("title"))} '
             f'[{_escape(", ".join(s.get("tags") or []))}]</li>'
         )
+    extra_bits = []
+    if peer_bits:
+        extra_bits.extend(f"<li>Peer tape: {b}</li>" for b in peer_bits)
+    if available and stories:
+        extra_bits.extend(stories)
+    if available and deals:
+        extra_bits.extend(deals)
     mosaic_list = (
-        f'<ul class="mosaic-bullets">'
-        f'<li>Rel vol: {_escape(row.get("rel_volume") or "—")}</li>'
-        f'<li>5D: {_escape(row.get("ret_5d") or "—")}</li>'
-        f'<li>20D: {_escape(row.get("ret_20d") or "—")}</li>'
-        f'<li>Tone: {_escape((None if not available else (massive.get("tone") or {}).get("head")) or "—")}</li>'
-        f'<li>Shorts: {_escape((None if not available else (massive.get("shorts") or {}).get("head")) or "—")}</li>'
-        f'<li>Peers: {_escape((None if not available else (massive.get("peers") or {}).get("head")) or "—")}</li>'
-        f'<li>Session: {_escape(strip.get("session_range") or "—")}</li>'
-        f'<li>News: {_escape(strip.get("news_since_last_run_label") or "—")}</li>'
-        + ("".join(f"<li>Peer tape: {b}</li>" for b in peer_bits) if peer_bits else "")
-        + ("".join(stories) if available and stories else "")
-        + ("".join(deals) if available and deals else "")
-        + "</ul>"
+        f'<ul class="mosaic-bullets">{"".join(extra_bits)}</ul>' if extra_bits else ""
     )
     mosaic_html = (
         f'<section class="workspace-mosaic massive"><h2>Massive cues</h2>'
@@ -714,17 +721,21 @@ def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "") -> str
     )
     kill = (row.get("invalidation") or "").strip()
     kill_text = _escape(kill) if kill else "—"
+    chance = _escape(_chance_metric(str(row.get("usable") or "")))
+    bias = _escape(row.get("bias") or "—")
+    action = _escape(row.get("action") or "—")
+    setup = _escape(row.get("decision") or "—")
     call_html = (
         f'<section class="workspace-call workspace-judgment">'
         f'<h2>Call</h2>'
         f'<p class="ticker-call">{_escape(ticker)}</p>'
+        f'<p class="decision setup">{setup}</p>'
         f'<ul>'
-        f'<li class="decision setup">{_escape(row.get("decision") or "—")}</li>'
-        f'<li class="call-metrics usable">{_escape(row.get("usable") or "—")}</li>'
-        f'<li>Bias: {_escape(row.get("bias") or "—")}</li>'
-        f'<li>Action: {_escape(row.get("action") or "—")}</li>'
-        f'<li>Verdict: {_escape(row.get("verdict") or "No")}</li>'
-        f'<li>Target: {_escape(row.get("target") or "—")}</li>'
+        f'<li class="call-metrics">'
+        f'<span class="m">chance {chance}</span>'
+        f'<span class="m">bias {bias}</span>'
+        f'<span class="m">action {action}</span></li>'
+        f'<li class="kill-line">{kill_text}</li>'
         f'</ul></section>'
     )
     why_items = [f'<li class="expect">{why_text}</li>']

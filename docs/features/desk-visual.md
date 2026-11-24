@@ -11,7 +11,7 @@ The interactive desk already packs judgment, Massive mosaic, scenarios, gates, a
 ## Requirements
 
 - R1. When the dashboard shell and the report card are rendered, they shall share one named token block (ink, muted ink, line, up, down, good/gap, type stacks for words vs numbers) so the board, workspace, and full card do not look like two products.
-- R2. When a board row or ticker workspace is shown, the first read shall be ticker, decision/setup, usable chance · bias · action on one line, then the kill/invalidation line when present — before mosaic chips, scenario bars, or suggestions.
+- R2. When a board row or ticker workspace is shown, the first read shall be ticker, decision/setup (`Bias / Action`), usable chance / bias / action as separate metrics (not middle-dot joins), then the kill/invalidation line when present — before mosaic chips, scenario bars, or suggestions.
 - R3. When prices, chances, ranks, or other numeric fields are shown on the board, workspace, or card, they shall use a monospace / tabular-nums face distinct from body copy; the setup sentence shall use a local serif stack (no font CDN).
 - R4. When up/down/gap/pass state is shown, color shall be semantic only (up blue, down red, pass green, gap muted). Ticker symbols shall not use brand red; brand red appears at most once on the shell product name.
 - R5. When data blocks (board table, workspace regions, report cards) are styled, they shall use hairline borders and radius at most 2px, with no card-grid of equal metric tiles as the hero and no pill/chip styling as the primary chrome.
@@ -73,6 +73,6 @@ No new env vars or secrets. Presentation-only changes to CSS (and minimal HTML s
 
 ## History
 
-- 2026-11-24 · `.cursor/plans/hallmark-desk.md` · Hallmark app polish: focus-visible, overflow-x clip, tip shadow token, call-metrics as separate spans, comma meta (not middle dots), narrow board pin; existing report HTML re-stamped.
+- 2026-11-24 · `.cursor/plans/archive/hallmark-desk.md` · Hallmark app polish: focus-visible, overflow-x clip, tip shadow token, `Bias / Action` slash labels, call-metrics spans + comma meta (no middle-dot joins), meta description / text-wrap balance; existing report HTML re-stamped.
 - 2026-11-21 · `.cursor/plans/archive/desk-visual.md` · desk-design mark **4** (Desk): shared tokens, call-then-kill hierarchy, semantic color, radius 2px; fewer than two reject-list tells. Confirm in browser after a fresh `trade-researcher` run.
 - 2026-11-21 · [.cursor/plans/desk-readability.md](../../.cursor/plans/desk-readability.md) · desk-design mark **4**: sentence-case labels, 16px body, serif setup, mono only on figures, wrapping why on the signal board, session move in up/down ink, paper ground and hairline sections. Flat scenario bars stay muted. Tradability gates stack as rows. The board is still wide, so the tape columns scroll while rank and ticker stay put.

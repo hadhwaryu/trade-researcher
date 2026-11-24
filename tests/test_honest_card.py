@@ -182,13 +182,13 @@ def test_legacy_run_json_list_still_loads(tmp_path):
     folder = root / "2026-10-06_120000"
     folder.mkdir(parents=True)
     (folder / "run.json").write_text(
-        json.dumps([{"ticker": "AAA", "setup": "Up · Setup"}]), encoding="utf-8")
+        json.dumps([{"ticker": "AAA", "setup": "Up / Setup"}]), encoding="utf-8")
     (folder / "report.html").write_text("<html></html>", encoding="utf-8")
-    assert _setups_from_payload([{"ticker": "AAA", "setup": "Up · Setup"}])["Up · Setup"] == 1
-    wrapped = {"run_settings": {"as_of": "2026-10-06"}, "tickers": [{"ticker": "BBB", "setup": "Down · Wait"}]}
-    assert _setups_from_payload(wrapped)["Down · Wait"] == 1
+    assert _setups_from_payload([{"ticker": "AAA", "setup": "Up / Setup"}])["Up / Setup"] == 1
+    wrapped = {"run_settings": {"as_of": "2026-10-06"}, "tickers": [{"ticker": "BBB", "setup": "Down / Wait"}]}
+    assert _setups_from_payload(wrapped)["Down / Wait"] == 1
     runs = list_runs(root)
-    assert runs and runs[0]["setups"].get("Up · Setup") == 1
+    assert runs and runs[0]["setups"].get("Up / Setup") == 1
 
 
 def test_list_runs_reads_wrapped_run_json(tmp_path):
@@ -200,15 +200,15 @@ def test_list_runs_reads_wrapped_run_json(tmp_path):
     (folder / "run.json").write_text(json.dumps({
         "run_settings": {"as_of": "2026-10-07"},
         "tickers": [
-            {"ticker": "BBB", "setup": "Down · Wait"},
-            {"ticker": "CCC", "setup": "Up · Setup"},
+            {"ticker": "BBB", "setup": "Down / Wait"},
+            {"ticker": "CCC", "setup": "Up / Setup"},
         ],
     }), encoding="utf-8")
     (folder / "report.html").write_text("<html></html>", encoding="utf-8")
     runs = list_runs(root)
     assert runs and runs[0]["tickers"] == ["BBB", "CCC"]
-    assert runs[0]["setups"].get("Down · Wait") == 1
-    assert runs[0]["setups"].get("Up · Setup") == 1
+    assert runs[0]["setups"].get("Down / Wait") == 1
+    assert runs[0]["setups"].get("Up / Setup") == 1
 
 
 def test_brief_scenarios_include_drivers():
