@@ -47,6 +47,23 @@ def test_list_runs_newest_first(tmp_path):
     assert runs[0]["has_report"] is True and runs[2]["has_report"] is False
 
 
+def test_run_list_shows_distinct_times_for_same_day_runs(tmp_path):
+    """R1: two runs on one day stay distinct by clock in the runs pane."""
+    root = tmp_path / "reports"
+    _run(root, "2026-10-07_100000", ["AAPL"], setups=["Bearish setup"])
+    _run(root, "2026-10-07_174511", ["NVDA", "META"],
+         setups=["Bullish setup", "Wait for confirmation"])
+    runs = dashboard.list_runs(root)
+    assert runs[0]["label"] == "7 Oct · 5:45 PM MDT"
+    assert runs[1]["label"] == "7 Oct · 10:00 AM MDT"
+    page = dashboard._shell(runs, None, host="127.0.0.1", port=8787)
+    assert "7 Oct · 5:45 PM MDT" in page
+    assert "7 Oct · 10:00 AM MDT" in page
+    assert page.count('class="run') >= 2
+    assert 'href="/trade-researcher?run=2026-10-07_174511"' in page
+    assert 'href="/trade-researcher?run=2026-10-07_100000"' in page
+
+
 def test_setup_mix_from_report_when_run_json_lacks_setup(tmp_path):
     root = tmp_path / "catalyst"
     folder = root / "2026-10-07_090000"

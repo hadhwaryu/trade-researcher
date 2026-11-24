@@ -93,12 +93,13 @@ def test_workspace_leads_with_call_then_kill():
     assert "Action" in html[j:kill] or "action" in html[j:kill].lower()
 
     board = desk_home.render_board(desk)
-    # Call columns before mosaic chips; setup + metrics + kill present.
+    # Mosaic sits under the ticker; decision columns stay on the primary row.
+    ticker_i = board.index('class="t"')
+    mosaic_i = board.index("mosaic-under")
     setup_i = board.index('class="setup"')
     metrics_i = board.index("call-metrics")
     kill_i = board.index("kill-line")
-    mosaic_i = board.index('class="mosaic"')
-    assert setup_i < metrics_i < kill_i < mosaic_i
+    assert ticker_i < mosaic_i < setup_i < metrics_i < kill_i
     assert "close above $72" in board
     assert "bias " in board and "action " in board
 
