@@ -112,11 +112,20 @@ def setup_mix_label(counts: dict[str, int]) -> str:
     return " · ".join(bits)
 
 
+def _ticker_rows_from_run_payload(payload) -> list:
+    """Accept legacy list ``run.json`` or wrapped ``{run_settings, tickers}``."""
+    if isinstance(payload, list):
+        return payload
+    if isinstance(payload, dict):
+        rows = payload.get("tickers")
+        if isinstance(rows, list):
+            return rows
+    return []
+
+
 def _setups_from_payload(payload) -> dict[str, int]:
-    if not isinstance(payload, list):
-        return {}
     counts: Counter[str] = Counter()
-    for row in payload:
+    for row in _ticker_rows_from_run_payload(payload):
         if not isinstance(row, dict):
             continue
         setup = row.get("setup") or (row.get("decision") or {}).get("setup")
@@ -150,8 +159,9 @@ def list_runs(root: Path) -> list[dict]:
         if run_json.exists():
             try:
                 payload = json.loads(run_json.read_text(encoding="utf-8"))
-                if isinstance(payload, list) and payload:
-                    tickers = [r.get("ticker") or "?" for r in payload if isinstance(r, dict)]
+                rows = _ticker_rows_from_run_payload(payload)
+                if rows:
+                    tickers = [r.get("ticker") or "?" for r in rows if isinstance(r, dict)]
                     setups = _setups_from_payload(payload)
             except (OSError, ValueError):
                 pass
@@ -666,6 +676,31 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if setting("DASHBOARD_VERBOSE") or os.environ.get("DATALISH_VERBOSE"):
             super().log_message(fmt, *args)
 
+    def do_POST(self) -> None:  # noqa: N802
+        """Follow/unfollow marks — POST only (local CSRF; never mutate on GET)."""
+        parsed = urlparse(self.path)
+        path = unquote(parsed.path)
+        if path not in _SHELL_PATHS:
+            self._send(404, "text/plain; charset=utf-8", b"Not found")
+            return
+        length = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(max(0, min(length, 4096))).decode("utf-8", errors="replace")
+        form = parse_qs(raw)
+        action = (form.get("action") or [""])[0]
+        key = (form.get("key") or [""])[0]
+        from trade_researcher.desk import track as track_mod
+
+        if action == "follow" and key:
+            track_mod.set_followed(str(self.root), key, followed=True)
+        elif action == "unfollow" and key:
+            track_mod.set_followed(str(self.root), key, followed=False)
+        loc = f"{path}?tab=track"
+        self.send_response(303)
+        self.send_header("Location", loc)
+        self.send_header("Content-Length", "0")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
@@ -678,13 +713,11 @@ class DashboardHandler(BaseHTTPRequestHandler):
             selected_slot = (qs.get("slot") or [None])[0]
             ticker = (qs.get("ticker") or [None])[0]
             tab = (qs.get("tab") or [None])[0]
-            follow = (qs.get("follow") or [None])[0]
-            unfollow = (qs.get("unfollow") or [None])[0]
             from trade_researcher.desk.schedule import load_slots
             slots = load_slots(str(self.root))
             body = _shell(runs, selected, host=self.host, port=self.port, day=day, slots=slots,
                           selected_slot=selected_slot, root=self.root, ticker=ticker,
-                          tab=tab, follow=follow, unfollow=unfollow).encode("utf-8")
+                          tab=tab).encode("utf-8")
             self._send(200, "text/html; charset=utf-8", body)
             return
 

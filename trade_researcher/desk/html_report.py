@@ -403,7 +403,7 @@ def _meaningful_trigger(trigger: str, name: str) -> str:
 
 
 def scenario_list(call: dict, k: dict) -> str:
-    """Named paths: label → move (prob). Optional real trigger as muted note."""
+    """Named paths: label → move (prob). Drivers and real trigger as muted notes."""
     scenarios = call.get("scenarios") or []
     if not scenarios:
         return ""
@@ -412,10 +412,55 @@ def scenario_list(call: dict, k: dict) -> str:
     for s, p in sorted(zip(scenarios, probs, strict=False), key=lambda x: -x[1]):
         name = (s.get("name") or "").strip() or "Path"
         move = float(s.get("move_pct") or 0)
+        drivers = (s.get("drivers") or "").strip()
         trig = _meaningful_trigger(s.get("trigger") or "", name)
-        note = f' <span class="muted">— if {escape(trig)}</span>' if trig else ""
+        bits = []
+        if drivers:
+            bits.append(f"drivers {escape(drivers)}")
+        if trig:
+            bits.append(f"if {escape(trig)}")
+        note = f' <span class="muted">— {"; ".join(bits)}</span>' if bits else ""
         items.append(f'<li><b>{escape(name)}</b> → about {move:+g}% ({p}%){note}</li>')
     return f'<ul class="list scen">{"".join(items)}</ul>'
+
+
+def _provenance_strip_html(settings: dict | None) -> str:
+    from .provenance import provenance_strip_text
+
+    text = provenance_strip_text(settings)
+    if not text:
+        return ""
+    return f'<p class="muted small provenance-strip">{escape(text)}</p>'
+
+
+def _sources_html(dossier) -> str:
+    from .provenance import sources_list
+
+    if dossier is None:
+        return ""
+    rows = sources_list(dossier)
+    if not rows:
+        return ""
+    items = [
+        f'<li><b>[{escape(r["id"])}]</b> {escape(r["name"])} · as of {escape(r["as_of"])} · '
+        f'{escape(r["status"])}</li>' for r in rows
+    ]
+    return (
+        '<section class="card-sec" data-sec="sources">'
+        '<h2 class="sec-label">Sources</h2>'
+        f'<ul class="list small sources">{"".join(items)}</ul></section>'
+    )
+
+
+def _data_gaps_html(dossier) -> str:
+    """Status-word gaps on the full card (empty / unavailable / not_read), escaped."""
+    if dossier is None or not hasattr(dossier, "gaps"):
+        return ""
+    gaps = dossier.gaps()
+    if not gaps:
+        return ""
+    items = "".join(f"<li>{escape(g)}</li>" for g in gaps)
+    return f'<ul class="list small data-gaps">{items}</ul>'
 
 
 def _paths_and_base_rate(r, card, k, price: dict, dec=None) -> str:
@@ -1318,7 +1363,7 @@ def _judgment_html(dec, headline: str, ticker: str = "") -> str:
     )
 
 
-def card_html(r, rank: int) -> str:
+def card_html(r, rank: int, *, run_settings: dict | None = None) -> str:
     card, d, k = r.outlook, r.dossier, r.derived
     dec = card.decision
     price = d.m("price")
@@ -1334,6 +1379,7 @@ def card_html(r, rank: int) -> str:
         f"{label} {escape(_horizon_target(dec, sessions))}"
         for label, sessions in (("~2w", 10), ("~2m", 42), ("~6m", 126)))
     kill = _invalidation_line(card, dec)
+    prov = _provenance_strip_html(run_settings)
     return f"""
 <article class="card" id="{tid}">
   {_judgment_html(dec, card.headline, r.ticker)}
@@ -1342,6 +1388,7 @@ def card_html(r, rank: int) -> str:
   <div class="card-story researcher-points">
   <div class="head"><span class="t">{rank}. {escape(r.ticker)}</span><span class="n">{escape(d.name)}</span>
     <span class="p">{close} <span class="small muted">{day}</span></span></div>
+  {prov}
   <section class="card-sec" data-sec="call">
     <h2 class="sec-label">Call</h2>
     <div id="{tid}-decision" class="jump" data-chapter="decision">{decision_box(dec, card, include_kill=False)}</div>
@@ -1359,7 +1406,7 @@ def card_html(r, rank: int) -> str:
   <section class="card-sec" data-sec="evidence">
     <h2 class="sec-label">Evidence / gaps</h2>
     <div class="grid2">
-      <div id="{tid}-evidence" class="jump" data-chapter="evidence">{_story_section("How solid is the evidence?", _checks(card))}</div>
+      <div id="{tid}-evidence" class="jump" data-chapter="evidence">{_story_section("How solid is the evidence?", _checks(card))}{_data_gaps_html(d)}</div>
       <div>{_story_section("When it showed up (Mountain Time)", _timeline(card))}</div>
     </div>
   </section>
@@ -1376,6 +1423,7 @@ def card_html(r, rank: int) -> str:
     <p class="small muted">{escape(moved)}</p>{price_chart(d.history, card.timeline)}
     {_paths_and_base_rate(r, card, k, price, dec)}
   </section>
+  {_sources_html(d)}
   </div>
   </div>
 </article>"""
@@ -1470,12 +1518,13 @@ def _failed_ticker_page(result, as_of: str, prev_href: str | None, next_href: st
 
 
 def render_ticker(result, as_of: str, rank: int, *,
-                  prev_href: str | None = None, next_href: str | None = None) -> str:
+                  prev_href: str | None = None, next_href: str | None = None,
+                  run_settings: dict | None = None) -> str:
     """One ticker's catalyst card, full card open, with links back to the batch and its neighbors."""
     card = result.outlook
     if card is None or card.decision is None or result.dossier is None:
         return _failed_ticker_page(result, as_of, prev_href, next_href)
-    article = card_html(result, rank).replace(
+    article = card_html(result, rank, run_settings=run_settings).replace(
         '<article class="card"', '<article class="card is-open show-full"', 1)
     title = f"{escape(result.ticker)} — Catalyst Desk {escape(as_of)}"
     return _ticker_page(title, article, prev_href, next_href)
@@ -1523,7 +1572,7 @@ def _board_table_html(rows_data: list[tuple]) -> str:
 
 
 def render(results, as_of: str, screened: list[tuple[str, str, str]] | None = None, record: str = "",
-           lookback: str = "") -> str:
+           lookback: str = "", run_settings: dict | None = None) -> str:
     """Seven-column board first; one ticker card at a time (Board / Previous / Next)."""
     from .report import summary_rows
 
@@ -1537,7 +1586,7 @@ def render(results, as_of: str, screened: list[tuple[str, str, str]] | None = No
             continue
         dec = card.decision
         board_rows.append((row["rank"], r, card, dec))
-        cards.append(card_html(r, row["rank"]))
+        cards.append(card_html(r, row["rank"], run_settings=run_settings))
     if screened:
         shown = _screened_top(screened)
         more = len(screened) - len(shown)

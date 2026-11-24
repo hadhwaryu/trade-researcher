@@ -506,14 +506,17 @@ def test_followed_mark_persists_and_filters(tmp_path):
         encoding="utf-8",
     )
     key = "2026-09-02|META"
+    assert track_mod.set_followed(str(root), key, followed=True)
     marked = dashboard._shell(
-        [], None, host="127.0.0.1", port=8787, root=root, tab="track", follow=key)
+        [], None, host="127.0.0.1", port=8787, root=root, tab="track")
     assert key in track_mod.load_followed(str(root))
     assert "Followed" in marked
     assert "Unfollow" in marked
     assert 'data-section="followed"' in marked
+    assert 'method="post"' in marked.lower()
+    track_mod.set_followed(str(root), key, followed=False)
     cleared = dashboard._shell(
-        [], None, host="127.0.0.1", port=8787, root=root, tab="track", unfollow=key)
+        [], None, host="127.0.0.1", port=8787, root=root, tab="track")
     assert key not in track_mod.load_followed(str(root))
     assert "Follow" in cleared
     assert "No followed calls yet" in cleared or 'data-section="followed"' not in cleared

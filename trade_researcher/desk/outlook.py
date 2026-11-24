@@ -811,8 +811,19 @@ def build(result, verification=None) -> Brief | None:
                     f"{price[f'after_big_{side}_5d_avg_pct']:+.1f}%)")
 
     probs = k.get("scenario_probabilities") or [s.get("probability_pct", 0) for s in call.get("scenarios") or []]
-    scenarios = [f"{p}% · {s['direction']} {s['move_pct']:+g}% · {s['name']} — if {s['trigger']}"
-                 for s, p in sorted(zip(call.get("scenarios") or [], probs, strict=False), key=lambda x: -x[1])]
+    scenarios = []
+    for s, p in sorted(zip(call.get("scenarios") or [], probs, strict=False), key=lambda x: -x[1]):
+        line = f"{p}% · {s['direction']} {s['move_pct']:+g}% · {s['name']}"
+        drivers = (s.get("drivers") or "").strip()
+        trig = (s.get("trigger") or "").strip()
+        bits = []
+        if drivers:
+            bits.append(f"drivers {drivers}")
+        if trig:
+            bits.append(f"if {trig}")
+        if bits:
+            line += " — " + "; ".join(bits)
+        scenarios.append(line)
     flat = max(100 - k["p_up_pct"] - k["p_down_pct"], 0)
     tier, phrase = signal(verified, edge, k["p_up_pct"], k["p_down_pct"])
     by = _when(d.as_of, call.get("horizon_days"))

@@ -13,6 +13,10 @@ class Scenario(BaseModel):
     probability_pct: int = Field(ge=0, le=100, description="Chance this scenario plays out within the horizon")
     move_pct: float = Field(description="Signed % price move from the last close if it plays out, e.g. 8 or -12")
     trigger: str = Field(description="The observable event that would set it off or confirm it")
+    drivers: str = Field(
+        default="",
+        description="What must differ for this case (growth, flow, event, crowding) — short, concrete",
+    )
 
 
 class NearTerm(BaseModel):
