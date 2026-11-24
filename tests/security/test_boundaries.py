@@ -58,6 +58,35 @@ def test_dashboard_path_cannot_leave_the_reports_root(tmp_path):
     assert sent["body"] == b"named-run"
 
 
+def test_dashboard_run_serve_matches_full_detail_allowlist(tmp_path):
+    """Full detail listing and /run/ serve use the same safe basename rules."""
+    root = tmp_path / "reports"
+    run = root / "2026-10-08_120000"
+    run.mkdir(parents=True)
+    (run / "report.html").write_text("ok", encoding="utf-8")
+    (run / "summary.md").write_text("sum", encoding="utf-8")
+    (run / "secret.bin").write_bytes(b"nope")
+    nested = run / "nested"
+    nested.mkdir()
+    (nested / "hidden.json").write_text('{"x":1}', encoding="utf-8")
+
+    handler = dashboard.DashboardHandler.__new__(dashboard.DashboardHandler)
+    handler.root = root
+    sent = {}
+    handler._send = lambda code, content_type, body: sent.update(code=code, body=body)
+
+    handler._serve_run("2026-10-08_120000/summary.md")
+    assert sent["code"] == 200 and sent["body"] == b"sum"
+
+    handler._serve_run("2026-10-08_120000/secret.bin")
+    assert sent["code"] == 404
+    assert b"nope" not in sent["body"]
+
+    handler._serve_run("2026-10-08_120000/nested/hidden.json")
+    assert sent["code"] == 404
+    assert b'{"x":1}' not in sent["body"]
+
+
 def test_markup_in_a_link_label_is_escaped():
     """Category 5: vendor text cannot break out of the report HTML."""
     html = _link("https://example.com/a?q=1", "<script>alert(1)</script>")
