@@ -2,7 +2,7 @@
 
 - Status: built
 - Risk: medium
-- Key files: `catalyst_desk/cli.py`, `catalyst_desk/watch/loop.py`, `catalyst_desk/desk/html_report.py`, `tests/test_auto_scan_top_n.py`
+- Key files: `trade_researcher/cli.py`, `trade_researcher/watch/loop.py`, `trade_researcher/desk/html_report.py`, `tests/test_auto_scan_top_n.py`
 
 ## Problem and goal
 

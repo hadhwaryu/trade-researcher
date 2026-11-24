@@ -2,7 +2,7 @@
 
 - Status: built
 - Risk: medium
-- Key files: `catalyst_desk/desk/track.py`, `catalyst_desk/cli.py`
+- Key files: `trade_researcher/desk/track.py`, `trade_researcher/cli.py`
 
 ## Problem and goal
 

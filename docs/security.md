@@ -9,7 +9,7 @@ Single-operator tool. Local desk has no accounts. The remote Cloudflare Worker i
 - API keys in `.env` (LLM, Massive, Reddit, YouTube, X).
 - Saved reports, caches, `watchlist.txt`, and `track/calls.jsonl` under `~/.catalyst-desk` (or `CATALYST_RESULTS_DIR` / `CATALYST_CACHE_DIR` / `CATALYST_WATCHLIST_FILE`).
 - The research write-up. Vendor text is untrusted and is shown to the model and, after escaping, in `report.html` and `{TICKER}.html`.
-- Saved reports, caches, `watchlist.txt`, and `track/calls.jsonl` under `~/.trade-researcher` (or an existing `~/.catalyst-desk` when the new folder is absent; or `CATALYST_RESULTS_DIR` / `CATALYST_CACHE_DIR` / `CATALYST_WATCHLIST_FILE`).
+- Saved reports, caches, `watchlist.txt`, and `track/calls.jsonl` under `~/.trade-researcher` (or an existing `~/.catalyst-desk` when the new folder is absent). New runs sit directly under `reports/`. Settings prefer `TRADE_RESEARCHER_RESULTS_DIR`, `TRADE_RESEARCHER_CACHE_DIR`, and `TRADE_RESEARCHER_WATCHLIST_FILE`, and still read the `CATALYST_` names when the new name is unset.
 - The research write-up. Vendor text is untrusted and is shown to the model and, after escaping, in `report.html`.
 
 ## Secrets inventory
@@ -24,8 +24,8 @@ Single-operator tool. Local desk has no accounts. The remote Cloudflare Worker i
 | `YOUTUBE_API_KEY` | YouTube search | local `.env` | Data API key | Same |
 | `X_BEARER_TOKEN` | X recent search and followed accounts | local `.env` | That X app | Same |
 | `SEC_EDGAR_USER_AGENT` | SEC client identification | local `.env` | A name and email, not a credential | Update the string if the contact changes |
-| `CATALYST_DASHBOARD_ACCESS_SECRET` | Cloudflare Worker login / Bearer | Cloudflare Worker secrets (and optional local `.env` for docs only) | Operator-only shared secret | Rotate in Cloudflare; never publish to `state` |
-| `CATALYST_GITHUB_STATE_TOKEN` | Worker Contents API read of `state` | Cloudflare Worker secrets | Contents: Read on this private repo | Rotate the PAT; never log or render |
+| `TRADE_RESEARCHER_DASHBOARD_ACCESS_SECRET` or `CATALYST_DASHBOARD_ACCESS_SECRET` | Cloudflare Worker login / Bearer | Cloudflare Worker secrets (and optional local `.env` for docs only) | Operator-only shared secret | The new name wins when both are set. Rotate in Cloudflare; never publish to `state` |
+| `TRADE_RESEARCHER_GITHUB_STATE_TOKEN` or `CATALYST_GITHUB_STATE_TOKEN` | Worker Contents API read of `state` | Cloudflare Worker secrets | Contents: Read on this private repo | The new name wins when both are set. Rotate the PAT; never log or render |
 
 Keys are read from the environment. The CLI does not prompt for them. Actions vendor keys live in GitHub Actions secrets; the Worker holds only the access secret and a read token for `state`.
 
@@ -75,7 +75,7 @@ Keys are read from the environment. The CLI does not prompt for them. Actions ve
 1. **No secrets in output.** Applies. Header auth and the X-failure test cover two paths. A broader "fake key never appears in the report or dashboard" test is still to be written (E7).
 2. **Secrets from environment only.** Applies. `.env` is gitignored and was never committed. Missing keys are named, not printed, by `trade-researcher --check` (`desk/health.py`). Hygiene test: `tests/security/test_repo_hygiene.py`.
 3. **Input validation.** Applies to tickers, report paths, `--date`, and `--top` / `--deep` (min 1; covered by `tests/test_auto_scan_top_n.py`). Ticker paths are tested. The CLI date checks and the dashboard path checks are not tested yet (backlog).
-4. **Authentication and authorization.** Localhost dashboard remains loopback-only with no login. Remote Worker requires `CATALYST_DASHBOARD_ACCESS_SECRET` (Bearer or session cookie) and fails closed if unset.
+4. **Authentication and authorization.** Localhost dashboard remains loopback-only with no login. Remote Worker requires `TRADE_RESEARCHER_DASHBOARD_ACCESS_SECRET` or `CATALYST_DASHBOARD_ACCESS_SECRET` (Bearer or session cookie) and fails closed if both are unset.
 5. **Injection.** Applies. No shell or SQL is built from input. HTML is escaped. Path traversal on tickers is rejected. Dashboard run paths are constrained. `javascript:` links are the open gap.
 6. **Safe failure.** Applies. Vendor and model calls set timeouts. User-facing ticker errors are `ExceptionType: message`, not a raw traceback, in `desk/runner.py` `analyze`.
 7. **Dependencies and supply chain.** Applies. `pyproject.toml` uses minimum versions (`>=`), not a lockfile. `pip-audit` runs in the CI security job; Dependabot opens weekly PRs. GitHub vulnerability alerts should be on (see ops checklist). Findings go on the backlog.

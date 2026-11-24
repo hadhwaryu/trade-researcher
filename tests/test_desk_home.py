@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from catalyst_desk.dataflows.sources.events import Block
-from catalyst_desk.dataflows.sources.social import Feed
-from catalyst_desk.desk.runner import CatalystResult
-from catalyst_desk.desk.schemas import derive
-from catalyst_desk.desk.signals import Dossier, compute_signals
+from trade_researcher.dataflows.sources.events import Block
+from trade_researcher.dataflows.sources.social import Feed
+from trade_researcher.desk.runner import CatalystResult
+from trade_researcher.desk.schemas import derive
+from trade_researcher.desk.signals import Dossier, compute_signals
 
 CALL = {
     "headline": "Vaxcyte raises $1B a day after its Phase 3 win",
@@ -64,7 +64,7 @@ def _result(**price):
 
 
 def test_board_row_columns_and_em_dashes():
-    from catalyst_desk.desk import desk_home
+    from trade_researcher.desk import desk_home
 
     row = desk_home.board_rows([_result()])[0]
     assert row["rank"] == 1
@@ -84,7 +84,7 @@ def test_board_row_columns_and_em_dashes():
 
 
 def test_massive_cues_or_gap_mark():
-    from catalyst_desk.desk import desk_home
+    from trade_researcher.desk import desk_home
 
     row = desk_home.board_rows([_result()])[0]
     cues = row["massive"]
@@ -104,7 +104,7 @@ def test_massive_cues_or_gap_mark():
 
 
 def test_sentiment_and_gaps_on_board():
-    from catalyst_desk.desk import desk_home
+    from trade_researcher.desk import desk_home
 
     row = desk_home.board_rows([_result()])[0]
     assert isinstance(row["sentiment"], int)
@@ -122,7 +122,7 @@ def test_sentiment_and_gaps_on_board():
 
 def test_board_and_detail_escape_markup():
     """Payload keeps raw text; HTML renderers must escape (asserted with render helpers)."""
-    from catalyst_desk.desk import desk_home
+    from trade_researcher.desk import desk_home
 
     r = _result()
     r.state = {"call": {**CALL, "headline": "Raise <b>now</b>"}}
@@ -139,7 +139,7 @@ def test_board_and_detail_escape_markup():
 
 
 def test_board_rel_volume_cue_or_gap():
-    from catalyst_desk.desk import desk_home
+    from trade_researcher.desk import desk_home
 
     row = desk_home.board_rows([_result()])[0]
     assert row["rel_volume"] == "3.2x"
@@ -154,7 +154,7 @@ def test_board_rel_volume_cue_or_gap():
 
 
 def test_board_return_cues_or_gap():
-    from catalyst_desk.desk import desk_home
+    from trade_researcher.desk import desk_home
 
     row = desk_home.board_rows([_result()])[0]
     assert row["ret_5d"] == "+18.0%"
@@ -168,7 +168,7 @@ def test_board_return_cues_or_gap():
 
 
 def test_board_earnings_cue_or_gap():
-    from catalyst_desk.desk import desk_home
+    from trade_researcher.desk import desk_home
 
     row = desk_home.board_rows([_result()])[0]
     assert row["earnings"] == "2026-11-03"
@@ -180,9 +180,9 @@ def test_board_earnings_cue_or_gap():
 
 
 def test_board_massive_trigger_badge_or_em_dash():
-    from catalyst_desk.desk import desk_home
-    from catalyst_desk.watch.triggers import Trigger
-    from catalyst_desk.watch.verify import Check, Verification
+    from trade_researcher.desk import desk_home
+    from trade_researcher.watch.triggers import Trigger
+    from trade_researcher.watch.verify import Check, Verification
 
     named = desk_home.board_rows([_result()])[0]
     assert named["trigger"] == "—"
@@ -215,9 +215,9 @@ def test_board_massive_trigger_badge_or_em_dash():
 
 
 def test_enrichment_fields_escape_markup():
-    from catalyst_desk.desk import desk_home
-    from catalyst_desk.watch.triggers import Trigger
-    from catalyst_desk.watch.verify import Check, Verification
+    from trade_researcher.desk import desk_home
+    from trade_researcher.watch.triggers import Trigger
+    from trade_researcher.watch.verify import Check, Verification
 
     r = _result()
     r.verification = Verification(
@@ -232,7 +232,7 @@ def test_enrichment_fields_escape_markup():
 
 
 def test_enrichment_does_not_change_decision_fields():
-    from catalyst_desk.desk import desk_home
+    from trade_researcher.desk import desk_home
 
     row = desk_home.board_rows([_result()])[0]
     assert row["decision"]
@@ -249,7 +249,7 @@ def test_enrichment_does_not_change_decision_fields():
 
 
 def test_detail_massive_strip_and_news_since_last_run(tmp_path):
-    from catalyst_desk.desk import desk_home
+    from trade_researcher.desk import desk_home
 
     r = _result()
     desk = desk_home.build([r], as_of="2026-10-06")
@@ -298,7 +298,7 @@ def test_detail_massive_strip_and_news_since_last_run(tmp_path):
 
 def test_run_overview_strip_counts_and_massive_gaps():
     """R2: desk.json overview has Go/No counts and Massive cue present vs gap tallies."""
-    from catalyst_desk.desk import desk_home
+    from trade_researcher.desk import desk_home
 
     rich = _result()
     rich.ticker = "RICH"
@@ -319,7 +319,7 @@ def test_run_overview_strip_counts_and_massive_gaps():
 
 def test_scenarios_and_invalidation_on_ticker_payload():
     """R4/R6 data: scenarios + invalidation frozen on the ticker; empty when missing."""
-    from catalyst_desk.desk import desk_home
+    from trade_researcher.desk import desk_home
 
     row = desk_home.board_rows([_result()])[0]
     assert row["invalidation"] == "close above $72"
@@ -342,7 +342,7 @@ def test_scenarios_and_invalidation_on_ticker_payload():
 
 def test_suggestions_strip_from_existing_fields_only():
     """R5: suggestions list only kill/gates/gaps/news derived from run fields."""
-    from catalyst_desk.desk import desk_home
+    from trade_researcher.desk import desk_home
 
     r = _result()
     r.dossier.social["reddit"] = Feed("Reddit", False, {}, note="timed out")
@@ -369,7 +369,7 @@ def test_suggestions_strip_from_existing_fields_only():
 
 def test_interactive_fields_do_not_change_decision_fields():
     """R10: scenarios/suggestions/overview do not alter chance/bias/action fields."""
-    from catalyst_desk.desk import desk_home
+    from trade_researcher.desk import desk_home
 
     row = desk_home.board_rows([_result()])[0]
     before = (row["decision"], row["usable"], row["verdict"], row["action"], row["bias"])
@@ -386,7 +386,7 @@ def test_interactive_fields_do_not_change_decision_fields():
 
 def test_command_board_overview_strip():
     """R1/R2: board HTML opens with a run overview strip (Go/No + Massive mosaic summary)."""
-    from catalyst_desk.desk import desk_home
+    from trade_researcher.desk import desk_home
 
     rich = _result()
     rich.ticker = "RICH"
@@ -404,7 +404,7 @@ def test_command_board_overview_strip():
 
 def test_board_renders_massive_mosaic_chips():
     """R3: each row keeps decision columns and shows Massive cues as mosaic chips."""
-    from catalyst_desk.desk import desk_home
+    from trade_researcher.desk import desk_home
 
     desk = desk_home.build([_result()])
     html = desk_home.render_board(desk)
@@ -431,7 +431,7 @@ def test_board_renders_massive_mosaic_chips():
 
 def test_workspace_has_judgment_mosaic_scenarios():
     """R4: detail pane is a workspace with judgment, Massive mosaic, and scenario diagram."""
-    from catalyst_desk.desk import desk_home
+    from trade_researcher.desk import desk_home
 
     desk = desk_home.build([_result()])
     html = desk_home.render_detail(desk, "PCVX", run_id="2026-10-06_120000")
@@ -446,7 +446,7 @@ def test_workspace_has_judgment_mosaic_scenarios():
 
 def test_workspace_suggestions_strip_and_empty_scenarios():
     """R5/R6: suggestions strip from run fields; empty scenario region when none."""
-    from catalyst_desk.desk import desk_home
+    from trade_researcher.desk import desk_home
 
     r = _result()
     r.dossier.social["reddit"] = Feed("Reddit", False, {}, note="timed out")
@@ -465,7 +465,7 @@ def test_workspace_suggestions_strip_and_empty_scenarios():
 
 def test_workspace_escapes_scenario_and_suggestion_markup():
     """R9: scenario names and suggestion/kill text are escaped in the workspace."""
-    from catalyst_desk.desk import desk_home
+    from trade_researcher.desk import desk_home
 
     r = _result()
     r.state = {"call": {**CALL,

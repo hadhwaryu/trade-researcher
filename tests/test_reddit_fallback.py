@@ -9,7 +9,7 @@ from urllib.error import HTTPError
 
 import pytest
 
-from catalyst_desk.dataflows.vendors import reddit
+from trade_researcher.dataflows.vendors import reddit
 
 _SAMPLE_ATOM = """<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">

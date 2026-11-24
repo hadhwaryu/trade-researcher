@@ -2,10 +2,10 @@
 
 import requests
 
-from catalyst_desk.dataflows.sources import consumer
-from catalyst_desk.dataflows.sources.events import Block
-from catalyst_desk.dataflows.sources.social import Feed
-from catalyst_desk.desk.signals import Dossier, compute_signals, consumer_score
+from trade_researcher.dataflows.sources import consumer
+from trade_researcher.dataflows.sources.events import Block
+from trade_researcher.dataflows.sources.social import Feed
+from trade_researcher.desk.signals import Dossier, compute_signals, consumer_score
 
 
 def _series(base, last28=None, last7=None, days=120):
@@ -176,7 +176,7 @@ def test_a_named_brand_counts_only_when_its_article_names_the_company(monkeypatc
 
 
 def test_revenue_reads_quarters_and_growth_on_a_year_earlier(monkeypatch):
-    from catalyst_desk.dataflows.sources import events
+    from trade_researcher.dataflows.sources import events
 
     values = {("2025-03-31", 0): 900e6, ("2025-06-30", 0): 1000e6, ("2025-06-30", 1): 1900e6,
               ("2026-03-31", 0): 990e6, ("2026-06-30", 0): 1200e6}
@@ -189,7 +189,7 @@ def test_revenue_reads_quarters_and_growth_on_a_year_earlier(monkeypatch):
 
 
 def test_massive_profile_reads_size_and_business(monkeypatch):
-    from catalyst_desk.dataflows.sources import massive
+    from trade_researcher.dataflows.sources import massive
 
     seen = {}
 

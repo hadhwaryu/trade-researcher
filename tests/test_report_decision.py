@@ -5,11 +5,11 @@ from types import SimpleNamespace
 
 import pandas as pd
 
-from catalyst_desk.desk.decision import Gate
-from catalyst_desk.desk.report import disagreement_line, judgment_sentence
-from catalyst_desk.desk.runner import CatalystResult
-from catalyst_desk.desk.schemas import derive
 from tests.test_outlook import CALL, _result
+from trade_researcher.desk.decision import Gate
+from trade_researcher.desk.report import disagreement_line, judgment_sentence
+from trade_researcher.desk.runner import CatalystResult
+from trade_researcher.desk.schemas import derive
 
 _ESSAY = "ESSAYTOKEN the judge explains the move in prose"
 
@@ -65,7 +65,7 @@ def test_disagreement_line_does_not_copy_the_judge_essay():
     r.derived = derive(call, r.dossier.coverage, 7.3)
     dec = r.outlook.decision
     assert dec.act_up <= 45 and call["near_term"]["direction"] == "up"
-    from catalyst_desk.desk.report import _ticker_markdown
+    from trade_researcher.desk.report import _ticker_markdown
 
     text = _ticker_markdown(r)
     lead, _, appendix = text.partition("## Appendix")
@@ -76,7 +76,7 @@ def test_disagreement_line_does_not_copy_the_judge_essay():
 
 
 def test_ticker_file_leads_with_the_decision_and_appends_the_essays():
-    from catalyst_desk.desk.report import _ticker_markdown
+    from trade_researcher.desk.report import _ticker_markdown
 
     r = _result()
     r.state = {**r.state, "call_text": "the model essay", "trend_report": "trend notes",
@@ -101,7 +101,7 @@ def test_ticker_file_leads_with_the_decision_and_appends_the_essays():
 
 
 def test_markdown_does_not_rank_by_edge():
-    from catalyst_desk.desk.report import _summary_markdown, _ticker_markdown, summary_rows
+    from trade_researcher.desk.report import _summary_markdown, _ticker_markdown, summary_rows
 
     r = _result()
     text = _ticker_markdown(r)
@@ -114,7 +114,7 @@ def test_markdown_does_not_rank_by_edge():
 
 
 def test_summary_is_the_table_and_one_line_per_ticker():
-    from catalyst_desk.desk.report import _summary_markdown, summary_rows
+    from trade_researcher.desk.report import _summary_markdown, summary_rows
 
     r = _result()
     text = _summary_markdown("2026-10-06", summary_rows([r]), {"AMD": "volume spike"}, _empty_review())
@@ -130,7 +130,7 @@ def test_summary_is_the_table_and_one_line_per_ticker():
 
 
 def test_summary_includes_how_often_each_label_was_right():
-    from catalyst_desk.desk.track import Review
+    from trade_researcher.desk.track import Review
 
     scored = Review(scored=[
         {"action": "Setup", "hit": True, "p_up": 70, "rose": True},
@@ -146,8 +146,8 @@ def test_summary_includes_how_often_each_label_was_right():
 
 
 def test_a_failed_run_does_not_invent_a_decision(tmp_path, monkeypatch):
-    from catalyst_desk.dataflows.sources import flow
-    from catalyst_desk.desk.report import write_reports
+    from trade_researcher.dataflows.sources import flow
+    from trade_researcher.desk.report import write_reports
 
     monkeypatch.setattr(flow, "prices", lambda *_a, **_k: None)
     failed = CatalystResult("ZZZ", error="ValueError: boom")
@@ -161,9 +161,9 @@ def test_a_failed_run_does_not_invent_a_decision(tmp_path, monkeypatch):
 
 
 def test_written_summary_includes_a_scored_label(tmp_path, monkeypatch):
-    from catalyst_desk.dataflows.sources import flow
-    from catalyst_desk.desk import track
-    from catalyst_desk.desk.report import write_reports
+    from trade_researcher.dataflows.sources import flow
+    from trade_researcher.desk import track
+    from trade_researcher.desk.report import write_reports
 
     def fetch(ticker, _today):
         if ticker != "HIST":
@@ -186,6 +186,6 @@ def test_written_summary_includes_a_scored_label(tmp_path, monkeypatch):
 
 
 def _empty_review():
-    from catalyst_desk.desk.track import Review
+    from trade_researcher.desk.track import Review
 
     return Review()

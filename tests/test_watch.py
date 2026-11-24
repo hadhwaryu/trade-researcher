@@ -6,9 +6,9 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from catalyst_desk.watch import loop, triggers as tr
-from catalyst_desk.watch.triggers import PostImpact, Trigger
-from catalyst_desk.watch.verify import Check, Verification, judge
+from trade_researcher.watch import loop, triggers as tr
+from trade_researcher.watch.triggers import PostImpact, Trigger
+from trade_researcher.watch.verify import Check, Verification, judge
 
 VALID = {"PCVX", "FIGR", "U", "AMD", "NVDA", "INTC", "SMH", "XLV", "BOXL", "TSLA"}
 NAMES = {"PCVX": "Vaxcyte, Inc.", "FIGR": "Figure Technology Solutions, Inc.", "U": "Unity Software Inc.",
@@ -206,8 +206,8 @@ def test_state_round_trips_and_forgets_old_keys(tmp_path):
 
 
 def test_news_check_falls_back_to_yahoo_headlines_that_name_the_company(monkeypatch):
-    from catalyst_desk.dataflows.sources.events import Block
-    from catalyst_desk.watch import verify
+    from trade_researcher.dataflows.sources.events import Block
+    from trade_researcher.watch import verify
 
     monkeypatch.setattr(verify.massive, "configured", lambda: True)
     monkeypatch.setattr(verify.massive, "get", lambda *a, **k: {"results": []})
@@ -250,7 +250,7 @@ def test_news_backed_by_yahoo_says_so():
 
 
 def test_volume_is_judged_against_the_time_of_day():
-    from catalyst_desk.watch.verify import day_share
+    from trade_researcher.watch.verify import day_share
 
     ny = loop._NY
     assert day_share(datetime(2026, 10, 7, 10, 0, tzinfo=ny)) == pytest.approx(0.147, abs=0.01)   # 30 minutes in

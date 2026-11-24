@@ -2,9 +2,9 @@
 
 import pytest
 
-from catalyst_desk.watch import consumer as c
-from catalyst_desk.watch.triggers import Trigger
-from catalyst_desk.watch.verify import Check, Verification, judge
+from trade_researcher.watch import consumer as c
+from trade_researcher.watch.triggers import Trigger
+from trade_researcher.watch.verify import Check, Verification, judge
 
 
 @pytest.fixture(autouse=True)

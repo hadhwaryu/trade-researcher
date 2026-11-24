@@ -2,7 +2,7 @@
 
 - Status: built
 - Risk: medium
-- Key files: `catalyst_desk/desk/html_report.py`, `catalyst_desk/desk/report.py`, `catalyst_desk/desk/outlook.py`, `catalyst_desk/desk/dashboard.py`
+- Key files: `trade_researcher/desk/html_report.py`, `trade_researcher/desk/report.py`, `trade_researcher/desk/outlook.py`, `trade_researcher/desk/dashboard.py`
 
 ## Problem and goal
 
@@ -35,7 +35,7 @@ Leave `trade-researcher --dashboard` running. Refresh after a new run to see it 
 
 ## Data and interfaces
 
-Reports default to `~/.trade-researcher/reports/` (`CATALYST_RESULTS_DIR`). The dashboard only reads those files. It does not fetch market data.
+Reports default to `~/.trade-researcher/reports/<run folder>/` (`TRADE_RESEARCHER_RESULTS_DIR`, or `CATALYST_RESULTS_DIR` when that is unset). The dashboard at `http://127.0.0.1:8787/trade-researcher` lists those runs and any still under `reports/catalyst/`. It does not fetch market data.
 
 ## Security
 

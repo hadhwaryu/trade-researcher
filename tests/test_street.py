@@ -6,13 +6,13 @@ from datetime import UTC, datetime
 
 import pandas as pd
 
-from catalyst_desk.dataflows.sources import street
-from catalyst_desk.dataflows.sources.events import Block
-from catalyst_desk.dataflows.sources.social import Feed
-from catalyst_desk.desk import decision as dec_mod
-from catalyst_desk.desk.signals import Dossier
-from catalyst_desk.watch.triggers import Trigger
-from catalyst_desk.watch.verify import Verification
+from trade_researcher.dataflows.sources import street
+from trade_researcher.dataflows.sources.events import Block
+from trade_researcher.dataflows.sources.social import Feed
+from trade_researcher.desk import decision as dec_mod
+from trade_researcher.desk.signals import Dossier
+from trade_researcher.watch.triggers import Trigger
+from trade_researcher.watch.verify import Verification
 
 
 def test_related_links():
@@ -94,7 +94,7 @@ def test_no_statements_without_trigger():
 
 
 def test_apewisdom_by_subreddit_in_baseline():
-    from catalyst_desk.dataflows.sources import hype as hype_src
+    from trade_researcher.dataflows.sources import hype as hype_src
 
     row = hype_src.ApeRow("BULL", mentions=50, mentions_24h_ago=5,
                           communities=["wallstreetbets", "stocks"],

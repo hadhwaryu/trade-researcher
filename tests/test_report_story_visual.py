@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from catalyst_desk.dataflows.sources.events import Block
-from catalyst_desk.dataflows.sources.social import Feed
-from catalyst_desk.desk import html_report
-from catalyst_desk.desk.html_report import render
-from catalyst_desk.desk.runner import CatalystResult
-from catalyst_desk.desk.schemas import derive
-from catalyst_desk.desk.signals import Dossier, compute_signals
+from trade_researcher.dataflows.sources.events import Block
+from trade_researcher.dataflows.sources.social import Feed
+from trade_researcher.desk import html_report
+from trade_researcher.desk.html_report import render
+from trade_researcher.desk.runner import CatalystResult
+from trade_researcher.desk.schemas import derive
+from trade_researcher.desk.signals import Dossier, compute_signals
 
 CALL = {
     "headline": "Vaxcyte raises $1B a day after its Phase 3 win",

@@ -8,7 +8,7 @@ support automatically.
 
 import pytest
 
-from catalyst_desk.llm_clients import anthropic_client as mod
+from trade_researcher.llm_clients import anthropic_client as mod
 
 
 def _capture_kwargs(monkeypatch):

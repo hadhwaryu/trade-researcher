@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from catalyst_desk.desk import dashboard
+from trade_researcher.desk import dashboard
 
 
 def _run(root: Path, name: str, tickers: list[str], *, with_report: bool = True,
@@ -255,7 +255,7 @@ def test_desk_home_shows_signal_board_not_report_iframe(tmp_path):
 
 
 def test_serving_desk_does_not_call_massive(tmp_path, monkeypatch):
-    from catalyst_desk.dataflows.sources import massive
+    from trade_researcher.dataflows.sources import massive
 
     root = tmp_path / "catalyst"
     folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up · Setup"])
@@ -370,7 +370,7 @@ def test_detail_renders_gates(tmp_path):
 
 def test_board_row_href_encodes_plus_in_ticker(tmp_path):
     """`+` in a query value is a space unless percent-encoded."""
-    from catalyst_desk.desk import desk_home
+    from trade_researcher.desk import desk_home
 
     desk = {"tickers": [{
         "rank": 1, "ticker": "BRK+B", "price": "—", "today": "—",
@@ -397,3 +397,47 @@ def test_board_row_href_encodes_plus_in_ticker(tmp_path):
         host="127.0.0.1", port=8787, root=root, ticker=qs["ticker"][0])
     assert 'class="desk-detail"' in page
     assert 'data-ticker="BRK+B"' in page
+
+
+def test_dashboard_serves_a_legacy_run_and_a_new_run(tmp_path):
+    """The Trade Researcher page lists a new run and a run saved under catalyst/."""
+    new = _run(tmp_path, "November 21, 2026 NVDA 8.00.00 PM", ["NVDA"])
+    old = _run(tmp_path / "catalyst", "November 20, 2026 META 8.00.00 PM", ["META"])
+    (new / "report.html").write_text("new-run", encoding="utf-8")
+    (old / "report.html").write_text("old-run", encoding="utf-8")
+
+    root = dashboard.reports_root(str(tmp_path))
+    assert root == tmp_path
+
+    ids = [row["id"] for row in dashboard.list_runs(root)]
+    assert ids == [
+        "November 21, 2026 NVDA 8.00.00 PM",
+        "November 20, 2026 META 8.00.00 PM",
+    ]
+
+    handler = dashboard.DashboardHandler.__new__(dashboard.DashboardHandler)
+    handler.root = root
+    sent = {}
+    handler._send = lambda code, content_type, body: sent.update(code=code, body=body)
+    handler._serve_run("November 21, 2026 NVDA 8.00.00 PM/report.html")
+    assert sent["code"] == 200
+    assert sent["body"] == b"new-run"
+    handler._serve_run("November 20, 2026 META 8.00.00 PM/report.html")
+    assert sent["code"] == 200
+    assert sent["body"] == b"old-run"
+
+
+def test_legacy_run_opens_its_command_board(tmp_path):
+    """A run still under catalyst/ keeps the desk.json board, not only the report iframe."""
+    name = "November 20, 2026 META 8.00.00 PM"
+    folder = _run(tmp_path / "catalyst", name, ["META"])
+    (folder / "desk.json").write_text(
+        json.dumps({"as_of": "2026-11-20", "tickers": [], "overview": {}}),
+        encoding="utf-8",
+    )
+    page = dashboard._shell(
+        dashboard.list_runs(tmp_path), name,
+        host="127.0.0.1", port=8787, root=tmp_path,
+    )
+    assert "No catalyst cards in this run." in page
+    assert "<iframe" not in page

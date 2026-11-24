@@ -2,7 +2,7 @@
 
 - Status: built
 - Risk: medium
-- Key files: `catalyst_desk/cli.py`, `catalyst_desk/watch/loop.py`, `catalyst_desk/watch/triggers.py`, `catalyst_desk/watch/verify.py`, `catalyst_desk/watch/consumer.py`
+- Key files: `trade_researcher/cli.py`, `trade_researcher/watch/loop.py`, `trade_researcher/watch/triggers.py`, `trade_researcher/watch/verify.py`, `trade_researcher/watch/consumer.py`
 
 ## Problem and goal
 

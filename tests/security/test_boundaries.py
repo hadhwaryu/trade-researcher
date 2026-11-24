@@ -4,9 +4,9 @@ import io
 
 import pytest
 
-from catalyst_desk.desk import dashboard, health
-from catalyst_desk.desk.html_report import _link
-from catalyst_desk.desk.schemas import derive
+from trade_researcher.desk import dashboard, health
+from trade_researcher.desk.html_report import _link
+from trade_researcher.desk.schemas import derive
 
 _FAKE = "FAKE-SECRET-DO-NOT-USE-123"
 

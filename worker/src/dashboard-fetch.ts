@@ -10,8 +10,19 @@ export const DESK_FETCH_TIMEOUT_MS = 8_000;
 
 export type DeskFetchEnv = {
   CATALYST_GITHUB_STATE_TOKEN?: string;
+  TRADE_RESEARCHER_GITHUB_STATE_TOKEN?: string;
   GITHUB_REPOSITORY: string;
 };
+
+/** Non-empty TRADE_RESEARCHER_<suffix>, else CATALYST_<suffix>. Empty counts as unset. */
+export function workerSetting(env: object, suffix: string): string {
+  const bag = env as Record<string, string | undefined>;
+  const preferred = bag[`TRADE_RESEARCHER_${suffix}`];
+  if (preferred) {
+    return preferred;
+  }
+  return bag[`CATALYST_${suffix}`] ?? "";
+}
 
 /** Strip paste accidents: Bearer prefix, quotes, whitespace. Never log the value. */
 export function normalizeGithubToken(raw: string): string {
@@ -103,7 +114,7 @@ async function fetchContentsJson(
 }
 
 export async function fetchRemoteDesk(env: DeskFetchEnv, day: string): Promise<DeskFetchInput> {
-  const token = normalizeGithubToken(String(env.CATALYST_GITHUB_STATE_TOKEN ?? ""));
+  const token = normalizeGithubToken(workerSetting(env, "GITHUB_STATE_TOKEN"));
   if (token.length === 0) {
     return { kind: "misconfigured", reason: "missing_github_token" };
   }

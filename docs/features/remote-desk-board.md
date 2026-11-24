@@ -2,7 +2,7 @@
 
 - Status: built
 - Risk: high
-- Key files: `worker/`, `.github/workflows/remote-desk.yml`, `catalyst_desk/desk/remote_publish.py`
+- Key files: `worker/`, `.github/workflows/remote-desk.yml`, `trade_researcher/desk/remote_publish.py`
 
 **Parked (2026-11-21):** Worker board UI is not the active product path. Code and Actions produce stay in the repo; do not delete. Primary desk is localhost — see `docs/features/local-desk-first.md`.
 
@@ -68,7 +68,7 @@ Open the Worker dashboard URL on phone or laptop. Enter the access secret once. 
 
 ## How it works
 
-**Produce:** `catalyst_desk/desk/remote_publish.py` merges slot status into `state/schedule/YYYY-MM-DD.json` and, on `ran`, copies a scrubbed `desk.json` under `state/boards/<run_id>/` plus `boards/latest.json`. `.github/workflows/remote-desk.yml` runs `trade-researcher --slot` on weekday crons and publishes to the `state` branch.
+**Produce:** `trade_researcher/desk/remote_publish.py` merges slot status into `state/schedule/YYYY-MM-DD.json` and, on `ran`, copies a scrubbed `desk.json` under `state/boards/<run_id>/` plus `boards/latest.json`. `.github/workflows/remote-desk.yml` runs `trade-researcher --slot` on weekday crons and publishes to the `state` branch.
 
 **Serve:** Cloudflare Worker under `worker/` — `/dashboard` login (shared secret → cookie) or Bearer; loads schedule + latest board via GitHub Contents `ref=state`; renders schedule strip + command board with Massive mosaic chips. Chance/bias/action are display-only from published JSON.
 
