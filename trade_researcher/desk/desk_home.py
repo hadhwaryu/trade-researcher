@@ -427,9 +427,9 @@ def _mosaic_chip(label: str, value: object, *, gap: bool = False) -> str:
     )
 
 
-def _mosaic_cue_cell(cue: dict | None, *, label: str, gap: bool) -> str:
+def _mosaic_cue_chip(cue: dict | None, *, label: str, gap: bool) -> str:
     head = None if gap or not cue else (cue.get("head") or "—")
-    return f'<td class="mosaic">{_mosaic_chip(label, head, gap=gap or head == "—")}</td>'
+    return _mosaic_chip(label, head, gap=gap or head == "—")
 
 
 def _overview_html(desk: dict[str, Any]) -> str:
@@ -469,9 +469,9 @@ def render_board(desk: dict[str, Any], *, run_id: str = "",
                 f' data-href="{_escape(board_path)}?run={quote(run_id, safe="")}'
                 f'&ticker={quote(ticker, safe="")}"'
             )
-        watch_cell = _escape(ticker)
+        name = _escape(ticker)
         if row.get("watchlist"):
-            watch_cell = f'{watch_cell} <span class="wl">★</span>'
+            name = f'{name} <span class="wl">★</span>'
         rel = row.get("rel_volume") or "—"
         ret5 = row.get("ret_5d") or "—"
         ret20 = row.get("ret_20d") or "—"
@@ -484,36 +484,37 @@ def render_board(desk: dict[str, Any], *, run_id: str = "",
             f'bias {_escape(row.get("bias") or "—")} · '
             f'action {_escape(row.get("action") or "—")}'
         )
+        mosaic = (
+            f'<div class="mosaic-under" data-edge="tape">'
+            f'{_mosaic_chip("Rel vol", rel, gap=rel == "—")}'
+            f'{_mosaic_chip("5D", ret5, gap=ret5 == "—")}'
+            f'{_mosaic_chip("20D", ret20, gap=ret20 == "—")}'
+            f'{_mosaic_chip("Earn", earn, gap=earn == "—")}'
+            f'{_mosaic_chip("Trigger", trigger, gap=trigger == "—")}'
+            f'{_mosaic_cue_chip(massive.get("tone"), label="Tone", gap=not available)}'
+            f'{_mosaic_cue_chip(massive.get("shorts"), label="Shorts", gap=not available)}'
+            f'{_mosaic_cue_chip(massive.get("peers"), label="Peers", gap=not available)}'
+            f'{_mosaic_chip("Sentiment", sentiment)}'
+            f'{_mosaic_chip("Gaps", gaps_mark, gap=gaps_mark == "—")}'
+            f"</div>"
+        )
         body.append(
             f'<tr class="desk-pick" data-ticker="{_escape(ticker)}"{href}>'
             f'<td class="num">{_escape(row.get("rank"))}</td>'
-            f'<td class="t">{watch_cell}</td>'
-            f'<td class="setup">{_escape(row.get("decision") or "—")}</td>'
-            f'<td class="call-metrics">{metrics}</td>'
-            f'<td class="kill-line">{kill_cell}</td>'
-            f'<td class="why">{why_cell}</td>'
+            f'<td class="t">{name}{mosaic}</td>'
             f'<td class="num">{_escape(row.get("price") or "—")}</td>'
             f'<td class="{_move_class(row.get("today"))}">{_escape(row.get("today") or "—")}</td>'
-            f'<td class="mosaic" data-edge="tape">{_mosaic_chip("Rel vol", rel, gap=rel == "—")}</td>'
-            f'<td class="mosaic">{_mosaic_chip("5D", ret5, gap=ret5 == "—")}</td>'
-            f'<td class="mosaic">{_mosaic_chip("20D", ret20, gap=ret20 == "—")}</td>'
-            f'<td class="mosaic">{_mosaic_chip("Earn", earn, gap=earn == "—")}</td>'
-            f'<td class="mosaic">{_mosaic_chip("Trigger", trigger, gap=trigger == "—")}</td>'
-            f'{_mosaic_cue_cell(massive.get("tone"), label="Tone", gap=not available)}'
-            f'{_mosaic_cue_cell(massive.get("shorts"), label="Shorts", gap=not available)}'
-            f'{_mosaic_cue_cell(massive.get("peers"), label="Peers", gap=not available)}'
-            f'<td>{_escape(sentiment)}</td>'
-            f'<td>{_escape(gaps_mark)}</td>'
+            f'<td class="setup">{_escape(row.get("decision") or "—")}</td>'
+            f'<td class="call-metrics">{metrics}</td>'
+            f'<td class="why">{why_cell}</td>'
+            f'<td class="kill-line">{kill_cell}</td>'
             f"</tr>"
         )
     table = (
         '<table class="desk-board"><thead><tr>'
-        '<th class="num">#</th><th>Ticker</th><th>Decision</th><th>Usable</th><th>Kill</th><th>Why</th>'
+        '<th class="num">#</th><th>Ticker</th>'
         '<th class="num">Price</th><th class="num">Today</th>'
-        '<th class="tape" data-edge="tape">Rel vol</th><th class="tape">5D</th><th class="tape">20D</th>'
-        '<th class="tape">Earn</th><th class="tape">Trigger</th>'
-        "<th>Tone</th><th>Shorts</th><th>Peers</th>"
-        "<th>Sentiment</th><th>Gaps</th>"
+        '<th>Decision</th><th>Usable</th><th>Why</th><th>Kill</th>'
         f"</tr></thead><tbody>{''.join(body)}</tbody></table>"
     )
     return _overview_html(desk) + table

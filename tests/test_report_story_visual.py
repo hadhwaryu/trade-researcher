@@ -172,3 +172,23 @@ def test_no_remote_assets_and_shared_tokens():
     assert "unpkg.com" not in blob
     assert "@import" not in css
     assert "stylesheet" not in page.lower() or 'rel="stylesheet"' not in page.lower()
+
+
+def test_full_card_polish_readable_measure_no_horizontal_clip():
+    """desk-run-landing R7/R8: story measure, wrapping grids, fields kept."""
+    page = render([_result()], "2026-10-06")
+    full = _full_card(page)
+    assert 'class="card-story"' in full
+    css = html_report._CSS.replace(" ", "")
+    assert ".card-story{" in css
+    assert "minmax(0,1fr)" in css
+    assert "overflow-wrap:anywhere" in css or "overflow-wrap:break-word" in css
+    main = _rule_body(html_report._CSS, "main")
+    assert "overflow-x:hidden" not in main.replace(" ", "")
+    # Existing story fields still on the card after polish.
+    for needle in (
+        "Street view", "How solid is the evidence?", "When it showed up",
+        "What the price has done", "close above $72", "call-metrics",
+    ):
+        assert needle in full
+    assert "bias" in full.lower() and "action" in full.lower()

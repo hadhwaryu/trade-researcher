@@ -111,7 +111,14 @@ border-radius:50%;background:var(--card);border:2px solid var(--ink3)}.timeline 
 .timeline .w{color:var(--ink2);font-size:13px;display:inline-block;min-width:140px}
 .check{display:grid;grid-template-columns:22px 1fr auto;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
 .check .ok{color:var(--good);font-weight:700}.check .no{color:var(--ink3)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media (max-width:720px){.grid2{grid-template-columns:1fr}
+.card-story{max-width:46rem;overflow-wrap:anywhere}
+.card-story .head{margin:0 0 6px}
+.card-story .lead{margin:10px 0 4px}
+.card-story h2.jump,.card-story .jump[data-chapter]{margin-top:8px}
+.card-story details.story-section{margin:14px 0}
+.card-story .horizon-targets{font-family:var(--font-num);font-size:15px;margin:0 0 6px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;min-width:0}
+@media (max-width:720px){.grid2{grid-template-columns:1fr}
 .head .p{margin-left:0}.row{grid-template-columns:60px 1fr}.row .pill{grid-column:2}}
 svg text{fill:var(--ink2);font-size:11px}.chart{position:relative}.tip{position:absolute;pointer-events:none;
 background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:6px 9px;font-size:12px;
@@ -1325,6 +1332,7 @@ def card_html(r, rank: int) -> str:
   {_judgment_html(dec, card.headline, r.ticker)}
   <div class="full">
   {_card_nav(r.ticker)}
+  <div class="card-story">
   <div class="head"><span class="t">{rank}. {escape(r.ticker)}</span><span class="n">{escape(d.name)}</span>
     <span class="p">{close} <span class="small muted">{day}</span></span></div>
   {headline}{radar}
@@ -1343,6 +1351,7 @@ def card_html(r, rank: int) -> str:
   <p class="horizon-targets">{horizons}</p>
   <p class="small muted">{escape(moved)}</p>{price_chart(d.history, card.timeline)}
   {_paths_and_base_rate(r, card, k, price, dec)}
+  </div>
   </div>
 </article>"""
 
