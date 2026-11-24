@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import json
 
-from catalyst_desk.dataflows.sources import hype as hype_src
-from catalyst_desk.dataflows.sources.events import Block
-from catalyst_desk.dataflows.sources.social import Feed
-from catalyst_desk.desk import decision as dec_mod
-from catalyst_desk.desk.hype import Hype, measure, platforms_from
-from catalyst_desk.desk.signals import Dossier
-from catalyst_desk.watch.triggers import Trigger, hype_spikes
+from trade_researcher.dataflows.sources import hype as hype_src
+from trade_researcher.dataflows.sources.events import Block
+from trade_researcher.dataflows.sources.social import Feed
+from trade_researcher.desk import decision as dec_mod
+from trade_researcher.desk.hype import Hype, measure, platforms_from
+from trade_researcher.desk.signals import Dossier
+from trade_researcher.watch.triggers import Trigger, hype_spikes
 
 
 def _dossier(ticker="BULL", *, ape=None, st=None, wiki=None, news=None, price=None, yt=None, profile=None):
@@ -125,7 +125,7 @@ def test_hype_detector_ranks_unusual_talk_above_loud_mega_caps(monkeypatch):
         "TINY": hype_src.ApeRow("TINY", mentions=2, mentions_24h_ago=1),  # below floor
     })
     monkeypatch.setattr(hype_src, "fetch_apewisdom", lambda *a, **k: board)
-    monkeypatch.setattr("catalyst_desk.watch.triggers.valid_tickers", lambda: {"BULL", "QQQ", "TINY"})
+    monkeypatch.setattr("trade_researcher.watch.triggers.valid_tickers", lambda: {"BULL", "QQQ", "TINY"})
     spikes = hype_spikes(min_x=3.0, min_mentions=8)
     tickers = [t.ticker for t in spikes]
     assert "BULL" in tickers and "QQQ" not in tickers and "TINY" not in tickers

@@ -4,7 +4,7 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from catalyst_desk.llm_clients.capabilities import (
+from trade_researcher.llm_clients.capabilities import (
     get_capabilities,
 )
 

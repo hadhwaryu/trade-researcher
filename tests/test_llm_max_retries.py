@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import pytest
 
-import catalyst_desk.default_config as default_config_module
-from catalyst_desk.llm_clients.factory import _coerce_max_retries, build_llm_kwargs
+import trade_researcher.default_config as default_config_module
+from trade_researcher.llm_clients.factory import _coerce_max_retries, build_llm_kwargs
 
 # --- coercion / validation -------------------------------------------------
 

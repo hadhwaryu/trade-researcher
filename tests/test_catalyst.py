@@ -2,12 +2,12 @@
 
 from datetime import UTC, datetime, timedelta
 
-from catalyst_desk.dataflows.sources import social
-from catalyst_desk.dataflows.sources.events import Block
-from catalyst_desk.dataflows.sources.social import Feed
-from catalyst_desk.desk import discover
-from catalyst_desk.desk.schemas import derive
-from catalyst_desk.desk.signals import Dossier, compute_signals
+from trade_researcher.dataflows.sources import social
+from trade_researcher.dataflows.sources.events import Block
+from trade_researcher.dataflows.sources.social import Feed
+from trade_researcher.desk import discover
+from trade_researcher.desk.schemas import derive
+from trade_researcher.desk.signals import Dossier, compute_signals
 
 
 def _call(*scenarios, conviction=60):

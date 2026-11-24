@@ -7,7 +7,7 @@ MT = ZoneInfo("America/Denver")
 
 
 def test_weekday_slots_are_three_scan_times():
-    from catalyst_desk.desk.schedule import SLOTS, launchd_plist
+    from trade_researcher.desk.schedule import SLOTS, launchd_plist
 
     assert SLOTS == ((7, 0), (9, 0), (14, 15))
     plist = launchd_plist(["/usr/bin/trade-researcher", "--slot"])
@@ -28,14 +28,14 @@ def test_weekday_slots_are_three_scan_times():
     assert len(weekdays) == 15
     saturday = datetime(2026, 10, 10, 7, 0, tzinfo=MT)
     calls = []
-    from catalyst_desk.desk.schedule import run_due
+    from trade_researcher.desk.schedule import run_due
 
     assert run_due(saturday, lambda: calls.append("scan"), "/tmp/unused-schedule") == "skip"
     assert calls == []
 
 
 def test_a_late_start_is_missed_and_does_not_scan(tmp_path):
-    from catalyst_desk.desk.schedule import load_slots, run_due
+    from trade_researcher.desk.schedule import load_slots, run_due
 
     calls = []
     late = datetime(2026, 10, 9, 7, 21, tzinfo=MT)
@@ -50,7 +50,7 @@ def test_a_late_start_is_missed_and_does_not_scan(tmp_path):
 
 def test_install_deletes_the_previous_launch_agent(tmp_path):
     """The old weekday plist must leave disk, or login starts both jobs."""
-    from catalyst_desk.desk.schedule import LABEL, install_schedule
+    from trade_researcher.desk.schedule import LABEL, install_schedule
 
     old = tmp_path / "com.catalystdesk.scan.plist"
     old.write_text("old agent", encoding="utf-8")
@@ -70,7 +70,7 @@ def test_install_deletes_the_previous_launch_agent(tmp_path):
 
 
 def test_a_failed_scan_is_recorded_and_the_next_slot_still_runs(tmp_path):
-    from catalyst_desk.desk.schedule import load_slots, run_due
+    from trade_researcher.desk.schedule import load_slots, run_due
 
     def boom():
         raise RuntimeError("vendor down")

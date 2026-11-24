@@ -6,10 +6,10 @@ import pandas as pd
 import pytest
 import requests
 
-from catalyst_desk.dataflows.sources import massive
-from catalyst_desk.dataflows.sources.events import Block
-from catalyst_desk.dataflows.sources.social import Feed
-from catalyst_desk.desk.signals import Dossier, compute_signals
+from trade_researcher.dataflows.sources import massive
+from trade_researcher.dataflows.sources.events import Block
+from trade_researcher.dataflows.sources.social import Feed
+from trade_researcher.desk.signals import Dossier, compute_signals
 
 
 @pytest.fixture(autouse=True)
@@ -96,7 +96,7 @@ def test_calendar_next_earnings(monkeypatch):
 
 
 def test_rail_from_dossier_and_html_section():
-    from catalyst_desk.desk.html_report import _massive_rail
+    from trade_researcher.desk.html_report import _massive_rail
 
     d = Dossier("TEST", "2026-10-06")
     d.blocks = {

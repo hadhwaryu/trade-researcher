@@ -11,7 +11,7 @@ import warnings
 import pandas as pd
 import pytest
 
-from catalyst_desk.dataflows.vendors.yahoo import ohlcv
+from trade_researcher.dataflows.vendors.yahoo import ohlcv
 
 
 def _ohlcv(date_col: str) -> pd.DataFrame:

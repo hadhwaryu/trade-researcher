@@ -9,7 +9,7 @@ from unittest import mock
 import pytest
 import requests
 
-from catalyst_desk.dataflows.vendors import polymarket
+from trade_researcher.dataflows.vendors import polymarket
 
 
 def _market(question, prob, *, volume, end_date, closed=False, wk=None):

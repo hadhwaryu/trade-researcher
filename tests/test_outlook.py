@@ -2,13 +2,13 @@
 
 import pandas as pd
 
-from catalyst_desk.dataflows.sources import flow
-from catalyst_desk.dataflows.sources.events import Block
-from catalyst_desk.dataflows.sources.social import Feed
-from catalyst_desk.desk.outlook import build, level, rating
-from catalyst_desk.desk.runner import CatalystResult
-from catalyst_desk.desk.schemas import CatalystCall, derive
-from catalyst_desk.desk.signals import Dossier, compute_signals
+from trade_researcher.dataflows.sources import flow
+from trade_researcher.dataflows.sources.events import Block
+from trade_researcher.dataflows.sources.social import Feed
+from trade_researcher.desk.outlook import build, level, rating
+from trade_researcher.desk.runner import CatalystResult
+from trade_researcher.desk.schemas import CatalystCall, derive
+from trade_researcher.desk.signals import Dossier, compute_signals
 
 CALL = {
     "headline": "Vaxcyte raises $1B a day after its Phase 3 win",
@@ -137,7 +137,7 @@ def test_late_evening_posts_are_not_ahead_and_duplicates_show_once():
 
 
 def test_yahoo_outlets_count_toward_coverage():
-    from catalyst_desk.dataflows.sources import events
+    from trade_researcher.dataflows.sources import events
 
     text = ("## PCVX News:\n\n### Vaxcyte soars (source: Barron's, 2026-10-05 14:00 UTC)\n\n"
             "### Vaxcyte raise (source: The Wall Street Journal, 2026-10-06 13:00 UTC)\n")
@@ -178,7 +178,7 @@ def _run(p_down, p_up, near_dir="down", near_p=60):
 
 
 def test_consensus_averages_the_runs_and_keeps_the_closest_text():
-    from catalyst_desk.desk.schemas import consensus
+    from trade_researcher.desk.schemas import consensus
 
     runs = [_run(60, 20, near_p=70), _run(40, 30, near_p=60), _run(50, 25, near_p=50)]
     chosen, k = consensus(runs, 1.0, None)
@@ -188,7 +188,7 @@ def test_consensus_averages_the_runs_and_keeps_the_closest_text():
 
 
 def test_runs_leaning_opposite_ways_halve_the_edge():
-    from catalyst_desk.desk.schemas import consensus
+    from trade_researcher.desk.schemas import consensus
 
     r = _result()
     call, r.derived = consensus([_run(70, 10), _run(10, 70, near_dir="up")], r.dossier.coverage, None)
@@ -201,7 +201,7 @@ def test_runs_leaning_opposite_ways_halve_the_edge():
 
 
 def test_roundups_and_sector_headlines_are_not_about_the_company():
-    from catalyst_desk.desk.outlook import names_company
+    from trade_researcher.desk.outlook import names_company
 
     assert names_company("Vaxcyte soars on Phase 3", "PCVX", "Vaxcyte, Inc.")
     assert names_company("PCVX hits a 52-week high", "PCVX", "Vaxcyte, Inc.")
@@ -210,7 +210,7 @@ def test_roundups_and_sector_headlines_are_not_about_the_company():
 
 
 def test_an_earnings_8k_is_a_primary_source(monkeypatch):
-    from catalyst_desk.dataflows.sources import events
+    from trade_researcher.dataflows.sources import events
 
     recent = {"form": ["8-K"], "filingDate": ["2026-10-06"], "items": ["2.02,7.01,9.01"],
               "primaryDocDescription": [""], "acceptanceDateTime": ["2026-10-06T20:05:00.000Z"],
@@ -230,8 +230,8 @@ def test_an_earnings_8k_is_a_primary_source(monkeypatch):
 def test_an_8k_the_watch_loop_caught_counts_as_a_primary_source():
     from datetime import UTC, datetime
 
-    from catalyst_desk.watch.triggers import Trigger
-    from catalyst_desk.watch.verify import Verification
+    from trade_researcher.watch.triggers import Trigger
+    from trade_researcher.watch.verify import Verification
 
     r = _result()
     r.dossier.blocks["sec"].timeline.clear()
@@ -248,7 +248,7 @@ def test_an_8k_the_watch_loop_caught_counts_as_a_primary_source():
 def test_what_a_live_run_already_saw_is_not_ahead():
     from datetime import UTC, datetime
 
-    from catalyst_desk.desk.outlook import Moment
+    from trade_researcher.desk.outlook import Moment
 
     day = datetime(2026, 10, 6)
     flag = Moment(datetime(2026, 10, 7, 4, 48, tzinfo=UTC), True, "flag", "Flagged by SEC 8-K", "8-K")  # 10:48 PM MDT
@@ -312,7 +312,7 @@ def test_the_decision_opens_the_brief_in_plain_words():
 
 
 def test_signal_names_the_trade_and_its_strength():
-    from catalyst_desk.desk.outlook import signal
+    from trade_researcher.desk.outlook import signal
 
     assert signal(80, 65, 20, 60) == (3, "Strong bearish")
     assert signal(40, 65, 60, 20) == (2, "Moderate bullish")          # strong edge, story not verified enough
@@ -322,7 +322,7 @@ def test_signal_names_the_trade_and_its_strength():
 
 
 def test_the_summary_puts_the_strongest_decision_first():
-    from catalyst_desk.desk.report import row_cells, summary_rows
+    from trade_researcher.desk.report import row_cells, summary_rows
 
     bull = _result(similar_10d_n=200, similar_10d_up_pct=58, similar_10d_median_pct=1.0, similar_10d_p25_pct=-3.0,
                    similar_10d_p75_pct=5.0, ret_20d_pct=25.0, above_50d_avg=True, normal_week_pct=6.0)
@@ -383,14 +383,14 @@ def test_similar_weeks_report_what_followed_weeks_like_this_one():
 
 
 def test_a_lean_too_weak_to_call_says_so():
-    from catalyst_desk.desk.outlook import call_cell
+    from trade_researcher.desk.outlook import call_cell
 
     assert call_cell({"p_up_pct": 35, "p_down_pct": 52}, "Nov 17 (41 days)", 0) == "→ Leans down, too weak to call"
     assert call_cell({"p_up_pct": 40, "p_down_pct": 45}, "Nov 17 (41 days)", 0) == "→ No clear call"
 
 
 def test_the_report_page_tells_the_story_card_by_card():
-    from catalyst_desk.desk.html_report import render
+    from trade_researcher.desk.html_report import render
 
     r = _result(similar_5d_n=40, similar_5d_up_pct=45, similar_5d_median_pct=-0.8, similar_5d_p25_pct=-5.0,
                 similar_5d_p75_pct=3.1)
@@ -530,7 +530,7 @@ def _why_cell(page: str) -> str:
 
 
 def test_landing_why_is_the_headline_and_escapes_markup():
-    from catalyst_desk.desk.html_report import render
+    from trade_researcher.desk.html_report import render
 
     r = _result()
     r.state = {"call": {**CALL, "headline": "Raise <b>now</b>"}}
@@ -541,7 +541,7 @@ def test_landing_why_is_the_headline_and_escapes_markup():
 
 
 def test_landing_why_is_an_em_dash_when_the_headline_is_empty():
-    from catalyst_desk.desk.html_report import render
+    from trade_researcher.desk.html_report import render
 
     r = _result()
     r.state = {"call": {**CALL, "headline": "", "primary_catalyst": "", "catalyst_date": ""}}
@@ -574,7 +574,7 @@ class _Held:
 
 
 def test_landing_price_and_today_are_em_dashes_when_missing():
-    from catalyst_desk.desk.html_report import render
+    from trade_researcher.desk.html_report import render
 
     held = _Held(_result())
     held.dossier.blocks["price"].metrics.pop("close")
@@ -590,7 +590,7 @@ def test_landing_price_and_today_are_em_dashes_when_missing():
 
 
 def test_card_shows_horizon_targets_and_unique_jumps():
-    from catalyst_desk.desk.html_report import _horizon_target, render
+    from trade_researcher.desk.html_report import _horizon_target, render
 
     first = _result()
     second = _result()
@@ -617,8 +617,8 @@ def test_card_shows_horizon_targets_and_unique_jumps():
 
 
 def test_a_source_with_no_data_has_no_direction():
-    from catalyst_desk.desk.decision import Reading
-    from catalyst_desk.desk.html_report import _leans_the_call
+    from trade_researcher.desk.decision import Reading
+    from trade_researcher.desk.html_report import _leans_the_call
 
     dec = _result().outlook.decision
     dec.board = [Reading("News", 1, 0.8, "no reading", has_data=False)]
@@ -634,7 +634,7 @@ def _judgment(page: str) -> str:
 
 
 def _judged(action: str, *, gates=None, headline=None, clear_target: bool = False):
-    from catalyst_desk.desk.html_report import render
+    from trade_researcher.desk.html_report import render
 
     held = _Held(_result())
     dec = held.outlook.decision
@@ -691,7 +691,7 @@ def test_judgment_expects_the_headline_and_two_week_target():
 
 
 def test_row_opens_judgment_before_the_full_card():
-    from catalyst_desk.desk.html_report import render
+    from trade_researcher.desk.html_report import render
 
     page = render([_result()], "2026-10-06")
     assert ".card.is-open .full{display:none}" in page
@@ -709,7 +709,7 @@ def test_another_companys_release_naming_it_is_not_its_own():
     r = _result()
     r.dossier.blocks["sec"].timeline.clear()
     news = r.dossier.blocks["massive_news"].timeline
-    from catalyst_desk.desk.outlook import timeline, verify_story
+    from trade_researcher.desk.outlook import timeline, verify_story
 
     def primary():
         d = r.dossier
@@ -724,7 +724,7 @@ def test_another_companys_release_naming_it_is_not_its_own():
 # ---------------------------------------------------------------- the decision
 
 def test_the_two_week_chance_starts_at_the_base_rate_and_moves_with_evidence():
-    from catalyst_desk.desk.decision import two_week_chance
+    from trade_researcher.desk.decision import two_week_chance
 
     assert two_week_chance(56, 0, None) == 56                     # no evidence: the stock's own history
     assert two_week_chance(56, 0, 50) == 56                       # a coin-flip judge changes nothing
@@ -735,7 +735,7 @@ def test_the_two_week_chance_starts_at_the_base_rate_and_moves_with_evidence():
 
 
 def test_the_board_reads_each_source_in_words():
-    from catalyst_desk.desk.decision import board, net_sentiment
+    from trade_researcher.desk.decision import board, net_sentiment
 
     r = _result(ret_20d_pct=25.0, above_50d_avg=True, normal_week_pct=6.0)
     d = r.dossier
@@ -751,7 +751,7 @@ def test_the_board_reads_each_source_in_words():
 
 
 def test_yahoo_headlines_hold_the_news_row_when_massive_has_no_tone():
-    from catalyst_desk.desk.decision import Reading, board, net_sentiment
+    from trade_researcher.desk.decision import Reading, board, net_sentiment
 
     r = _result()
     d = r.dossier
@@ -769,7 +769,7 @@ def test_yahoo_headlines_hold_the_news_row_when_massive_has_no_tone():
 
 
 def test_setups_need_odds_evidence_and_agreeing_sources():
-    from catalyst_desk.desk.decision import (
+    from trade_researcher.desk.decision import (
         Reading,
         classify_action,
         classify_bias,
@@ -819,7 +819,7 @@ def test_setups_need_odds_evidence_and_agreeing_sources():
 
 
 def test_usable_chance_haircuts_raw_toward_a_coin_flip():
-    from catalyst_desk.desk.decision import conviction_score, usable_chance, usable_recipe_text
+    from trade_researcher.desk.decision import conviction_score, usable_chance, usable_recipe_text
 
     clean, pen, why = usable_chance(70, 80, 3, "Thin hype", "support")
     assert clean == 70 and pen == 0 and not why
@@ -835,9 +835,9 @@ def test_usable_chance_haircuts_raw_toward_a_coin_flip():
 
 
 def test_each_catalyst_type_gets_its_own_checklist():
-    from catalyst_desk.desk.outlook import evidence, timeline
-    from catalyst_desk.watch.triggers import Trigger
-    from catalyst_desk.watch.verify import Verification
+    from trade_researcher.desk.outlook import evidence, timeline
+    from trade_researcher.watch.triggers import Trigger
+    from trade_researcher.watch.verify import Verification
 
     r = _result()
     d = r.dossier

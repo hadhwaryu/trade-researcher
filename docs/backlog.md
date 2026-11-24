@@ -14,6 +14,7 @@ Tags: bug · gap · debt · security · refactor · ops. Priority: P1 (next) →
 | P2 | refactor | Characterization tests, then split `html_report.py` into card, Massive rail, and page shell | `desk/html_report.py` | Same HTML. Locked by `tests/test_outlook.py` and `tests/test_catalyst_massive.py`. |
 | P3 | refactor | Split `decision.py` into the sentiment board and the chance/gates math | `desk/decision.py` | Numbers stay put. Locked by `tests/test_outlook.py` and `tests/test_street.py`. |
 | P3 | refactor | Fetch Reddit RSS with `requests` instead of `urlopen` | `dataflows/vendors/reddit.py` | URL stays `https://www.reddit.com`. Tests patch `urlopen` today. |
+| P3 | debt | `docs/architecture.md` still has the older step 5 paragraph above the current one | `docs/architecture.md` | Left in place when the package was renamed. Delete the older paragraph in a docs cleanup. |
 | P2 | security | pip-audit: upgrade `certifi`, `filelock`, `soupsieve` (known CVEs in current resolve) | deps | Separate dependency PR; do not mix into feature ships. |
 
 ## Tool notes

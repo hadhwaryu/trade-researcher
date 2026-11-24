@@ -20,7 +20,7 @@ def _blank_settings_overlay():
     for filename in (".env", ".env.enterprise"):
         names |= set(dotenv_values(find_dotenv(filename, usecwd=True)))
     for name in names:
-        if name.startswith("CATALYST_"):
+        if name.startswith(("CATALYST_", "TRADE_RESEARCHER_")):
             os.environ[name] = ""
 
 
@@ -132,8 +132,8 @@ def _isolate_config():
     """
     import copy
 
-    import catalyst_desk.dataflows.config as config_module
-    import catalyst_desk.default_config as default_config
+    import trade_researcher.dataflows.config as config_module
+    import trade_researcher.default_config as default_config
 
     config_module._config = copy.deepcopy(default_config.DEFAULT_CONFIG)
     yield

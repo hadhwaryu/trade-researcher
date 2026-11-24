@@ -2,7 +2,7 @@
 
 - Status: built
 - Risk: high
-- Key files: `catalyst_desk/desk/decision.py`, `catalyst_desk/desk/schemas.py`, `catalyst_desk/desk/hype.py`, `catalyst_desk/dataflows/sources/flow.py`
+- Key files: `trade_researcher/desk/decision.py`, `trade_researcher/desk/schemas.py`, `trade_researcher/desk/hype.py`, `trade_researcher/dataflows/sources/flow.py`
 
 The weights and haircuts below are the as-built rules. An older copy is kept at `docs/archive/DESK_SPEC.md`.
 

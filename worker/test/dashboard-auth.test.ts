@@ -6,8 +6,11 @@
  *   POST /dashboard/login   — form → session cookie
  *   GET  /api/board         — JSON board (Bearer or cookie)
  */
+import { readFileSync } from "node:fs";
+
 import { afterEach, expect, it, vi } from "vitest";
 
+import { DASHBOARD_COOKIE } from "../src/dashboard.ts";
 import worker from "../src/index.ts";
 
 const DASHBOARD_SECRET = "test-catalyst-dashboard-access-secret";
@@ -16,7 +19,9 @@ const MASSIVE = "massive-key-canary-not-for-worker";
 
 type Env = {
   CATALYST_DASHBOARD_ACCESS_SECRET?: string;
+  TRADE_RESEARCHER_DASHBOARD_ACCESS_SECRET?: string;
   CATALYST_GITHUB_STATE_TOKEN?: string;
+  TRADE_RESEARCHER_GITHUB_STATE_TOKEN?: string;
   GITHUB_REPOSITORY: string;
 };
 
@@ -118,6 +123,34 @@ it("sends CSP and does not allow wide-open CORS on /dashboard (R9)", async () =>
   expect(csp).not.toMatch(/script-src[^;]*\*/i);
   const acao = response.headers.get("Access-Control-Allow-Origin");
   expect(acao === null || acao !== "*").toBe(true);
+});
+
+it("keeps the worker name, repository, and session cookie", () => {
+  const wrangler = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
+  expect(wrangler).toMatch(/^name = "catalyst-desk-worker"/m);
+  expect(wrangler).toContain('GITHUB_REPOSITORY = "hadhwaryu/catalyst-desk"');
+  expect(DASHBOARD_COOKIE).toBe("catalyst_desk");
+});
+
+it("prefers TRADE_RESEARCHER_DASHBOARD_ACCESS_SECRET when both names are set", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(JSON.stringify({ message: "Not Found" }), { status: 404 })),
+  );
+  const both = env({
+    TRADE_RESEARCHER_DASHBOARD_ACCESS_SECRET: "new-board-secret",
+    CATALYST_DASHBOARD_ACCESS_SECRET: DASHBOARD_SECRET,
+  });
+  const accepted = await handler.fetch(
+    req("/api/board", { Authorization: "Bearer new-board-secret" }),
+    both,
+  );
+  expect(accepted.status).not.toBe(401);
+  const rejected = await handler.fetch(
+    req("/api/board", { Authorization: `Bearer ${DASHBOARD_SECRET}` }),
+    both,
+  );
+  expect(rejected.status).toBe(401);
 });
 
 it("fails closed when CATALYST_DASHBOARD_ACCESS_SECRET is missing (R11)", async () => {

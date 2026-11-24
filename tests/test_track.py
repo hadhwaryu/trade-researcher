@@ -4,7 +4,7 @@ import json
 
 import pandas as pd
 
-from catalyst_desk.desk import track
+from trade_researcher.desk import track
 
 
 def _prices(paths: dict[str, list[float]]):
@@ -58,7 +58,7 @@ def test_nothing_saved_says_so(tmp_path):
 def test_numpy_numbers_from_the_metrics_are_saved(tmp_path):
     import numpy as np
 
-    from catalyst_desk.desk.decision import Decision, Horizon
+    from trade_researcher.desk.decision import Decision, Horizon
 
     class Card:
         verified, catalyst_type = np.int64(55), "news"
