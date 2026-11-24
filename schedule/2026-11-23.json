@@ -1,0 +1,11 @@
+{
+  "date": "2026-11-23",
+  "slots": [
+    {
+      "slot": "14:15",
+      "status": "missed",
+      "run_id": null
+    }
+  ],
+  "latest_run_id": null
+}
