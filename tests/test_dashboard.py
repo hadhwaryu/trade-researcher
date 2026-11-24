@@ -42,7 +42,7 @@ def test_list_runs_newest_first(tmp_path):
     runs = dashboard.list_runs(root)
     assert [r["id"] for r in runs] == ["2026-10-07_174511", "2026-10-07_100000", "2026-10-06_120000"]
     assert runs[0]["tickers"] == ["NVDA", "META", "AMZN"]
-    assert runs[0]["label"] == "7 Oct · 5:45 PM MDT"
+    assert runs[0]["label"] == "7 Oct, 5:45 PM MDT"
     assert runs[0]["setups"] == {"Bullish setup": 2, "No edge": 1}
     assert runs[0]["has_report"] is True and runs[2]["has_report"] is False
 
@@ -54,11 +54,11 @@ def test_run_list_shows_distinct_times_for_same_day_runs(tmp_path):
     _run(root, "2026-10-07_174511", ["NVDA", "META"],
          setups=["Bullish setup", "Wait for confirmation"])
     runs = dashboard.list_runs(root)
-    assert runs[0]["label"] == "7 Oct · 5:45 PM MDT"
-    assert runs[1]["label"] == "7 Oct · 10:00 AM MDT"
+    assert runs[0]["label"] == "7 Oct, 5:45 PM MDT"
+    assert runs[1]["label"] == "7 Oct, 10:00 AM MDT"
     page = dashboard._shell(runs, None, host="127.0.0.1", port=8787)
-    assert "7 Oct · 5:45 PM MDT" in page
-    assert "7 Oct · 10:00 AM MDT" in page
+    assert "7 Oct, 5:45 PM MDT" in page
+    assert "7 Oct, 10:00 AM MDT" in page
     assert page.count('class="run') >= 2
     assert 'href="/trade-researcher?tab=runs&amp;run=2026-10-07_174511"' in page
     assert 'href="/trade-researcher?tab=runs&amp;run=2026-10-07_100000"' in page
@@ -76,7 +76,7 @@ def test_setup_mix_from_report_when_run_json_lacks_setup(tmp_path):
     (folder / "AAA.md").write_text("# AAA\n", encoding="utf-8")
     runs = dashboard.list_runs(root)
     assert runs[0]["setups"] == {"Bullish setup": 1, "Wait for confirmation": 1}
-    assert dashboard.setup_mix_label(runs[0]["setups"]) == "1 Bullish · 1 Wait"
+    assert dashboard.setup_mix_label(runs[0]["setups"]) == "1 Bullish, 1 Wait"
 
 
 def test_dashboard_page_embeds_latest_and_lists_others(tmp_path):
@@ -89,12 +89,12 @@ def test_dashboard_page_embeds_latest_and_lists_others(tmp_path):
     page = dashboard._shell(dashboard.list_runs(root), None, host="127.0.0.1", port=8787)
     assert "Trade Researcher" in page
     assert "runs-pane" in page and 'class="desk"' in page
-    assert "7 Oct · 5:45 PM MDT" in page
-    assert '<span class="when">7 Oct · 5:45 PM MDT · NVDA, META</span>' in page
-    assert "2 tickers · latest" in page
-    assert "1 Bullish · 1 Wait" in page
+    assert "7 Oct, 5:45 PM MDT" in page
+    assert '<span class="when">7 Oct, 5:45 PM MDT, NVDA, META</span>' in page
+    assert "2 tickers, latest" in page
+    assert "1 Bullish, 1 Wait" in page
     # Header shows the human label; folder ids only appear in links / iframe src.
-    assert '<div class="meta">7 Oct · 5:45 PM MDT · 2 tickers · latest · 1 Bullish · 1 Wait</div>' in page
+    assert '<div class="meta">7 Oct, 5:45 PM MDT, 2 tickers, latest, 1 Bullish, 1 Wait</div>' in page
     assert page.index('class="day"') < page.index("2026-10-06")
     assert 'href="/trade-researcher?tab=runs&amp;day=2026-10-07"' in page
     assert page.index("2026-10-07") < page.index("2026-10-06")
@@ -199,10 +199,10 @@ def test_remote_worker_board_is_parked_in_docs():
 
 
 def test_human_when():
-    assert dashboard.human_when("2026-10-07_174511") == "7 Oct · 5:45 PM MDT"
+    assert dashboard.human_when("2026-10-07_174511") == "7 Oct, 5:45 PM MDT"
     # January is standard time.
-    assert dashboard.human_when("2026-01-15_093000") == "15 Jan · 9:30 AM MST"
-    assert dashboard.human_when("November 21, 2026 NVDA 7.23 PM") == "21 Nov · 7:23 PM MST"
+    assert dashboard.human_when("2026-01-15_093000") == "15 Jan, 9:30 AM MST"
+    assert dashboard.human_when("November 21, 2026 NVDA 7.23 PM") == "21 Nov, 7:23 PM MST"
 
 
 def test_a_readable_folder_is_listed_and_its_link_is_encoded(tmp_path):
@@ -217,7 +217,7 @@ def test_a_readable_folder_is_listed_and_its_link_is_encoded(tmp_path):
     ]
     assert runs[0]["as_of"] == "2026-11-21"
     assert runs[0]["tickers"] == ["NVDA"]
-    assert runs[0]["label"] == "21 Nov · 7:23 PM MST"
+    assert runs[0]["label"] == "21 Nov, 7:23 PM MST"
     page = dashboard._shell(runs, None, host="127.0.0.1", port=8787)
     assert 'href="/trade-researcher?tab=runs&amp;run=November%2021%2C%202026%20NVDA%207.23%20PM"' in page
     assert 'src="/run/November%2021%2C%202026%20NVDA%207.23%20PM/report.html"' in page

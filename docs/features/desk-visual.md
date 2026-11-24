@@ -6,7 +6,7 @@
 
 ## Problem and goal
 
-The interactive desk already packs judgment, Massive mosaic, scenarios, gates, and suggestions into the board and workspace, but the shell and HTML card still read like a generated report (system fonts, pill chrome, soft radii, brand-red tickers). You want a modern research desk: dense information that scans in seconds, with clear hierarchy so the call and the checks land first — without dropping data or inventing new scores. Done means the desk-design skill scores the surface at **4 or higher**.
+The interactive desk already packs judgment, Massive mosaic, scenarios, gates, and suggestions into the board and workspace, but the shell and HTML card still read like a generated report (system fonts, pill chrome, soft radii, brand-red tickers). You want a modern research desk: dense information that scans in seconds, with clear hierarchy so the call and the checks land first — without dropping data or inventing new scores. Done means the heman-design skill (formerly desk-design) scores the surface at **4 or higher**.
 
 ## Requirements
 
@@ -73,5 +73,6 @@ No new env vars or secrets. Presentation-only changes to CSS (and minimal HTML s
 
 ## History
 
+- 2026-11-24 · `.cursor/plans/hallmark-desk.md` · Hallmark app polish: focus-visible, overflow-x clip, tip shadow token, call-metrics as separate spans, comma meta (not middle dots), narrow board pin; existing report HTML re-stamped.
 - 2026-11-21 · `.cursor/plans/archive/desk-visual.md` · desk-design mark **4** (Desk): shared tokens, call-then-kill hierarchy, semantic color, radius 2px; fewer than two reject-list tells. Confirm in browser after a fresh `trade-researcher` run.
 - 2026-11-21 · [.cursor/plans/desk-readability.md](../../.cursor/plans/desk-readability.md) · desk-design mark **4**: sentence-case labels, 16px body, serif setup, mono only on figures, wrapping why on the signal board, session move in up/down ink, paper ground and hairline sections. Flat scenario bars stay muted. Tradability gates stack as rows. The board is still wide, so the tape columns scroll while rank and ticker stay put.

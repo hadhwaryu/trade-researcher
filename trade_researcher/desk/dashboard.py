@@ -91,7 +91,7 @@ def human_when(run_id: str) -> str:
     except ValueError:
         return run_id
     hour = when.strftime("%I").lstrip("0") or "12"
-    return f"{when.day} {when.strftime('%b')} · {hour}:{when.strftime('%M %p')} {when.tzname()}"
+    return f"{when.day} {when.strftime('%b')}, {hour}:{when.strftime('%M %p')} {when.tzname()}"
 
 
 def setup_mix_label(counts: dict[str, int]) -> str:
@@ -109,7 +109,7 @@ def setup_mix_label(counts: dict[str, int]) -> str:
     extras = sorted(k for k in counts if k not in order and counts[k])
     for key in extras:
         bits.append(f"{counts[key]} {_SETUP_SHORT.get(key, key)}")
-    return " · ".join(bits)
+    return ", ".join(bits)
 
 
 def _ticker_rows_from_run_payload(payload) -> list:
@@ -353,7 +353,7 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
                 mix = setup_mix_label(item.get("setups") or {})
                 sub = mix or (names or "no tickers")
                 # When the second line is the setup mix, keep the symbols on the time line.
-                when_label = f"{item['label']} · {names}" if names and mix else item["label"]
+                when_label = f"{item['label']}, {names}" if names and mix else item["label"]
                 n = len(item["tickers"])
                 rows.append(
                     f'<a class="run{on}" href="{DASHBOARD_PATH}?tab=runs&amp;run={_quote_run(item["id"])}" '
@@ -378,12 +378,12 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
         iframe = _main_pane(root, chosen, safe_ticker)
     if chosen_row:
         n = len(chosen_row["tickers"])
-        latest_bit = " · latest" if latest and chosen == latest["id"] else ""
+        latest_bit = ", latest" if latest and chosen == latest["id"] else ""
         mix = setup_mix_label(chosen_row.get("setups") or {})
         header_meta = (
-            f'{_escape(chosen_row["label"])} · {n} ticker{"s" if n != 1 else ""}'
+            f'{_escape(chosen_row["label"])}, {n} ticker{"s" if n != 1 else ""}'
             f'{latest_bit}'
-            + (f' · {_escape(mix)}' if mix else "")
+            + (f', {_escape(mix)}' if mix else "")
         )
     else:
         header_meta = "No report selected"
@@ -409,9 +409,9 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
 <style>
 {SHARED_ROOT}
 {TYPE_BASE}
-html, body {{ height: 100%; }}
+html, body {{ height: 100%; overflow-x: clip; }}
 body {{
-  display: flex; flex-direction: column; overflow: hidden;
+  display: flex; flex-direction: column; overflow-x: clip; overflow-y: hidden;
 }}
 header {{
   flex: 0 0 auto; padding: 14px 22px; display: flex; flex-wrap: wrap; gap: 8px 18px;
@@ -549,7 +549,7 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg)
 .desk-board .mosaic-under {{
   display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px;
   font-weight: 400; font-size: 12px; line-height: 1.35; color: var(--ink-muted);
-  max-width: 100%; overflow: hidden;
+  max-width: 100%; overflow-x: clip;
 }}
 .desk-board .mosaic-under .chip {{
   display: inline; font-size: inherit; padding: 0; border: 0; border-radius: 0;
@@ -557,6 +557,11 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg)
 }}
 .desk-board .mosaic-under .chip .chip-k {{
   display: inline; font-weight: 650; color: var(--ink-muted); margin-right: 2px;
+}}
+@media (max-width: 820px) {{
+  .desk-board th:nth-child(n+6), .desk-board td:nth-child(n+6) {{ display: none; }}
+  .desk-board th:nth-child(2), .desk-board td:nth-child(2),
+  .desk-board th:nth-child(5), .desk-board td:nth-child(5) {{ display: table-cell; }}
 }}
 .desk-board .chip.gap, .desk-detail .chip.gap {{ color: var(--gap); }}
 .desk-detail .workspace-judgment .ticker-call {{

@@ -128,7 +128,7 @@ margin:0;padding-left:1.15rem}
 .head .p{margin-left:0}.row{grid-template-columns:60px 1fr}.row .pill{grid-column:2}}
 svg text{fill:var(--ink2);font-size:11px}.chart{position:relative}.tip{position:absolute;pointer-events:none;
 background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:6px 9px;font-size:12px;
-box-shadow:0 2px 8px rgba(0,0,0,.12);display:none;max-width:260px}.tip b{font-size:13px}
+box-shadow:var(--shadow-tip);display:none;max-width:260px}.tip b{font-size:13px}
 .legend{font-size:12px;color:var(--ink2);margin-top:4px}.sw{display:inline-block;width:10px;height:10px;
 border-radius:2px;vertical-align:-1px;margin:0 4px 0 10px}
 .hist{margin:4px 0;font-size:14px}.hist b{font-weight:650}.call-line{margin:8px 0 4px;font-size:15px}
@@ -1237,8 +1237,10 @@ def decision_box(dec, card, *, include_kill: bool = True) -> str:
             f'<div class="v">{call_v}</div><div class="s">{call_s}</div></div>')
     metrics = (
         f'<ul class="call-points">'
-        f'<li class="call-metrics">chance {usable}% · bias {escape(bias or "—")} · '
-        f'action {escape(action or "—")}</li></ul>'
+        f'<li class="call-metrics">'
+        f'<span class="m">chance {usable}%</span>'
+        f'<span class="m">bias {escape(bias or "—")}</span>'
+        f'<span class="m">action {escape(action or "—")}</span></li></ul>'
     )
     scenario = scenario_line(card)
     scenario_html = f'<p class="scenario">{escape(scenario)}</p>' if scenario else ""
