@@ -518,7 +518,7 @@ def scorecard_rows(
     return rows
 
 
-def scorecard_html(rows: list[dict], *, board_path: str = "/trade-researcher") -> str:
+def scorecard_html(rows: list[dict], *, board_path: str = "/dashboard") -> str:
     """HTML scorecard for the Track tab. Escapes every cell."""
     if not rows:
         return (

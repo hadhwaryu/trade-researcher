@@ -98,7 +98,7 @@ def test_dashboard_sets_no_store_and_no_cookie(tmp_path):
     handler.root = root / "catalyst"
     handler.host = "127.0.0.1"
     handler.port = 8787
-    handler.path = "/trade-researcher"
+    handler.path = "/dashboard"
     sent = {}
     handler.send_response = lambda code, message=None: sent.update(status=code)
     handler.send_header = lambda key, value: sent.setdefault("headers", {}).update({key: value})
