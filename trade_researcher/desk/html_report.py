@@ -1545,7 +1545,8 @@ document.addEventListener('DOMContentLoaded', function(){
   function tickerFromHref(h){
     if(!h) return null;
     var base=h.split('/').pop().split('?')[0];
-    return base.replace(/\\.html$/,'') || null;
+    if(base.slice(-5)==='.html') base=base.slice(0,-5);
+    return base || null;
   }
   function parentDesk(ticker){
     var id=runId(); if(!id) return;
@@ -1562,7 +1563,7 @@ document.addEventListener('DOMContentLoaded', function(){
       a.addEventListener('click', function(e){
         e.preventDefault();
         var href=a.getAttribute('href')||'';
-        if(href==='report.html' || /report\\.html$/.test(href)){ parentDesk(null); return; }
+        if(href==='report.html' || href.slice(-11)==='report.html'){ parentDesk(null); return; }
         var t=tickerFromHref(href); if(t) parentDesk(t);
       });
     });
