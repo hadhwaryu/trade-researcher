@@ -678,13 +678,11 @@ class DashboardHandler(BaseHTTPRequestHandler):
             selected_slot = (qs.get("slot") or [None])[0]
             ticker = (qs.get("ticker") or [None])[0]
             tab = (qs.get("tab") or [None])[0]
-            follow = (qs.get("follow") or [None])[0]
-            unfollow = (qs.get("unfollow") or [None])[0]
             from trade_researcher.desk.schedule import load_slots
             slots = load_slots(str(self.root))
             body = _shell(runs, selected, host=self.host, port=self.port, day=day, slots=slots,
                           selected_slot=selected_slot, root=self.root, ticker=ticker,
-                          tab=tab, follow=follow, unfollow=unfollow).encode("utf-8")
+                          tab=tab).encode("utf-8")
             self._send(200, "text/html; charset=utf-8", body)
             return
 
@@ -698,6 +696,42 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
 
         self._send(404, "text/plain; charset=utf-8", b"Not found")
+
+    def do_POST(self) -> None:  # noqa: N802
+        """Follow/unfollow writes only via POST form body — never via GET query."""
+        parsed = urlparse(self.path)
+        path = unquote(parsed.path)
+        if path not in _SHELL_PATHS:
+            self._send(404, "text/plain; charset=utf-8", b"Not found")
+            return
+        length_raw = self.headers.get("Content-Length", "0")
+        try:
+            length = int(length_raw)
+        except ValueError:
+            length = 0
+        if length < 0 or length > 4096:
+            self._send(400, "text/plain; charset=utf-8", b"Bad request")
+            return
+        raw = self.rfile.read(length) if length else b""
+        ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        if ctype and ctype not in {"application/x-www-form-urlencoded", ""}:
+            self._send(415, "text/plain; charset=utf-8", b"Unsupported media type")
+            return
+        form = parse_qs(raw.decode("utf-8", errors="replace"))
+        action = (form.get("action") or [""])[0]
+        key = (form.get("key") or [""])[0]
+        from trade_researcher.desk import track as track_mod
+
+        if action == "follow":
+            track_mod.set_followed(str(self.root), key, followed=True)
+        elif action == "unfollow":
+            track_mod.set_followed(str(self.root), key, followed=False)
+        # Always redirect to Track; ignore unknown actions / bad keys (set_followed no-ops).
+        self.send_response(303)
+        self.send_header("Location", f"{DASHBOARD_PATH}?tab=track")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def _run_folder(self, run_id: str) -> Path | None:
         return run_folder(self.root, run_id)

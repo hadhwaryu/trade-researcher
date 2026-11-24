@@ -493,7 +493,9 @@ def test_track_tab_shows_scorecard_from_calls(tmp_path):
 
 
 def test_followed_mark_persists_and_filters(tmp_path):
-    """R8: follow/unfollow persists locally and shows in Followed."""
+    """R8: follow/unfollow via POST form persists locally and shows in Followed."""
+    import io
+
     from trade_researcher.desk import track as track_mod
 
     root = tmp_path / "reports"
@@ -506,17 +508,72 @@ def test_followed_mark_persists_and_filters(tmp_path):
         encoding="utf-8",
     )
     key = "2026-09-02|META"
-    marked = dashboard._shell(
-        [], None, host="127.0.0.1", port=8787, root=root, tab="track", follow=key)
+    page = dashboard._shell([], None, host="127.0.0.1", port=8787, root=root, tab="track")
+    assert 'method="post"' in page and 'name="action" value="follow"' in page
+    assert f'name="key" value="{key}"' in page
+
+    handler = dashboard.DashboardHandler.__new__(dashboard.DashboardHandler)
+    handler.root = root
+    handler.path = "/trade-researcher"
+    handler.headers = {"Content-Type": "application/x-www-form-urlencoded",
+                       "Content-Length": str(len(f"action=follow&key={key}&tab=track"))}
+    handler.rfile = io.BytesIO(f"action=follow&key={key}&tab=track".encode())
+    sent = {}
+    handler.send_response = lambda code, message=None: sent.update(status=code)
+    handler.send_header = lambda k, v: sent.setdefault("headers", {}).update({k: v})
+    handler.end_headers = lambda: None
+    handler.do_POST()
+    assert sent["status"] == 303
+    assert sent["headers"].get("Location") == "/trade-researcher?tab=track"
     assert key in track_mod.load_followed(str(root))
+
+    marked = dashboard._shell([], None, host="127.0.0.1", port=8787, root=root, tab="track")
     assert "Followed" in marked
-    assert "Unfollow" in marked
+    assert 'name="action" value="unfollow"' in marked
     assert 'data-section="followed"' in marked
-    cleared = dashboard._shell(
-        [], None, host="127.0.0.1", port=8787, root=root, tab="track", unfollow=key)
+
+    handler.headers = {"Content-Type": "application/x-www-form-urlencoded",
+                       "Content-Length": str(len(f"action=unfollow&key={key}"))}
+    handler.rfile = io.BytesIO(f"action=unfollow&key={key}".encode())
+    sent.clear()
+    handler.send_response = lambda code, message=None: sent.update(status=code)
+    handler.send_header = lambda k, v: sent.setdefault("headers", {}).update({k: v})
+    handler.end_headers = lambda: None
+    handler.do_POST()
     assert key not in track_mod.load_followed(str(root))
-    assert "Follow" in cleared
+    cleared = dashboard._shell([], None, host="127.0.0.1", port=8787, root=root, tab="track")
+    assert 'name="action" value="follow"' in cleared
     assert "No followed calls yet" in cleared or 'data-section="followed"' not in cleared
+
+
+def test_get_follow_query_does_not_write_followed(tmp_path):
+    """High-risk hardening: GET ?follow= must not mutate track/followed.json."""
+    import io
+
+    from trade_researcher.desk import track as track_mod
+
+    root = tmp_path / "reports"
+    root.mkdir()
+    track_mod.path(str(root)).parent.mkdir(parents=True)
+    track_mod.path(str(root)).write_text(
+        json.dumps({"ticker": "NVDA", "as_of": "2026-09-01", "setup": "Up · Setup", "p_up": 60})
+        + "\n",
+        encoding="utf-8",
+    )
+    handler = dashboard.DashboardHandler.__new__(dashboard.DashboardHandler)
+    handler.root = root
+    handler.host = "127.0.0.1"
+    handler.port = 8787
+    handler.path = "/trade-researcher?tab=track&follow=2026-09-01%7CNVDA"
+    handler.wfile = io.BytesIO()
+    sent = {}
+    handler.send_response = lambda code, message=None: sent.update(status=code)
+    handler.send_header = lambda k, v: sent.setdefault("headers", {}).update({k: v})
+    handler.end_headers = lambda: None
+    handler.do_GET()
+    assert sent.get("status") == 200
+    assert track_mod.load_followed(str(root)) == set()
+    assert not track_mod.followed_path(str(root)).exists()
 
 
 def test_shell_has_runs_and_track_tabs(tmp_path):

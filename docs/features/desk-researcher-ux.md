@@ -63,7 +63,7 @@ Open `trade-researcher --dashboard`. Top tabs: **Runs** | **Track record**. On *
 
 ## How it works
 
-The shell in `dashboard.py` renders top tabs (`?tab=runs` / `?tab=track`). **Runs** keeps the command board and ticker workspace from `desk.json`. The board promotes bias, action, and gap count into primary columns; mosaic chips stay under the ticker. The workspace is reflowed into bullet sections (Call → Why → Watch/kill → Gaps → Massive cues → Scenarios). **Track record** loads `track/calls.jsonl` into a scorecard; the desk does not fetch prices (R11), so outcomes show **Waiting** unless a prices callback is supplied (tests / CLI `--review`). Follow/unfollow query params write `track/followed.json` with keys `YYYY-MM-DD|TICKER`. Full cards in `html_report.py` use the same researcher section order (`data-sec`) without changing chance, bias, or action.
+The shell in `dashboard.py` renders top tabs (`?tab=runs` / `?tab=track`). **Runs** keeps the command board and ticker workspace from `desk.json`. The board promotes bias, action, and gap count into primary columns; mosaic chips stay under the ticker. The workspace is reflowed into bullet sections (Call → Why → Watch/kill → Gaps → Massive cues → Scenarios). **Track record** loads `track/calls.jsonl` into a scorecard; the desk does not fetch prices (R11), so outcomes show **Waiting** unless a prices callback is supplied (tests / CLI `--review`). Follow/unfollow is a **POST** form that writes `track/followed.json` with keys `YYYY-MM-DD|TICKER` (GET query params never mutate that file). Full cards in `html_report.py` use the same researcher section order (`data-sec`) without changing chance, bias, or action.
 
 ## Tests
 
