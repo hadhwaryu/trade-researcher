@@ -162,7 +162,7 @@ def sources_markdown(dossier: Dossier) -> str:
     if not rows:
         return ""
     lines = [
-        f"- [{escape(r['id'])}] {escape(r['name'])} · as of {escape(r['as_of'])} · {escape(r['status'])}"
+        f"- [{escape(r['id'])}] {escape(r['name'])}, as of {escape(r['as_of'])}, {escape(r['status'])}"
         for r in rows
     ]
     return "## Sources\n\n" + "\n".join(lines)
@@ -177,10 +177,10 @@ def provenance_strip_text(settings: dict[str, Any] | None) -> str:
     if len(vendors) > 12:
         vendor_bit += ", …"
     return (
-        f"As of {settings.get('as_of') or '—'} · "
-        f"{settings.get('llm_provider') or '—'} · "
-        f"quick {settings.get('quick_think_llm') or '—'} · "
-        f"deep {settings.get('deep_think_llm') or '—'} · "
-        f"v{settings.get('version') or '—'} · "
+        f"As of {settings.get('as_of') or '—'}, "
+        f"{settings.get('llm_provider') or '—'}, "
+        f"quick {settings.get('quick_think_llm') or '—'}, "
+        f"deep {settings.get('deep_think_llm') or '—'}, "
+        f"v{settings.get('version') or '—'}, "
         f"vendors: {vendor_bit}"
     )

@@ -63,7 +63,7 @@ def test_numpy_numbers_from_the_metrics_are_saved(tmp_path):
     class Card:
         verified, catalyst_type = np.int64(55), "news"
         decision = Decision(
-            "Flat · No edge", np.int64(52), np.int64(54), "history", np.int64(3), 1, 0, "Low",
+            "Flat / No edge", np.int64(52), np.int64(54), "history", np.int64(3), 1, 0, "Low",
             bias="Flat", action="No edge",
             phase="Quiet", hype_verdict="No hype", hype_score=10, horizons=[
                 Horizon(10, "2 weeks", 52, 54, "h"), Horizon(42, "2 months", 55, 54, "h"),
