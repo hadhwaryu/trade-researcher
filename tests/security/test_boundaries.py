@@ -111,6 +111,25 @@ def test_dashboard_sets_no_store_and_no_cookie(tmp_path):
     assert "Set-Cookie" not in sent["headers"]
 
 
+def test_followed_write_stays_under_track(tmp_path):
+    """R12 / category 3: followed marks reject path-escaping keys and stay under track/."""
+    from trade_researcher.desk import track as track_mod
+
+    root = tmp_path / "reports"
+    root.mkdir()
+    assert track_mod.set_followed(str(root), "../../etc/passwd|NVDA", followed=True) is False
+    assert track_mod.set_followed(str(root), "2026-09-01|../X", followed=True) is False
+    assert track_mod.set_followed(str(root), "not-a-date|NVDA", followed=True) is False
+    assert track_mod.set_followed(str(root), "2026-09-01|NVDA", followed=True) is True
+    followed = track_mod.followed_path(str(root)).resolve()
+    assert followed.is_file()
+    assert str(followed).startswith(str((root / "track").resolve()))
+    assert track_mod.load_followed(str(root)) == {"2026-09-01|NVDA"}
+    # Markup / odd keys must not create files outside track.
+    assert track_mod.set_followed(str(root), "<script>|NVDA", followed=True) is False
+    assert list(tmp_path.rglob("*")) == sorted(tmp_path.rglob("*"))  # no unexpected escapes
+
+
 def test_old_dashboard_path_still_opens_the_desk(tmp_path):
     """A bookmark on /catalyst-desk still gets the desk, on loopback, with no cookie."""
     root = tmp_path / "reports" / "catalyst"

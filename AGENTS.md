@@ -17,7 +17,7 @@ Verified from this checkout:
 - Install: `pip install -e ".[dev]"`
 - Run: `trade-researcher NVDA` · `trade-researcher` · `trade-researcher --top 5` · `trade-researcher --watch` · `trade-researcher --dashboard` · `trade-researcher --check` · `trade-researcher --review`
 - Test: `pytest`
-- Test with coverage: `pytest --cov=trade_researcher --cov-fail-under=72`
+- Test with coverage: `pytest --cov=trade_researcher --cov-fail-under=75`
 - Security tests: `pytest tests/security`
 - UI smoke: `pytest tests/e2e -m e2e` (needs `python -m playwright install chromium`)
 - Lint: `ruff check .`
@@ -35,7 +35,7 @@ One change type per PR: behavior, refactor, dependencies, formatting, or docs.
 
 ## Testing policy
 
-Tests first. Mock external services. The suite refuses the network. Never use a real key. Coverage floor is `COV_MIN` in `.github/workflows/ci.yml` (72). Raise it when coverage rises. Never lower it. Before refactoring a thin module, add characterization tests.
+Tests first. Mock external services. The suite refuses the network. Never use a real key. Coverage floor is `COV_MIN` in `.github/workflows/ci.yml` (75). Raise it when coverage rises. Never lower it. Before refactoring a thin module, add characterization tests.
 
 ## Security rules
 

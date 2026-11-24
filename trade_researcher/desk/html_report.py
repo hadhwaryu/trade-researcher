@@ -116,6 +116,12 @@ border-radius:50%;background:var(--card);border:2px solid var(--ink3)}.timeline 
 .card-story .lead{margin:10px 0 4px}
 .card-story h2.jump,.card-story .jump[data-chapter]{margin-top:8px}
 .card-story details.story-section{margin:14px 0}
+.card-story.researcher-points .card-sec{margin:0 0 22px;padding:0 0 12px;border-bottom:1px solid var(--line)}
+.card-story.researcher-points .sec-label{font-size:15px;font-weight:650;margin:0 0 10px;color:var(--ink);
+text-transform:none;letter-spacing:0}
+.card-story.researcher-points .call-points,.card-story.researcher-points .watch-points{
+margin:0;padding-left:1.15rem}
+.card-story.researcher-points .watch-points .kill-line{margin:0}
 .card-story .horizon-targets{font-family:var(--font-num);font-size:15px;margin:0 0 6px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;min-width:0}
 @media (max-width:720px){.grid2{grid-template-columns:1fr}
@@ -1156,7 +1162,7 @@ def _gates_html(dec) -> str:
             f'{"".join(chips)}</div>')
 
 
-def decision_box(dec, card) -> str:
+def decision_box(dec, card, *, include_kill: bool = True) -> str:
     """Setup, chance · bias · action, kill, then gates/stats/recipes (story-first)."""
     cls = _SETUP_CLASS.get(dec.setup, "none")
     bias = getattr(dec, "bias", "") or ""
@@ -1185,15 +1191,15 @@ def decision_box(dec, card) -> str:
     call = (f'<div class="stat"><div class="k">Act on (~2 weeks)</div>'
             f'<div class="v">{call_v}</div><div class="s">{call_s}</div></div>')
     metrics = (
-        f'<p class="call-metrics">'
-        f'chance {usable}% · bias {escape(bias or "—")} · '
-        f'action {escape(action or "—")}</p>'
+        f'<ul class="call-points">'
+        f'<li class="call-metrics">chance {usable}% · bias {escape(bias or "—")} · '
+        f'action {escape(action or "—")}</li></ul>'
     )
     scenario = scenario_line(card)
     scenario_html = f'<p class="scenario">{escape(scenario)}</p>' if scenario else ""
     gap = getattr(card, "news_gap", "") or ""
     gap_html = f'<p class="gap">{escape(gap)}</p>' if gap else ""
-    kill = _invalidation_line(card, dec)
+    kill = _invalidation_line(card, dec) if include_kill else ""
     usable_line = getattr(dec, "usable_recipe", "") or ""
     recipe = getattr(dec, "chance_recipe", "") or ""
     recipe_bits = []
@@ -1327,34 +1333,52 @@ def card_html(r, rank: int) -> str:
     horizons = " · ".join(
         f"{label} {escape(_horizon_target(dec, sessions))}"
         for label, sessions in (("~2w", 10), ("~2m", 42), ("~6m", 126)))
+    kill = _invalidation_line(card, dec)
     return f"""
 <article class="card" id="{tid}">
   {_judgment_html(dec, card.headline, r.ticker)}
   <div class="full">
   {_card_nav(r.ticker)}
-  <div class="card-story">
+  <div class="card-story researcher-points">
   <div class="head"><span class="t">{rank}. {escape(r.ticker)}</span><span class="n">{escape(d.name)}</span>
     <span class="p">{close} <span class="small muted">{day}</span></span></div>
-  {headline}{radar}
-  <div id="{tid}-decision" class="jump" data-chapter="decision">{decision_box(dec, card)}</div>
-  {_story_section("Street view", _street_block(dec))}
-  <div id="{tid}-chatter" class="jump" data-chapter="chatter">{_sources_and_talk(dec, r.verification, r.ticker)}</div>
-  {_massive_rail(d, setup=getattr(dec, "setup", "") or "", p_up=getattr(dec, "p_up", None),
-                 bias=getattr(dec, "bias", "") or "")}
-  {_statements_block(dec)}
-  {_why_against(dec)}
-  <div class="grid2">
-    <div id="{tid}-evidence" class="jump" data-chapter="evidence">{_story_section("How solid is the evidence?", _checks(card))}</div>
-    <div>{_story_section("When it showed up (Mountain Time)", _timeline(card))}</div>
-  </div>
-  <h2 id="{tid}-price" class="jump" data-chapter="price">What the price has done</h2>
-  <p class="horizon-targets">{horizons}</p>
-  <p class="small muted">{escape(moved)}</p>{price_chart(d.history, card.timeline)}
-  {_paths_and_base_rate(r, card, k, price, dec)}
+  <section class="card-sec" data-sec="call">
+    <h2 class="sec-label">Call</h2>
+    <div id="{tid}-decision" class="jump" data-chapter="decision">{decision_box(dec, card, include_kill=False)}</div>
+  </section>
+  <section class="card-sec" data-sec="why">
+    <h2 class="sec-label">Why</h2>
+    {headline}{radar}
+    {_statements_block(dec)}
+    {_why_against(dec)}
+  </section>
+  <section class="card-sec" data-sec="watch">
+    <h2 class="sec-label">Watch / kill</h2>
+    <ul class="watch-points"><li>{kill}</li></ul>
+  </section>
+  <section class="card-sec" data-sec="evidence">
+    <h2 class="sec-label">Evidence / gaps</h2>
+    <div class="grid2">
+      <div id="{tid}-evidence" class="jump" data-chapter="evidence">{_story_section("How solid is the evidence?", _checks(card))}</div>
+      <div>{_story_section("When it showed up (Mountain Time)", _timeline(card))}</div>
+    </div>
+  </section>
+  <section class="card-sec" data-sec="chatter">
+    <h2 class="sec-label">Chatter / Massive</h2>
+    {_story_section("Street view", _street_block(dec))}
+    <div id="{tid}-chatter" class="jump" data-chapter="chatter">{_sources_and_talk(dec, r.verification, r.ticker)}</div>
+    {_massive_rail(d, setup=getattr(dec, "setup", "") or "", p_up=getattr(dec, "p_up", None),
+                   bias=getattr(dec, "bias", "") or "")}
+  </section>
+  <section class="card-sec" data-sec="price">
+    <h2 id="{tid}-price" class="jump sec-label" data-chapter="price">What the price has done</h2>
+    <p class="horizon-targets">{horizons}</p>
+    <p class="small muted">{escape(moved)}</p>{price_chart(d.history, card.timeline)}
+    {_paths_and_base_rate(r, card, k, price, dec)}
+  </section>
   </div>
   </div>
 </article>"""
-
 
 def _horizon_target(dec, sessions: int) -> str:
     """Dollar landing for a horizon row, or — when none."""
