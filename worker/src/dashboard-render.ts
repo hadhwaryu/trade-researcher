@@ -7,25 +7,26 @@ import type { BoardRowView, DeskView, SlotView } from "./dashboard-view.ts";
 
 const STYLES = `
 :root {
-  --bg: #f4f1ea;
-  --ink: #1a1a1a;
-  --muted: #5c5c5c;
-  --line: #d4cfc4;
-  --accent: #1f4b3a;
-  --chip: #efeae0;
-  --gap: #9a9590;
+  --bg: #f3f2ee;
+  --paper: #fffcf8;
+  --ink: #141413;
+  --muted: #3c3c39;
+  --line: #d4d3cd;
+  --brand: #c62828;
+  --accent: var(--brand);
+  --chip: #e7e6e0;
+  --gap: #5c5b56;
+  --on-accent: #f7f4ee;
 }
 * { box-sizing: border-box; }
+html, body { overflow-x: clip; }
 body {
   margin: 0; min-height: 100vh; color: var(--ink);
   font-family: "Source Serif 4", "Iowan Old Style", Georgia, serif;
-  background:
-    radial-gradient(900px 480px at 0% 0%, #e8e2d6 0%, transparent 55%),
-    radial-gradient(700px 400px at 100% 0%, #ddd6c8 0%, transparent 50%),
-    var(--bg);
+  background: var(--bg);
 }
 main { max-width: 56rem; margin: 0 auto; padding: 2.5rem 1.25rem 3.5rem; }
-.brand { font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent); margin: 0; }
+.brand { font-size: 0.72rem; color: var(--accent); margin: 0; }
 h1 { font-weight: 500; font-size: 1.85rem; margin: 0.55rem 0 1rem; }
 .muted { color: var(--muted); }
 .schedule {
@@ -35,7 +36,7 @@ h1 { font-weight: 500; font-size: 1.85rem; margin: 0.55rem 0 1rem; }
 }
 .schedule span { color: var(--muted); }
 .schedule strong { color: var(--ink); font-weight: 560; }
-h2 { font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); font-weight: 560; margin: 1.5rem 0 0.65rem; }
+h2 { font-size: 0.78rem; color: var(--muted); font-weight: 560; margin: 1.5rem 0 0.65rem; }
 table { width: 100%; border-collapse: collapse; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
 th { text-align: left; color: var(--muted); font-weight: 500; padding: 0.35rem 0.4rem 0.45rem 0; border-bottom: 1px solid var(--line); }
 td { padding: 0.55rem 0.4rem 0.55rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -50,11 +51,19 @@ td { padding: 0.55rem 0.4rem 0.55rem 0; border-bottom: 1px solid var(--line); ve
 label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.35rem; }
 input[type=password] {
   width: 100%; max-width: 22rem; padding: 0.65rem 0.7rem; border-radius: 4px;
-  border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 1rem; margin-bottom: 0.85rem;
+  border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-size: 1rem; margin-bottom: 0.85rem;
+}
+input[type=password]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 button {
   padding: 0.65rem 1rem; border: 0; border-radius: 4px;
-  background: var(--accent); color: #f7f4ee; font-size: 0.95rem; cursor: pointer;
+  background: var(--accent); color: var(--on-accent); font-size: 0.95rem; cursor: pointer;
+}
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 `;
 
