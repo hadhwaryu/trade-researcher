@@ -24,10 +24,13 @@ _EMPTY_MARKERS = (
     "no business",
     "no quarterly",
     "no posts",
+    "no messages",
     "none found",
     "no article",
     "no form",
 )
+# Transport-ish notes that start with "no " but are failures, not empty looks.
+_UNAVAILABLE_NO_PREFIX = ("no route", "no such host", "no connection", "no network")
 
 
 def classify(*, available: bool, note: str = "", has_body: bool = True) -> Status:
@@ -36,7 +39,9 @@ def classify(*, available: bool, note: str = "", has_body: bool = True) -> Statu
     if any(m in n for m in _NOT_READ_MARKERS):
         return "not_read"
     if not available:
-        if n.startswith("no ") or any(m in n for m in _EMPTY_MARKERS):
+        if any(m in n for m in _UNAVAILABLE_NO_PREFIX):
+            return "unavailable"
+        if any(m in n for m in _EMPTY_MARKERS) or n.startswith("no "):
             return "empty"
         return "unavailable"
     if not has_body:
@@ -44,12 +49,30 @@ def classify(*, available: bool, note: str = "", has_body: bool = True) -> Statu
     return "ok"
 
 
+def _metrics_have_payload(metrics: dict) -> bool:
+    """True when metrics hold a non-zero / non-empty signal (not just ``{count: 0}``)."""
+    if not metrics:
+        return False
+    for value in metrics.values():
+        if isinstance(value, bool):
+            if value:
+                return True
+            continue
+        if isinstance(value, (int, float)) and value != 0:
+            return True
+        if isinstance(value, (str, list, tuple, set, dict)) and value:
+            return True
+        if value not in (None, 0, 0.0, "", [], {}, False):
+            return True
+    return False
+
+
 def _has_feed_body(feed) -> bool:
-    return bool(feed.posts) or bool(feed.metrics)
+    return bool(feed.posts) or _metrics_have_payload(feed.metrics)
 
 
 def _has_block_body(block) -> bool:
-    return bool(block.lines) or bool(block.metrics)
+    return bool(block.lines) or _metrics_have_payload(block.metrics)
 
 
 def attach(dossier: Dossier) -> list[dict[str, str]]:
@@ -102,7 +125,7 @@ def sources_list(dossier: Dossier) -> list[dict[str, str]]:
 
 
 def vendors_answered(results: list[CatalystResult]) -> list[str]:
-    """Unique source names that returned ok on any ticker (never keys)."""
+    """Unique source names that answered (ok or empty) on any ticker — never keys."""
     names: set[str] = set()
     for r in results:
         d = r.dossier
@@ -112,7 +135,7 @@ def vendors_answered(results: list[CatalystResult]) -> list[str]:
                    [*d.social.values(), *d.consumer.values(), *d.blocks.values()]):
             attach(d)
         for row in sources_list(d):
-            if row["status"] == "ok":
+            if row["status"] in {"ok", "empty"}:
                 names.add(row["name"])
     return sorted(names)
 

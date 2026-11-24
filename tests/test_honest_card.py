@@ -83,6 +83,20 @@ def test_gaps_say_empty_when_looked():
     assert any("empty" in g for g in d.gaps())
 
 
+def test_successful_zero_content_feed_is_empty_not_ok():
+    """R3/R6: HTTP success with {messages: 0} and no posts is looked-and-empty."""
+    d = Dossier("AAA", "2026-10-06")
+    d.social = {
+        "stocktwits": Feed(
+            "StockTwits", True, {"messages": 0},
+            note="no messages for $AAA up to 2026-10-06"),
+    }
+    rows = provenance.attach(d)
+    assert rows[0]["status"] == "empty"
+    assert any("empty" in g for g in d.gaps())
+    assert provenance.classify(available=False, note="no route to host") == "unavailable"
+
+
 def test_scenario_list_shows_drivers_and_trigger():
     call = {
         "scenarios": [
