@@ -43,6 +43,8 @@ Secrets come from the environment only. Do not log, print, or commit them. Escap
 
 ## Conventions
 
+Visual desk work: invoke `/heman-design` (one-shot pass). Do not auto-run it on ordinary CSS edits.
+
 Scores and flags are computed in `desk/signals.py` and `desk/decision.py`, not by the model. A missing source is a gap, recorded on the dossier, never treated as silence. One ticker's failure is stored on the result and does not stop the batch. Reports default to `~/.trade-researcher/`.
 
 ## Never do
