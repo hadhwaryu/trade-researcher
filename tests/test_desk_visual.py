@@ -106,6 +106,32 @@ def test_workspace_leads_with_call_then_kill():
     assert ">Bias</th>" in board and ">Action</th>" in board
 
 
+def test_workspace_call_is_ticker_setup_metrics_kill():
+    """Call hierarchy: ticker → setup → chance/bias/action → kill; no Verdict/Target dump."""
+    desk = desk_home.build([_result()])
+    html = desk_home.render_detail(desk, "PCVX")
+    call = re.search(r'class="workspace-call[^"]*"[^>]*>(.*?)</section>', html, re.S)
+    assert call, "workspace-call missing"
+    block = call.group(1)
+    ticker_i = block.index("ticker-call")
+    setup_i = block.index("decision setup")
+    metrics_i = block.index("call-metrics")
+    kill_i = block.index("kill-line")
+    assert ticker_i < setup_i < metrics_i < kill_i
+    assert 'class="m"' in block
+    assert "chance" in block.lower()
+    assert "bias" in block.lower()
+    assert "action" in block.lower()
+    assert "Verdict:" not in block
+    assert "Target:" not in block
+    assert "Bias:" not in block
+    assert "Action:" not in block
+    # Kill also stays under Watch; suggestions must not restate it.
+    assert "workspace-watch" in html and "kill-line" in html[html.index("workspace-watch"):]
+    sugg = html[html.index("workspace-suggestions"):] if "workspace-suggestions" in html else ""
+    assert 'data-kind="kill"' not in sugg
+
+
 def test_serif_and_mono_type_stacks():
     """R3: local serif for the call, mono/tabular for numbers; no font CDN."""
     shell = _shell_css()

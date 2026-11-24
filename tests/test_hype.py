@@ -159,7 +159,7 @@ def test_decide_keeps_catalyst_setup_and_adds_hype_plus_horizons():
                              "invalidation": "mentions fade"},
                          {"near_probability_pct": 65}, evidence=70)
     assert out.bias == "Up" and out.p_up >= 60
-    assert out.action == "Setup" and out.setup == "Up · Setup" and out.display_setup == "Up · Setup (3/3)"
+    assert out.action == "Setup" and out.setup == "Up / Setup" and out.display_setup == "Up / Setup (3/3)"
     assert out.usable_up is not None and out.conviction > 0
     assert out.hype_score > 0 and out.hype_verdict.startswith("Real hype")
     assert out.hype_short in ("Building", "Emerging", "Peaking", "Thin", "Pump", "Quiet", "Real")

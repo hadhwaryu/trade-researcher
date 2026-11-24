@@ -87,10 +87,18 @@ def news_gap_line(d) -> str:
     return f"General news is a gap: {block.note or 'unavailable'}"
 
 
+def _odds_math(odds: str) -> str:
+    """Strip the catalyst suffix from an odds line (comma or middle-dot form)."""
+    text = odds or ""
+    for sep in (", catalyst:", " · catalyst:"):
+        if sep in text:
+            return text.split(sep)[0].strip()
+    return text.strip()
+
+
 def scenario_line(card) -> str:
     """Scenario percents and the edge phrase, without recomputing them."""
-    odds = getattr(card, "odds", "") or ""
-    math = odds.split(" · catalyst:")[0].strip()
+    math = _odds_math(getattr(card, "odds", "") or "")
     phrase = getattr(card, "rating", "") or ""
     if math and phrase:
         return f"{math}. {phrase}."
@@ -838,8 +846,8 @@ def build(result, verification=None) -> Brief | None:
         news_gap=news_gap_line(d),
         near=near_line,
         near_why=near_why, base_rate=base,
-        odds=f"{k['p_down_pct']}% down · {k['p_up_pct']}% up · {flat}% flat; expected {k['expected_move_pct']:+.1f}% "
-             f"(size ±{k['expected_size_pct']}%) · catalyst: {_catalyst(call)}",
+        odds=f"{k['p_down_pct']}% down, {k['p_up_pct']}% up, {flat}% flat; expected {k['expected_move_pct']:+.1f}% "
+             f"(size ±{k['expected_size_pct']}%), catalyst: {_catalyst(call)}",
         by=_when(d.as_of, call.get("horizon_days")), scenarios=scenarios, watch=call.get("watch") or [],
         wrong_if=call.get("invalidation", ""), blip=call.get("blip", ""),
         tier=tier, signal=phrase, next_week=history(price, 5), catalyst_type=kind, decision=dec,

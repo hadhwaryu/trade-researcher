@@ -40,22 +40,22 @@ _SHELL_PATHS = frozenset({
 })
 _PILL_RE = re.compile(
     r'class="pill[^"]*"[^>]*>('
-    r'Up · Setup|Down · Setup|Up · Wait|Down · Wait|Mixed · Wait|'
-    r'Up · Crowded|Down · Crowded|Up · No edge|Down · No edge|Flat · No edge|'
+    r'Up [/·] Setup|Down [/·] Setup|Up [/·] Wait|Down [/·] Wait|Mixed [/·] Wait|'
+    r'Up [/·] Crowded|Down [/·] Crowded|Up [/·] No edge|Down [/·] No edge|Flat [/·] No edge|'
     r'Bullish setup|Bearish setup|Wait for confirmation|No edge'
     r')</',
 )
 _SETUP_SHORT = {
-    "Up · Setup": "Up·Setup",
-    "Down · Setup": "Down·Setup",
-    "Up · Wait": "Up·Wait",
-    "Down · Wait": "Down·Wait",
-    "Mixed · Wait": "Mixed·Wait",
-    "Up · Crowded": "Up·Crowded",
-    "Down · Crowded": "Down·Crowded",
-    "Up · No edge": "Up·No edge",
-    "Down · No edge": "Down·No edge",
-    "Flat · No edge": "No edge",
+    "Up / Setup": "Up/Setup", "Up · Setup": "Up/Setup",
+    "Down / Setup": "Down/Setup", "Down · Setup": "Down/Setup",
+    "Up / Wait": "Up/Wait", "Up · Wait": "Up/Wait",
+    "Down / Wait": "Down/Wait", "Down · Wait": "Down/Wait",
+    "Mixed / Wait": "Mixed/Wait", "Mixed · Wait": "Mixed/Wait",
+    "Up / Crowded": "Up/Crowded", "Up · Crowded": "Up/Crowded",
+    "Down / Crowded": "Down/Crowded", "Down · Crowded": "Down/Crowded",
+    "Up / No edge": "Up/No edge", "Up · No edge": "Up/No edge",
+    "Down / No edge": "Down/No edge", "Down · No edge": "Down/No edge",
+    "Flat / No edge": "No edge", "Flat · No edge": "No edge",
     # Legacy
     "Bullish setup": "Bullish",
     "Bearish setup": "Bearish",
@@ -81,7 +81,7 @@ def _quote_run(run_id: str) -> str:
 
 
 def human_when(run_id: str) -> str:
-    """Run folder (legacy ``YYYY-MM-DD_HHMMSS`` or ``November 21, 2026 NVDA 7.23.36 PM``) → ``21 Nov · 7:23 PM MST``."""
+    """Run folder (legacy ``YYYY-MM-DD_HHMMSS`` or ``November 21, 2026 NVDA 7.23.36 PM``) → ``21 Nov, 7:23 PM MST``."""
     parsed = parse_run_stamp(run_id)
     if not parsed:
         return run_id
@@ -95,8 +95,10 @@ def human_when(run_id: str) -> str:
 
 
 def setup_mix_label(counts: dict[str, int]) -> str:
-    """Compact mix for an archive row, e.g. ``3 Up·Setup · 2 Up·Wait · 1 No edge``."""
+    """Compact mix for an archive row, e.g. ``3 Up/Setup, 2 Up/Wait, 1 No edge``."""
     order = (
+        "Up / Setup", "Down / Setup", "Up / Wait", "Down / Wait", "Mixed / Wait",
+        "Up / Crowded", "Down / Crowded", "Up / No edge", "Down / No edge", "Flat / No edge",
         "Up · Setup", "Down · Setup", "Up · Wait", "Down · Wait", "Mixed · Wait",
         "Up · Crowded", "Down · Crowded", "Up · No edge", "Down · No edge", "Flat · No edge",
         "Bullish setup", "Bearish setup", "Wait for confirmation", "No edge",
@@ -405,6 +407,7 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Trade Researcher localhost desk: ranked catalyst runs with chance, bias, and action.">
 <title>Trade Researcher</title>
 <style>
 {SHARED_ROOT}
@@ -571,15 +574,19 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg)
 .desk-detail .workspace-judgment .verdict {{
   font-size: 14px; font-weight: 650; margin: 12px 0 0; color: var(--ink-muted);
 }}
-.desk-detail .workspace-judgment .decision.setup {{
-  font-size: 1.45rem; line-height: 1.3; margin: 2px 0 12px; max-width: 40rem; color: var(--ink);
+.desk-detail .workspace-judgment .decision.setup,
+.desk-detail .workspace-judgment p.decision.setup {{
+  font-family: var(--font-call); font-size: 1.45rem; line-height: 1.3;
+  margin: 8px 0 12px; max-width: 40rem; color: var(--ink); list-style: none;
 }}
 .desk-detail .workspace-judgment .call-metrics {{
-  font-size: 1rem; margin: 0 0 8px; color: var(--ink);
+  font-family: var(--font-num); font-variant-numeric: tabular-nums;
+  font-size: 1rem; margin: 0 0 8px; color: var(--ink); list-style: none;
 }}
+.desk-detail .workspace-judgment .call-metrics .m {{ margin-right: 14px; }}
 .desk-detail .workspace-judgment .kill-line {{
   font-size: 15px; line-height: 1.45; margin: 0 0 12px; color: var(--down); font-weight: 600;
-  max-width: 42rem;
+  max-width: 42rem; list-style: none;
 }}
 .desk-detail .workspace-judgment .kill-line.muted {{ color: var(--gap); font-weight: 400; }}
 .desk-detail .expect {{ font-size: 17px; line-height: 1.5; max-width: 42rem; margin: 12px 0 4px; }}
@@ -601,12 +608,18 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg)
 .desk-detail .gaps {{
   margin: 0 0 28px; padding-bottom: 8px; border-bottom: 1px solid var(--line);
 }}
-.desk-detail .workspace-call ul,
+.desk-detail .workspace-call ul {{
+  margin: 0; padding-left: 0; list-style: none;
+}}
 .desk-detail .workspace-why ul,
 .desk-detail .workspace-watch ul,
 .desk-detail .workspace-gaps ul,
 .desk-detail .mosaic-bullets {{
   margin: 0; padding-left: 1.15rem;
+}}
+/* Kill already leads the Call block; keep Watch heading, quiet the repeat. */
+.desk-detail .workspace-watch .kill-line {{
+  color: var(--ink-muted); font-weight: 400;
 }}
 .desk-detail .mosaic-row {{
   display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
