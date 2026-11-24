@@ -549,18 +549,18 @@ def _scorecard_table(rows: list[dict], *, board_path: str, section: str) -> str:
         if move is not None and result in {"Hit", "Miss"}:
             result = f"{result} ({move:+.1f}%)"
         key = r.get("key") or ""
-        from urllib.parse import quote
-
         if r.get("followed"):
-            follow_href = (
-                f'{escape(board_path)}?tab=track&amp;unfollow={quote(key, safe="")}'
-            )
-            follow_label = "Unfollow"
+            action, label = "unfollow", "Unfollow"
         else:
-            follow_href = (
-                f'{escape(board_path)}?tab=track&amp;follow={quote(key, safe="")}'
-            )
-            follow_label = "Follow"
+            action, label = "follow", "Follow"
+        # POST forms only — never mutate followed.json from a GET query (local CSRF).
+        toggle = (
+            f'<form class="follow-toggle" method="post" action="{escape(board_path)}">'
+            f'<input type="hidden" name="tab" value="track">'
+            f'<input type="hidden" name="action" value="{escape(action)}">'
+            f'<input type="hidden" name="key" value="{escape(key)}">'
+            f'<button type="submit">{escape(label)}</button></form>'
+        )
         body.append(
             f'<tr data-section="{escape(section)}">'
             f'<td><b>{escape(r.get("ticker") or "")}</b></td>'
@@ -568,7 +568,7 @@ def _scorecard_table(rows: list[dict], *, board_path: str, section: str) -> str:
             f'<td>{escape(r.get("lean") or "—")}</td>'
             f'<td>{escape(chance)}</td>'
             f'<td>{escape(result)}</td>'
-            f'<td><a class="follow-toggle" href="{follow_href}">{escape(follow_label)}</a></td>'
+            f'<td>{toggle}</td>'
             f"</tr>"
         )
     return (
