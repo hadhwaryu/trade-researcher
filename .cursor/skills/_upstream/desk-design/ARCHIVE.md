@@ -1,12 +1,7 @@
----
-name: desk-design
-description: >-
-  Scores and directs visual work on the Trade Researcher shell and HTML report
-  so the page reads as a one-person research desk and fails generic AI chrome.
-  Use when changing catalyst_desk/desk/dashboard.py, catalyst_desk/desk/html_report.py,
-  report CSS, the localhost desk layout, or when the user asks for a redesign,
-  a visual pass, dashboard design, or a design scale.
----
+# ARCHIVE — original desk-design (do not run as a skill)
+
+Historical source only. Active skill: `../../heman-design/SKILL.md` via `/heman-design`.
+Paths below may still say catalyst_desk; the live package is trade_researcher.
 
 # Desk design
 

@@ -11,4 +11,4 @@ Use [../heman-design/SKILL.md](../heman-design/SKILL.md).
 
 Type `/heman-design` — it runs the full pass in one go. No verb menu.
 
-Original skill text: `_upstream/desk-design/SKILL.md`.
+Original skill text: `_upstream/desk-design/ARCHIVE.md`.

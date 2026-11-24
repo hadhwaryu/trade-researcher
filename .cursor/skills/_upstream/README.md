@@ -1,11 +1,11 @@
 # Upstream design sources (markdown only)
 
-Merged into `../heman-design/SKILL.md`. Invoke `/heman-design` — do not run these folders as the project skill.
+**Do not run anything here as a skill.** The only live skill is `../heman-design/SKILL.md` via `/heman-design`.
 
-| Folder | Source |
+| Folder | What it is |
 | --- | --- |
-| `desk-design/` | Original Trade Researcher desk-design (pre-merge) |
-| `dashboard-design/skills/dashboard-design/` | https://github.com/abdiraimov-otabek/dashboard-design-skill (skill + references; docs/examples omitted) |
-| `impeccable/` | Cursor plugin `impeccable` — SKILL.md + `reference/` only. Launcher stays in the installed plugin. |
+| `desk-design/ARCHIVE.md` | Original desk-design text (history). Not a skill. |
+| `dashboard-design/skills/dashboard-design/` | Vendored dashboard-design skill + references (depth for QA/honesty). |
+| `impeccable/` | `ARCHIVE_SKILL.md` + Operate-aligned `reference/` only. Not a Cursor skill. Launcher lives in the installed Impeccable plugin. |
 
-Impeccable plugin must remain installed in Cursor for its scripts when needed.
+Agents: if you need depth, open only the file `heman-design` names. Never invent `.impeccable/` artifacts or run bolder/delight/overdrive.

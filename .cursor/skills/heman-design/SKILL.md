@@ -54,8 +54,9 @@ Shell: `trade_researcher/desk/dashboard.py`. Board / workspace: `desk_home.py`. 
 
 **Mode:** Operate. Never Persuade.
 
-Upstream (depth only — do not run as separate skills):  
-`_upstream/desk-design/` · `_upstream/dashboard-design/skills/dashboard-design/` · `_upstream/impeccable/`
+Upstream (depth only — never run as skills):  
+`_upstream/desk-design/ARCHIVE.md` · `_upstream/dashboard-design/skills/dashboard-design/` (`ARCHIVE_SKILL.md`, esp. `references/qa.md`) · `_upstream/impeccable/reference/{operate,craft-floor,quieter,distill,polish,critique}.md`.  
+Impeccable Cursor plugin supplies the launcher if needed; do not recreate `.impeccable/` from this tree.
 
 ## Leading words
 
