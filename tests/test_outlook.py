@@ -691,19 +691,54 @@ def test_judgment_expects_the_headline_and_two_week_target():
     assert "Q3 report" not in quiet
 
 
-def test_row_opens_judgment_before_the_full_card():
+def test_row_opens_the_full_card_by_default():
     from trade_researcher.desk.html_report import render
 
     page = render([_result()], "2026-10-06")
-    assert ".card.is-open .full{display:none}" in page
     assert ".show-full .full{display:block}" in page
-    assert 'data-nav="card">Full card</button>' in page
-    assert 'data-nav="judgment">Judgment</button>' in page
-    assert "remove('show-full')" in page
-    block = _judgment(page)
-    assert "~2m" not in block and "~6m" not in block
+    show_at = page.split("function showAt", 1)[1].split("function fromHash", 1)[0]
+    # Selected card opens full; others drop show-full.
+    assert "add('show-full')" in show_at
+    assert "remove('show-full')" in show_at
     full = page[page.index('class="full"'):]
     assert "horizon-targets" in full and "~2m" in full and "~6m" in full
+
+
+def test_full_card_lists_watch_blip_signals_debate_and_radar():
+    from trade_researcher.desk.html_report import render
+    from trade_researcher.desk.signals import Signal
+
+    r = _result()
+    call = dict(CALL)
+    call["watch"] = ["$62", "$72", "<img onerror=1>"]
+    call["blip"] = "Gap <b>fill</b> watch"
+    r.state["call"] = call
+    r.dossier.signals = [
+        Signal("CROWDED_BULLISH", "crowd <b>one-sided</b>", "89% bull"),
+        Signal("CONCENTRATED_CHATTER", "few voices", "top-5 42%"),
+    ]
+    r.state["debate"] = {
+        "history": "Bull: higher <script>x</script>.\nBear: lower on puts.",
+    }
+    r.state["radar_report"] = (
+        "| Metric | Value |\n|---|---|\n| Close | 66.7 |\n\n"
+        "- **Crowded chatter** is the story the tape ignores.\n"
+        "- Radar <script>r</script> note\n"
+    )
+    page = render([r], "2026-10-06")
+    assert "$62" in page and "$72" in page
+    assert "Invalidated if" in page or "close above $72" in page
+    assert "&lt;img onerror=1&gt;" in page and "<img onerror=1>" not in page
+    assert "Gap &lt;b&gt;fill&lt;/b&gt; watch" in page
+    assert "crowd &lt;b&gt;one-sided&lt;/b&gt;" in page
+    assert "CROWDED_BULLISH" in page and "CONCENTRATED_CHATTER" in page
+    assert "Bull / Bear debate" in page
+    assert "<script>x</script>" not in page
+    assert "&lt;script&gt;x&lt;/script&gt;" in page
+    assert "<script>r</script>" not in page
+    assert "&lt;script&gt;r&lt;/script&gt;" in page
+    assert "Radar: what is not being discussed" in page
+    assert "Crowded chatter" in page
 
 
 def test_another_companys_release_naming_it_is_not_its_own():
