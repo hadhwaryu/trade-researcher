@@ -36,6 +36,7 @@ flowchart LR
 | `trade_researcher/cli.py` | Commands: analyze, scan, `--watch`, `--check`, `--review`, `--dashboard` |
 | `trade_researcher/default_config.py` | Defaults and `CATALYST_*` env overrides |
 | `trade_researcher/desk/signals.py` | Dossier collection and flag scoring |
+| `trade_researcher/desk/provenance.py` | Source ids, fetch status (`ok`/`empty`/`unavailable`/`not_read`), `run_settings` |
 | `trade_researcher/desk/runner.py` | LangGraph and batch runs |
 | `trade_researcher/desk/agents.py` | Analyst, bull, bear, and judge prompts |
 | `trade_researcher/desk/decision.py` | Sentiment board, chance, bias, action |
@@ -89,6 +90,7 @@ No code moves in this list. Each step is its own Plan → Build → /ship, and n
 Confirmed 2026-10-08; desk home added 2026-11-21; interactive desk 2026-11-21; desk visual 2026-11-21; auto-scan top-N 2026-11-21; one-decision report 2026-11-21; renamed Trade Researcher 2026-11-21.
 
 - 2026-11-24 · Desk researcher UX: top **Runs | Track record** tabs; board primary Bias/Action/Gaps; bullet workspace; Track scorecard from `calls.jsonl` with `track/followed.json` marks; full card point-form sections · Dashboard still never fetches prices/vendors (Track shows Waiting for outcomes) · Spec: `docs/features/desk-researcher-ux.md`.
+- 2026-11-24 · Honest card: each collect attaches source ids and fetch status; `run.json` is `{run_settings, tickers}` (legacy list still loads); full card shows a provenance strip and Sources appendix; scenarios carry optional `drivers`. Chance/bias/action formulas unchanged. Spec: `docs/features/honest-card.md`.
 - 2026-11-24 · The import package is `trade_researcher`. New runs are written directly under the reports directory, and the localhost page lists those plus any run still under `reports/catalyst/`. `TRADE_RESEARCHER_*` wins over `CATALYST_*`. Plan: `.cursor/plans/drop-catalyst-desk-name.md`.
 - 2026-11-21 · The product name is Trade Researcher and the command is `trade-researcher` plus the ticker. `catalyst` still starts the same program. A new data folder is `~/.trade-researcher`; an existing `~/.catalyst-desk` is kept when the new folder is absent. `CATALYST_*` settings stayed, and the package was still `catalyst_desk`. Plan: `.cursor/plans/rename-trade-researcher.md`.
 

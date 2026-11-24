@@ -267,7 +267,8 @@ class Watch:
             why = f"{v.verdict}: {v.reason}. Flagged by {', '.join(v.sources)}"
             watch = set(load_watchlist(self.config.get("watchlist_file")))
             folder = write_reports(
-                results, today, self.config["results_dir"], {v.ticker: why}, watchlist=watch)
+                results, today, self.config["results_dir"], {v.ticker: why}, watchlist=watch,
+                config=self.config, debate_rounds=self.debate_rounds)
             self.on_report(v.ticker, results[0] if results else None, folder)
         except Exception:  # noqa: BLE001 - a failed desk run is logged; the loop goes on
             logger.exception("desk run failed for %s", v.ticker)
