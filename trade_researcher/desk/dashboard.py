@@ -424,12 +424,12 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg)
 }}
 .desk-overview .ov-massive {{ font-size: 14px; color: var(--ink-muted); margin-left: auto; }}
 .desk-board {{
-  width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0;
-  font-size: 15px; line-height: 1.45;
+  width: 100%; border-collapse: collapse; border-spacing: 0;
+  font-size: 15px; line-height: 1.45; table-layout: fixed;
 }}
 .desk-board th, .desk-board td {{
   border-bottom: 1px solid var(--line); padding: 10px 8px; text-align: left;
-  vertical-align: baseline; background: var(--bg); font-variant-numeric: tabular-nums;
+  vertical-align: top; background: var(--bg); font-variant-numeric: tabular-nums;
 }}
 .desk-board th {{
   font-size: 13px; font-weight: 650; text-transform: none; letter-spacing: 0;
@@ -438,30 +438,33 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg)
 .desk-board th.num, .desk-board td.num {{ text-align: right; }}
 .desk-board td.up {{ color: var(--up); }}
 .desk-board td.down {{ color: var(--down); }}
-.desk-board .t {{ font-weight: 700; color: var(--ink); font-size: 15px; }}
-.desk-board td.setup {{ font-size: 16px; line-height: 1.35; min-width: 8.5rem; }}
+.desk-board .t {{
+  font-weight: 700; color: var(--ink); font-size: 15px; width: 22%; overflow: hidden;
+}}
+.desk-board td.setup {{
+  font-size: 16px; line-height: 1.35; overflow-wrap: anywhere;
+}}
+.desk-board .call-metrics {{ overflow-wrap: anywhere; }}
 .desk-board .why {{
-  min-width: 12rem; max-width: 18rem; white-space: normal; line-height: 1.4;
-  font-family: var(--font-ui);
+  white-space: normal; line-height: 1.4; font-family: var(--font-ui);
+  overflow-wrap: anywhere;
 }}
 .desk-board .kill-line {{
-  min-width: 8rem; max-width: 14rem; color: var(--ink-muted); font-size: 14px; line-height: 1.4;
+  color: var(--ink-muted); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere;
 }}
 .desk-board tr.desk-pick:hover td {{ background: var(--accent-soft); }}
-.desk-board th:nth-child(1), .desk-board td:nth-child(1) {{
-  position: sticky; left: 0; z-index: 1; min-width: 2.5rem;
+.desk-board .mosaic-under {{
+  display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px;
+  font-weight: 400; font-size: 12px; line-height: 1.35; color: var(--ink-muted);
+  max-width: 100%; overflow: hidden;
 }}
-.desk-board th:nth-child(2), .desk-board td:nth-child(2) {{
-  position: sticky; left: 2.5rem; z-index: 1; min-width: 4.75rem;
-  box-shadow: 1px 0 0 var(--line);
-}}
-.desk-board thead th:nth-child(1), .desk-board thead th:nth-child(2) {{ z-index: 3; }}
-.desk-board [data-edge="tape"] {{ border-left: 1px solid var(--line); }}
-.desk-board .chip {{
+.desk-board .mosaic-under .chip {{
   display: inline; font-size: inherit; padding: 0; border: 0; border-radius: 0;
-  background: transparent; margin: 0;
+  background: transparent; margin: 0; max-width: 100%; overflow-wrap: anywhere;
 }}
-.desk-board .chip .chip-k {{ display: none; }}
+.desk-board .mosaic-under .chip .chip-k {{
+  display: inline; font-weight: 650; color: var(--ink-muted); margin-right: 2px;
+}}
 .desk-board .chip.gap, .desk-detail .chip.gap {{ color: var(--gap); }}
 .desk-detail .workspace-judgment .ticker-call {{
   font-family: var(--font-call); font-size: 2.15rem; font-weight: 650;

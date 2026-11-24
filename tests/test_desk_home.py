@@ -429,6 +429,78 @@ def test_board_renders_massive_mosaic_chips():
     assert "gap" in gap_html or "—" in gap_html
 
 
+def test_board_primary_columns_and_mosaic_under_ticker():
+    """R3/R4: primary grid is decision columns; mosaic sits under the ticker."""
+    import re
+
+    from trade_researcher.desk import desk_home
+
+    html = desk_home.render_board(desk_home.build([_result()]))
+    head = re.search(r"<thead><tr>(.*?)</tr></thead>", html, re.S)
+    assert head, "board must have a thead row"
+    headers = re.findall(r"<th[^>]*>(.*?)</th>", head.group(1))
+    headers = [re.sub(r"<[^>]+>", "", h).strip() for h in headers]
+    primary = {"#", "Ticker", "Price", "Today", "Decision", "Usable", "Why"}
+    assert primary.issubset(set(headers)), f"missing primary headers: {headers}"
+    for banned in ("Rel vol", "5D", "20D", "Earn", "Trigger", "Tone", "Shorts", "Peers"):
+        assert banned not in headers, f"{banned!r} must not be a primary column"
+    # Mosaic chips live under the ticker cell, not as sibling columns.
+    ticker_cell = re.search(
+        r'<td class="t">(.*?)</td>', html, re.S)
+    assert ticker_cell, "ticker cell missing"
+    under = ticker_cell.group(1)
+    assert "mosaic-under" in under or 'class="mosaic-row"' in under
+    assert "chip" in under
+    assert "Tone" in under or "Rel vol" in under
+    # No leftover mosaic <td> columns on the primary row.
+    assert '<td class="mosaic"' not in html
+
+
+def test_board_primary_row_has_no_horizontal_clip_css():
+    """R8: board CSS must not force a wide max-content table that clips or sideways-scrolls."""
+    from trade_researcher.desk import dashboard
+
+    page = dashboard._shell([], None, host="127.0.0.1", port=8787)
+    # Extract .desk-board { ... } block (first ruleset only).
+    start = page.find(".desk-board {")
+    assert start != -1
+    end = page.find("}", start)
+    block = page[start:end + 1]
+    assert "max-content" not in block
+    assert "overflow-x: hidden" not in block
+    assert "width: 100%" in block or "width:100%" in block
+
+
+def test_board_mosaic_chips_cannot_paint_over_neighbors():
+    """R4/R8: long mosaic values stay inside the ticker cell (no nowrap spill)."""
+    import re
+
+    from trade_researcher.desk import dashboard, desk_home
+
+    desk = desk_home.build([_result()])
+    desk["tickers"][0]["trigger"] = "x" * 120
+    desk["tickers"][0]["massive"]["tone"] = {
+        "kind": "mixed", "head": "y" * 80, "sub": "",
+    }
+    html = desk_home.render_board(desk)
+    cell = re.search(r'<td class="t">(.*?)</td>', html, re.S)
+    assert cell and "mosaic-under" in cell.group(1)
+    assert "x" * 40 in cell.group(1)
+    page = dashboard._shell([], None, host="127.0.0.1", port=8787)
+    compact = re.sub(r"\s+", "", page)
+    assert ".desk-board.t{font-weight:700;color:var(--ink);font-size:15px;width:22%;overflow:hidden;}" in compact
+    assert ".desk-board.mosaic-under{" in compact
+    assert "overflow:hidden" in compact[compact.index(".desk-board.mosaic-under{"):
+                                       compact.index(".desk-board.mosaic-under{") + 220]
+    chip = compact[compact.index(".desk-board.mosaic-under.chip{"):
+                   compact.index(".desk-board.mosaic-under.chip{") + 200]
+    assert "white-space:nowrap" not in chip
+    assert "overflow-wrap:anywhere" in compact or "overflow-wrap:break-word" in compact
+    assert ".desk-boardtd.setup{" in compact or ".desk-board td.setup" in page
+    setup = compact[compact.index(".desk-boardtd.setup{"):compact.index(".desk-boardtd.setup{") + 120]
+    assert "overflow-wrap:anywhere" in setup or "overflow-wrap:break-word" in setup
+
+
 def test_workspace_has_judgment_mosaic_scenarios():
     """R4: detail pane is a workspace with judgment, Massive mosaic, and scenario diagram."""
     from trade_researcher.desk import desk_home
