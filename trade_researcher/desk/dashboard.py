@@ -961,10 +961,14 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
         if not tail:
             target = folder / "report.html"
+        elif len(tail) != 1 or ".." in tail[0] or not _SAFE_RUN_FILE_NAME.fullmatch(tail[0]):
+            # Same basename + suffix rules as Full detail listing — no nested paths.
+            self._send(404, "text/plain; charset=utf-8", b"File not found")
+            return
         else:
-            target = (folder.joinpath(*tail)).resolve()
+            target = (folder / tail[0]).resolve()
             try:
-                target.relative_to(folder)
+                target.relative_to(folder.resolve())
             except ValueError:
                 self._send(403, "text/plain; charset=utf-8", b"Forbidden")
                 return
