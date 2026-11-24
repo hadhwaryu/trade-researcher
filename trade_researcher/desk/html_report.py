@@ -202,7 +202,10 @@ _JS = _CHART_JS + """
     var list=cards(); if(!list.length) return;
     idx=(idx+list.length)%list.length; i=idx;
     document.body.classList.add('show-detail');
-    list.forEach(function(c,n){c.classList.toggle('is-open', n===idx); c.classList.remove('show-full');});
+    list.forEach(function(c,n){
+      c.classList.toggle('is-open', n===idx);
+      if(n===idx) c.classList.add('show-full'); else c.classList.remove('show-full');
+    });
     var t=list[idx].id;
     document.querySelectorAll('.card-nav .pos').forEach(function(el){
       el.textContent=(idx+1)+' / '+list.length+' · '+t;
@@ -1336,8 +1339,71 @@ def _card_nav(ticker: str) -> str:
             '<button type="button" data-nav="board">← Board</button>'
             '<button type="button" data-nav="prev">Previous</button>'
             '<button type="button" data-nav="next">Next</button>'
-            '<button type="button" data-nav="judgment">Judgment</button>'
             f'{jumps}<span class="pos"></span></div>')
+
+
+def _watch_kill_list(card, kill_html: str) -> str:
+    """WATCH checklist plus the invalidation / kill line (kill_html already escaped)."""
+    items = [f"<li>{escape(str(w))}</li>" for w in (getattr(card, "watch", None) or [])[:8]]
+    watch = f'<ul class="watch-points">{"".join(items)}</ul>' if items else ""
+    parts = [p for p in (watch, kill_html or "") if p]
+    if not parts:
+        return '<p class="muted small">No watch items.</p>'
+    return "".join(parts)
+
+def _call_narrative_html(card) -> str:
+    """Blip / near-term lean / what's happening — the MD call prose that was missing."""
+    bits: list[str] = []
+    blip = (getattr(card, "blip", None) or "").strip()
+    if blip:
+        bits.append(f'<p class="lead"><b>Near-term:</b> {escape(blip)}</p>')
+    near = (getattr(card, "near", None) or "").strip()
+    near_why = (getattr(card, "near_why", None) or "").strip()
+    if near:
+        why = f" — {escape(near_why)}" if near_why else ""
+        bits.append(f'<p class="small">{escape(near)}{why}</p>')
+    happening = (getattr(card, "happening", None) or "").strip()
+    headline = (getattr(card, "headline", None) or "").strip()
+    if happening and happening != headline:
+        bits.append(
+            f'<p class="muted small"><b>What\'s happening:</b> {escape(happening)}</p>'
+        )
+    return "".join(bits)
+
+
+def _signals_html(dossier) -> str:
+    signals = getattr(dossier, "signals", None) or []
+    if not signals:
+        return ""
+    rows = "".join(
+        f'<li><b>{escape(s.code)}</b> — {escape(s.meaning)}'
+        f' <span class="small muted">({escape(s.evidence)})</span></li>'
+        for s in signals
+    )
+    return _story_section("Code signals", f'<ul class="list small">{rows}</ul>')
+
+
+def _prose_block(title: str, text: str, *, open_: bool = True, limit: int = 4000) -> str:
+    """Escaped multi-line model/vendor prose in a collapsible section."""
+    body = (text or "").strip()
+    if not body:
+        return ""
+    if len(body) > limit:
+        body = body[:limit].rstrip() + "…"
+    lines = "<br>".join(escape(line) for line in body.splitlines())
+    return _story_section(title, f'<div class="small">{lines}</div>', open_=open_)
+
+
+def _debate_html(state: dict | None) -> str:
+    hist = ((state or {}).get("debate") or {}).get("history") or ""
+    return _prose_block("Bull / Bear debate", hist, open_=True)
+
+
+def _radar_findings_html(state: dict | None) -> str:
+    report = (state or {}).get("radar_report") or ""
+    return _prose_block(
+        "Radar: what is not being discussed", report, open_=False, limit=2000
+    )
 
 
 def _judgment_html(dec, headline: str, ticker: str = "") -> str:
@@ -1400,12 +1466,16 @@ def card_html(r, rank: int, *, run_settings: dict | None = None) -> str:
   <section class="card-sec" data-sec="why">
     <h2 class="sec-label">Why</h2>
     {headline}{radar}
+    {_call_narrative_html(card)}
     {_statements_block(dec)}
     {_why_against(dec)}
+    {_debate_html(r.state)}
+    {_signals_html(d)}
+    {_radar_findings_html(r.state)}
   </section>
   <section class="card-sec" data-sec="watch">
     <h2 class="sec-label">Watch / kill</h2>
-    <ul class="watch-points"><li>{kill}</li></ul>
+    {_watch_kill_list(card, kill)}
   </section>
   <section class="card-sec" data-sec="evidence">
     <h2 class="sec-label">Evidence / gaps</h2>
@@ -1464,16 +1534,54 @@ def _ticker_filename(ticker: str) -> str:
 
 _TICKER_PAGE_JS = _CHART_JS + """
 document.addEventListener('DOMContentLoaded', function(){
+  function isEmbed(){
+    return new URLSearchParams(location.search).get('embed')==='1'
+      && window.parent !== window;
+  }
+  function runId(){
+    var m=location.pathname.match(/\\/run\\/([^/]+)\\//);
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+  function tickerFromHref(h){
+    if(!h) return null;
+    var base=h.split('/').pop().split('?')[0];
+    return base.replace(/\\.html$/,'') || null;
+  }
+  function parentDesk(ticker){
+    var id=runId(); if(!id) return;
+    var url='/dashboard?run='+encodeURIComponent(id);
+    if(ticker) url+='&ticker='+encodeURIComponent(ticker);
+    parent.location.href=url;
+  }
   document.querySelectorAll('.card-nav [data-nav=prev]').forEach(function(b){
     b.disabled=!document.body.dataset.prev; });
   document.querySelectorAll('.card-nav [data-nav=next]').forEach(function(b){
     b.disabled=!document.body.dataset.next; });
+  if(isEmbed()){
+    document.querySelectorAll('main > p.muted.small a').forEach(function(a){
+      a.addEventListener('click', function(e){
+        e.preventDefault();
+        var href=a.getAttribute('href')||'';
+        if(href==='report.html' || /report\\.html$/.test(href)){ parentDesk(null); return; }
+        var t=tickerFromHref(href); if(t) parentDesk(t);
+      });
+    });
+  }
   document.body.addEventListener('click', function(e){
     var b=e.target.closest('[data-nav]'); if(!b) return;
     var nav=b.getAttribute('data-nav');
-    if(nav==='board'){ location.href='report.html'; return; }
-    if(nav==='prev' && document.body.dataset.prev){ location.href=document.body.dataset.prev; return; }
-    if(nav==='next' && document.body.dataset.next){ location.href=document.body.dataset.next; return; }
+    if(nav==='board'){
+      if(isEmbed()){ parentDesk(null); return; }
+      location.href='report.html'; return;
+    }
+    if(nav==='prev' && document.body.dataset.prev){
+      if(isEmbed()){ parentDesk(tickerFromHref(document.body.dataset.prev)); return; }
+      location.href=document.body.dataset.prev; return;
+    }
+    if(nav==='next' && document.body.dataset.next){
+      if(isEmbed()){ parentDesk(tickerFromHref(document.body.dataset.next)); return; }
+      location.href=document.body.dataset.next; return;
+    }
     var card=b.closest('.card');
     if(nav==='card' && card){ card.classList.add('show-full'); window.scrollTo(0,0); }
     else if(nav==='judgment' && card){ card.classList.remove('show-full'); window.scrollTo(0,0); }
