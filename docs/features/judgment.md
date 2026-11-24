@@ -2,7 +2,7 @@
 
 - Status: built
 - Risk: medium
-- Key files: `catalyst_desk/desk/html_report.py`
+- Key files: `trade_researcher/desk/html_report.py`
 
 ## Problem and goal
 

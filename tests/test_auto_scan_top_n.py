@@ -6,9 +6,9 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from catalyst_desk import cli
-from catalyst_desk.watch.triggers import Trigger
-from catalyst_desk.watch.verify import Check, Verification, judge
+from trade_researcher import cli
+from trade_researcher.watch.triggers import Trigger
+from trade_researcher.watch.verify import Check, Verification, judge
 
 runner = CliRunner()
 
@@ -60,8 +60,8 @@ def _patch_scan_deps(monkeypatch, tmp_path: Path, triaged, cheap: int = 0):
         def summary(self):
             return "ok"
 
-    monkeypatch.setattr("catalyst_desk.watch.loop.Watch", FakeWatch)
-    monkeypatch.setattr("catalyst_desk.desk.track.review", lambda *a, **k: _Review())
+    monkeypatch.setattr("trade_researcher.watch.loop.Watch", FakeWatch)
+    monkeypatch.setattr("trade_researcher.desk.track.review", lambda *a, **k: _Review())
     monkeypatch.setattr(cli, "load_watchlist", lambda *a, **k: [])
     monkeypatch.setattr(cli, "show", lambda *a, **k: None)
     monkeypatch.setattr(cli, "write_reports", lambda *a, **k: tmp_path)

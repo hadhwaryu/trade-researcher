@@ -2,7 +2,7 @@
 
 - Status: built
 - Risk: medium
-- Key files: `catalyst_desk/desk/desk_css.py`, `catalyst_desk/desk/dashboard.py`, `catalyst_desk/desk/desk_home.py`, `catalyst_desk/desk/html_report.py`
+- Key files: `trade_researcher/desk/desk_css.py`, `trade_researcher/desk/dashboard.py`, `trade_researcher/desk/desk_home.py`, `trade_researcher/desk/html_report.py`
 
 ## Problem and goal
 

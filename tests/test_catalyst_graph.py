@@ -2,11 +2,11 @@
 
 from langchain_core.messages import AIMessage
 
-from catalyst_desk.dataflows.sources.events import Block
-from catalyst_desk.dataflows.sources.social import Feed
-from catalyst_desk.desk.runner import build_graph, initial_state
-from catalyst_desk.desk.schemas import CatalystCall, derive
-from catalyst_desk.desk.signals import Dossier, compute_signals
+from trade_researcher.dataflows.sources.events import Block
+from trade_researcher.dataflows.sources.social import Feed
+from trade_researcher.desk.runner import build_graph, initial_state
+from trade_researcher.desk.schemas import CatalystCall, derive
+from trade_researcher.desk.signals import Dossier, compute_signals
 
 CALL = {
     "blip": "Quiet 8-K, loud crowd; expect a fade into earnings.",

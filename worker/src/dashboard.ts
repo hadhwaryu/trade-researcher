@@ -4,7 +4,7 @@
  * No Massive/LLM — only GitHub state-branch JSON via fetch helpers.
  */
 
-import { fetchRemoteDesk, denverDateForNow } from "./dashboard-fetch.ts";
+import { fetchRemoteDesk, denverDateForNow, workerSetting } from "./dashboard-fetch.ts";
 import { renderBoardHtml, renderBoardJson, renderLoginHtml } from "./dashboard-render.ts";
 import { buildDeskView } from "./dashboard-view.ts";
 
@@ -16,7 +16,9 @@ const SESSION_PAYLOAD = "catalyst-dashboard-session-v1";
 
 export type DashboardEnv = {
   CATALYST_DASHBOARD_ACCESS_SECRET?: string;
+  TRADE_RESEARCHER_DASHBOARD_ACCESS_SECRET?: string;
   CATALYST_GITHUB_STATE_TOKEN?: string;
+  TRADE_RESEARCHER_GITHUB_STATE_TOKEN?: string;
   GITHUB_REPOSITORY: string;
 };
 
@@ -149,7 +151,7 @@ export async function handleDashboardLogin(
   request: Request,
   env: DashboardEnv,
 ): Promise<Response> {
-  const secret = env.CATALYST_DASHBOARD_ACCESS_SECRET ?? "";
+  const secret = workerSetting(env, "DASHBOARD_ACCESS_SECRET");
   if (secret.length === 0) {
     return dashboardMisconfigured();
   }
@@ -179,7 +181,7 @@ export async function handleDashboardRequest(
   env: DashboardEnv,
   pathname: string,
 ): Promise<Response> {
-  const secret = env.CATALYST_DASHBOARD_ACCESS_SECRET ?? "";
+  const secret = workerSetting(env, "DASHBOARD_ACCESS_SECRET");
   if (secret.length === 0) {
     return dashboardMisconfigured();
   }

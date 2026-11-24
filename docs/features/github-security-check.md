@@ -35,7 +35,7 @@ No new end-user UI. Operator experience: PRs still blocked by the CI security jo
 
 - GitHub repo settings: vulnerability alerts / Dependabot security alerts (and secret scanning / push protection if available).
 - Existing workflows: `.github/workflows/ci.yml` security job; `.github/workflows/remote-desk.yml` secret env mapping.
-- Existing code: `catalyst_desk/desk/remote_publish.py` scrub path; `tests/security/`.
+- Existing code: `trade_researcher/desk/remote_publish.py` scrub path; `tests/security/`.
 - Docs: `docs/security.md`, `docs/operations.md` (Security tab checklist).
 - No new runtime env vars for the local desk.
 

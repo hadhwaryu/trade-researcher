@@ -14,10 +14,10 @@ Requirement → test:
 - [ ] High: touches a high-risk path below. Full human review.
 
 High-risk paths for this repo:
-- `catalyst_desk/desk/decision.py` (chance, bias, action)
-- `catalyst_desk/desk/html_report.py` and `catalyst_desk/desk/dashboard.py` (escaping, local file server)
-- `catalyst_desk/dataflows/net.py`, `catalyst_desk/dataflows/sources/massive.py`, `catalyst_desk/llm_clients/` (API keys)
-- `catalyst_desk/dataflows/symbols.py` (`safe_ticker_component`)
+- `trade_researcher/desk/decision.py` (chance, bias, action)
+- `trade_researcher/desk/html_report.py` and `trade_researcher/desk/dashboard.py` (escaping, local file server)
+- `trade_researcher/dataflows/net.py`, `trade_researcher/dataflows/sources/massive.py`, `trade_researcher/llm_clients/` (API keys)
+- `trade_researcher/dataflows/symbols.py` (`safe_ticker_component`)
 
 ## Tests
 - [ ] Full suite passes; coverage floor not lowered

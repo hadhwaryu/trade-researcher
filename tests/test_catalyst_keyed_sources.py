@@ -5,8 +5,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 import requests
 
-from catalyst_desk.dataflows.date_window import get_current_date
-from catalyst_desk.dataflows.sources import social
+from trade_researcher.dataflows.date_window import get_current_date
+from trade_researcher.dataflows.sources import social
 
 TODAY = get_current_date()
 NOW = datetime.now(UTC)

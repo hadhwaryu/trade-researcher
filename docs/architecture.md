@@ -8,7 +8,7 @@ Trade Researcher is a local research tool for one person screening stocks. For e
 
 ## How it works
 
-A run starts at `trade-researcher` (`catalyst_desk/cli.py`). Named tickers go through `desk/runner.py`. No tickers means a scan: `watch/loop.py` detects names, `watch/verify.py` cross-checks them, and the best few get the full desk.
+A run starts at `trade-researcher` (`trade_researcher/cli.py`). Named tickers go through `desk/runner.py`. No tickers means a scan: `watch/loop.py` detects names, `watch/verify.py` cross-checks them, and the best few get the full desk.
 
 ```mermaid
 flowchart LR
@@ -27,29 +27,29 @@ flowchart LR
 3. **Agents.** `desk/runner.py` `build_graph()` runs five analysts in parallel on the quick model (Trend Spotter, Social Pulse, Event Scanner, Flow Reader, Radar), then a bull and a bear debate, then the judge on the deep model. The judge is sampled (`judge_samples`, default 2) and averaged in `desk/schemas.py`.
 4. **Arithmetic, in code.** `desk/decision.py` turns the judge's scenarios plus the sentiment board into raw chance, usable chance, bias (Up / Down / Mixed / Flat), and action (Setup / Wait / No edge, or Crowded when hype is pump risk). Weights and gates are also written in `docs/features/decision.md`. The older copy is `docs/archive/DESK_SPEC.md`.
 5. **Write.** `desk/html_report.py` and `desk/report.py` write `report.html`, `summary.md`, `{TICKER}.html`, per-ticker markdown, and `run.json` under `~/.catalyst-desk/reports/` (override `CATALYST_RESULTS_DIR`). `{TICKER}.html` is that name's full card. A name with no decision gets a short page instead. The Markdown leads with the code decision and how often that label was right; analyst notes are an appendix (`docs/features/one-decision-report.md`). `desk/desk_home.py` also writes `desk.json` (command-board overview, mosaic cues, scenarios, suggestions). `desk/track.py` appends the call to `track/calls.jsonl`. `catalyst --dashboard` (alias `datalish`) opens the command board for the newest run at `http://127.0.0.1:8787/catalyst-desk` (today’s Denver schedule strip, ticker workspace on click; full card via `report.html`). The Cloudflare Worker board is parked; localhost is primary.
-5. **Write.** `desk/html_report.py` and `desk/report.py` write `report.html`, `summary.md`, per-ticker markdown, and `run.json` under `~/.trade-researcher/reports/` (override `CATALYST_RESULTS_DIR`). The Markdown leads with the code decision and how often that label was right; analyst notes are an appendix (`docs/features/one-decision-report.md`). `desk/desk_home.py` also writes `desk.json` (command-board overview, mosaic cues, scenarios, suggestions). `desk/track.py` appends the call to `track/calls.jsonl`. `trade-researcher --dashboard` (alias `datalish`) opens the command board for the newest run at `http://127.0.0.1:8787/trade-researcher` (today’s Denver schedule strip, ticker workspace on click; full card via `report.html`). The Cloudflare Worker board is parked; localhost is primary.
+5. **Write.** `desk/html_report.py` and `desk/report.py` write `report.html`, `summary.md`, per-ticker markdown, and `run.json` directly under `~/.trade-researcher/reports/` (override `TRADE_RESEARCHER_RESULTS_DIR`, or `CATALYST_RESULTS_DIR` when the new name is unset). A run saved earlier under `reports/catalyst/` still opens. The Markdown leads with the code decision and how often that label was right; analyst notes are an appendix (`docs/features/one-decision-report.md`). `desk/desk_home.py` also writes `desk.json` (command-board overview, mosaic cues, scenarios, suggestions). `desk/track.py` appends the call to `track/calls.jsonl`. `trade-researcher --dashboard` (alias `datalish`) opens the command board for every saved run at `http://127.0.0.1:8787/trade-researcher` (today’s Denver schedule strip, ticker workspace on click; full card via `report.html`). The Cloudflare Worker board is parked; localhost is primary.
 
 ## Modules
 
 | Path | Responsibility |
 |---|---|
-| `catalyst_desk/cli.py` | Commands: analyze, scan, `--watch`, `--check`, `--review`, `--dashboard` |
-| `catalyst_desk/default_config.py` | Defaults and `CATALYST_*` env overrides |
-| `catalyst_desk/desk/signals.py` | Dossier collection and flag scoring |
-| `catalyst_desk/desk/runner.py` | LangGraph and batch runs |
-| `catalyst_desk/desk/agents.py` | Analyst, bull, bear, and judge prompts |
-| `catalyst_desk/desk/decision.py` | Sentiment board, chance, bias, action |
-| `catalyst_desk/desk/hype.py` | Platform table, phase, pump vs building |
-| `catalyst_desk/desk/outlook.py` | Plain-language brief and evidence checklist |
-| `catalyst_desk/desk/html_report.py` | The HTML card and the per-ticker page |
-| `catalyst_desk/desk/desk_home.py` | `desk.json` builders and command-board / ticker-workspace HTML |
-| `catalyst_desk/desk/watchlist.py` | Personal watchlist file load and batch merge |
-| `catalyst_desk/desk/dashboard.py` | Localhost desk shell (stdlib HTTP server; board + workspace from `desk.json`) |
-| `catalyst_desk/desk/track.py` | Saved calls and later scorecard |
-| `catalyst_desk/dataflows/sources/` | Consumer, social, hype, events, Massive, price/options, Street |
-| `catalyst_desk/dataflows/vendors/` | Yahoo, SEC EDGAR, Reddit, Polymarket HTTP |
-| `catalyst_desk/llm_clients/` | Provider clients (DeepSeek default; OpenAI-compatible, Anthropic, Google, Bedrock) |
-| `catalyst_desk/watch/` | Continuous and one-shot detection, cross-check, triage |
+| `trade_researcher/cli.py` | Commands: analyze, scan, `--watch`, `--check`, `--review`, `--dashboard` |
+| `trade_researcher/default_config.py` | Defaults and `CATALYST_*` env overrides |
+| `trade_researcher/desk/signals.py` | Dossier collection and flag scoring |
+| `trade_researcher/desk/runner.py` | LangGraph and batch runs |
+| `trade_researcher/desk/agents.py` | Analyst, bull, bear, and judge prompts |
+| `trade_researcher/desk/decision.py` | Sentiment board, chance, bias, action |
+| `trade_researcher/desk/hype.py` | Platform table, phase, pump vs building |
+| `trade_researcher/desk/outlook.py` | Plain-language brief and evidence checklist |
+| `trade_researcher/desk/html_report.py` | The HTML card and the per-ticker page |
+| `trade_researcher/desk/desk_home.py` | `desk.json` builders and command-board / ticker-workspace HTML |
+| `trade_researcher/desk/watchlist.py` | Personal watchlist file load and batch merge |
+| `trade_researcher/desk/dashboard.py` | Localhost desk shell (stdlib HTTP server; board + workspace from `desk.json`) |
+| `trade_researcher/desk/track.py` | Saved calls and later scorecard |
+| `trade_researcher/dataflows/sources/` | Consumer, social, hype, events, Massive, price/options, Street |
+| `trade_researcher/dataflows/vendors/` | Yahoo, SEC EDGAR, Reddit, Polymarket HTTP |
+| `trade_researcher/llm_clients/` | Provider clients (DeepSeek default; OpenAI-compatible, Anthropic, Google, Bedrock) |
+| `trade_researcher/watch/` | Continuous and one-shot detection, cross-check, triage |
 | `tests/` | Offline suite; network calls are refused |
 
 ## External services
@@ -88,7 +88,8 @@ No code moves in this list. Each step is its own Plan → Build → /ship, and n
 
 Confirmed 2026-10-08; desk home added 2026-11-21; interactive desk 2026-11-21; desk visual 2026-11-21; auto-scan top-N 2026-11-21; one-decision report 2026-11-21; renamed Trade Researcher 2026-11-21.
 
-- 2026-11-21 · The product name is Trade Researcher and the command is `trade-researcher` plus the ticker. `catalyst` still starts the same program. A new data folder is `~/.trade-researcher`; an existing `~/.catalyst-desk` is kept when the new folder is absent. `CATALYST_*` settings and the `catalyst_desk` package stay as they are. Plan: `.cursor/plans/rename-trade-researcher.md`.
+- 2026-11-24 · The import package is `trade_researcher`. New runs are written directly under the reports directory, and the localhost page lists those plus any run still under `reports/catalyst/`. `TRADE_RESEARCHER_*` wins over `CATALYST_*`. Plan: `.cursor/plans/drop-catalyst-desk-name.md`.
+- 2026-11-21 · The product name is Trade Researcher and the command is `trade-researcher` plus the ticker. `catalyst` still starts the same program. A new data folder is `~/.trade-researcher`; an existing `~/.catalyst-desk` is kept when the new folder is absent. `CATALYST_*` settings stayed, and the package was still `catalyst_desk`. Plan: `.cursor/plans/rename-trade-researcher.md`.
 
 - 2026-11-21 · One decision on the Markdown: `summary.md` and each ticker file lead with bias · action, usable chance, failed gates, and the two-week target. Edge is not a rank on those files. A disagreement sentence names the usable chance when the judge's near-term direction points the other way. Past-call hit rates by label sit on the summary. `report.html` and the chance math stay as they are. Spec: `docs/features/one-decision-report.md`.
 Confirmed 2026-10-08; desk home added 2026-11-21; interactive desk 2026-11-21; desk visual 2026-11-21; auto-scan top-N 2026-11-21; report story visual 2026-11-21; honest brief 2026-11-21.

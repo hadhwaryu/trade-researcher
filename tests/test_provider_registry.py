@@ -4,7 +4,7 @@ Responses API) so a future edit can't silently break one.
 """
 import pytest
 
-from catalyst_desk.llm_clients.openai_client import (
+from trade_researcher.llm_clients.openai_client import (
     OPENAI_COMPATIBLE_PROVIDERS,
     DeepSeekChatOpenAI,
     LocalCompatibleChatOpenAI,

@@ -2,8 +2,8 @@
 
 import pytest
 
-from catalyst_desk.default_config import DEFAULT_CONFIG
-from catalyst_desk.llm_clients.factory import build_llm_kwargs, create_llm_client
+from trade_researcher.default_config import DEFAULT_CONFIG
+from trade_researcher.llm_clients.factory import build_llm_kwargs, create_llm_client
 
 pytestmark = pytest.mark.unit
 

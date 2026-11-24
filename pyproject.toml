@@ -32,15 +32,15 @@ bedrock = ["langchain-aws>=1.7.9"]
 dev = ["ruff>=0.16", "pytest>=8.0", "pytest-cov>=6.0", "pytest-playwright>=0.7"]
 
 [project.scripts]
-trade-researcher = "catalyst_desk.cli:app"
-catalyst = "catalyst_desk.cli:app"
-datalish = "catalyst_desk.desk.dashboard:main"
+trade-researcher = "trade_researcher.cli:app"
+catalyst = "trade_researcher.cli:app"
+datalish = "trade_researcher.desk.dashboard:main"
 
 [tool.setuptools.dynamic]
-version = {attr = "catalyst_desk.__version__"}
+version = {attr = "trade_researcher.__version__"}
 
 [tool.setuptools.packages.find]
-include = ["catalyst_desk*"]
+include = ["trade_researcher*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

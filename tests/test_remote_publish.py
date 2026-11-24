@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def test_publish_writes_board_and_day_schedule_without_secrets(tmp_path, monkeypatch):
-    from catalyst_desk.desk import remote_publish as rp
+    from trade_researcher.desk import remote_publish as rp
 
     monkeypatch.setenv("MASSIVE_API_KEY", "secret-massive-key")
     monkeypatch.setenv("DEEPSEEK_API_KEY", "secret-llm-key")
@@ -65,7 +65,7 @@ def test_publish_writes_board_and_day_schedule_without_secrets(tmp_path, monkeyp
 
 
 def test_ran_without_desk_json_is_recorded_failed(tmp_path):
-    from catalyst_desk.desk import remote_publish as rp
+    from trade_researcher.desk import remote_publish as rp
 
     out = tmp_path / "state"
     result = rp.publish_run(
@@ -78,7 +78,7 @@ def test_ran_without_desk_json_is_recorded_failed(tmp_path):
 
 
 def test_missed_and_failed_slots_recorded_without_board(tmp_path):
-    from catalyst_desk.desk import remote_publish as rp
+    from trade_researcher.desk import remote_publish as rp
 
     out = tmp_path / "state"
     missed = rp.publish_run(

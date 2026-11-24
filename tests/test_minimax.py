@@ -11,7 +11,7 @@ import pytest
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel
 
-from catalyst_desk.llm_clients.openai_client import MinimaxChatOpenAI
+from trade_researcher.llm_clients.openai_client import MinimaxChatOpenAI
 
 
 def _client(model: str = "MiniMax-M2.7"):

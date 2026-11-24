@@ -5,7 +5,7 @@ import unittest
 
 import pytest
 
-from catalyst_desk.dataflows.symbols import safe_ticker_component
+from trade_researcher.dataflows.symbols import safe_ticker_component
 
 
 @pytest.mark.unit

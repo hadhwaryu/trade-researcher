@@ -56,7 +56,7 @@ jobs:
           if [ -d tests/e2e ]; then pip install pytest-playwright && python -m playwright install --with-deps chromium; fi
 
       - name: Tests with coverage floor
-        run: python -m pytest -q -m "not integration" --cov=catalyst_desk --cov-report=term-missing --cov-fail-under=${COV_MIN}
+        run: python -m pytest -q -m "not integration" --cov=trade_researcher --cov-report=term-missing --cov-fail-under=${COV_MIN}
 
   security:
     runs-on: ubuntu-latest

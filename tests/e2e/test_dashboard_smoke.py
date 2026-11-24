@@ -7,7 +7,7 @@ from http.server import ThreadingHTTPServer
 import pytest
 from playwright.sync_api import expect, sync_playwright
 
-from catalyst_desk.desk import dashboard
+from trade_researcher.desk import dashboard
 
 
 @pytest.mark.e2e

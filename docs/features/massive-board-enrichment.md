@@ -2,7 +2,7 @@
 
 - Status: built
 - Risk: medium
-- Key files: `catalyst_desk/desk/desk_home.py`, `catalyst_desk/desk/watchlist.py`, `catalyst_desk/desk/report.py`, `catalyst_desk/cli.py`, `catalyst_desk/dataflows/sources/massive.py`, `catalyst_desk/dataflows/sources/flow.py`
+- Key files: `trade_researcher/desk/desk_home.py`, `trade_researcher/desk/watchlist.py`, `trade_researcher/desk/report.py`, `trade_researcher/cli.py`, `trade_researcher/dataflows/sources/massive.py`, `trade_researcher/dataflows/sources/flow.py`
 
 ## Problem and goal
 
