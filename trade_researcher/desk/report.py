@@ -26,6 +26,13 @@ COLUMNS = ("#", "Ticker", "Price", "Decision", "Usable ~2w", "Raw ~2w", "Target"
            "Hot platforms")
 
 
+def _escape_md(text: str) -> str:
+    """Escape HTML-sensitive characters in Markdown report lines (vendor/model notes)."""
+    from html import escape
+
+    return escape(str(text or ""), quote=False)
+
+
 def _pct(v) -> str:
     return "—" if v is None else f"{v:+.1f}%"
 
@@ -156,7 +163,7 @@ def _appendix(r: CatalystResult, card) -> list[str]:
         blocks.append("### Signals computed in code\n" + d.render_signals())
         gaps = d.gaps()
         if gaps:
-            blocks.append("### Data gaps\n" + "\n".join(f"- {g}" for g in gaps))
+            blocks.append("### Data gaps\n" + "\n".join(f"- {_escape_md(g)}" for g in gaps))
     titles = (("Trend Spotter: consumer attention", "trend_report"),
               ("Social Pulse", "social_report"), ("Event Scanner", "event_report"),
               ("Flow Reader", "flow_report"), ("Radar: what is not being discussed", "radar_report"))
@@ -204,6 +211,12 @@ def _ticker_markdown(r: CatalystResult) -> str:
     appendix = _appendix(r, card)
     if appendix:
         parts.append("## Appendix\n\n" + "\n\n".join(appendix))
+    if d is not None:
+        from .provenance import sources_markdown
+
+        sources = sources_markdown(d)
+        if sources:
+            parts.append(sources)
     return "\n\n".join(parts) + "\n"
 
 
@@ -356,7 +369,9 @@ def allocate_run_folder(results_dir: str, as_of: str, when: datetime, tickers: l
 def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, discovered: dict | None = None,
                   screened: list[tuple[str, str, str]] | None = None,
                   watchlist: set[str] | None = None, *,
-                  saved_at: datetime | None = None) -> Path:
+                  saved_at: datetime | None = None,
+                  config: dict | None = None,
+                  debate_rounds: int = 1) -> Path:
     """summary.md, report.html, one HTML card and one Markdown file per ticker, and run.json."""
     when = saved_at or datetime.now(_DENVER)
     rows = summary_rows(results)
@@ -364,21 +379,18 @@ def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, d
         results_dir, as_of, when, [r["ticker"] for r in rows if r.get("ticker")],
     )
     folder.mkdir(parents=True, exist_ok=True)
-    table = ["| " + " | ".join(COLUMNS) + " |", "|" + "---|" * len(COLUMNS)]
-    table += ["| " + " | ".join(row_cells(r)) + " |" for r in rows]
-    cards = [r["card"].markdown() for r in rows if r["card"]]
-    words = [f"- **{r['ticker']}**: {r['card'].plain}" for r in rows if r["card"]]
-    found = [f"- {t}: {why}" for t, why in (discovered or {}).items()]
-    summary = [f"# Trade Researcher — {as_of}", f"Strongest signal first. {LEGEND} Research signal, not advice.",
-               "\n".join(table), "## In plain words\n" + "\n".join(words), "## Briefs\n" + "\n\n---\n\n".join(cards)]
-    if found:
-        summary.append("## Discovered\n" + "\n".join(found))
-    (folder / "summary.md").write_text("\n\n".join(summary) + "\n", encoding="utf-8")
     from trade_researcher.dataflows.date_window import get_current_date
     from trade_researcher.dataflows.sources import flow
+    from trade_researcher.default_config import build_default_config
 
-    from . import track
+    from . import provenance, track
     from .html_report import render, render_ticker
+
+    for r in results:
+        if r.dossier is not None:
+            provenance.attach(r.dossier)
+    settings = provenance.run_settings(
+        config or build_default_config(), as_of, results, debate_rounds=debate_rounds)
 
     track.record(results, as_of, results_dir)
     today = get_current_date()
@@ -389,7 +401,8 @@ def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, d
     (folder / "summary.md").write_text(
         _summary_markdown(as_of, rows, discovered, record), encoding="utf-8")
     (folder / "report.html").write_text(
-        render(results, as_of, screened, record.html(), lookback=lookback_html), encoding="utf-8")
+        render(results, as_of, screened, record.html(), lookback=lookback_html,
+               run_settings=settings), encoding="utf-8")
     from .desk_home import find_prior_desk, write_desk_json
 
     write_desk_json(
@@ -403,31 +416,36 @@ def write_reports(results: list[CatalystResult], as_of: str, results_dir: str, d
         prev_href = f"{stems[index - 1]}.html" if index else None
         next_href = f"{stems[index + 1]}.html" if index + 1 < len(stems) else None
         (folder / f"{stems[index]}.html").write_text(
-            render_ticker(r, as_of, index + 1, prev_href=prev_href, next_href=next_href),
+            render_ticker(r, as_of, index + 1, prev_href=prev_href, next_href=next_href,
+                          run_settings=settings),
             encoding="utf-8")
         (folder / f"{stems[index]}.md").write_text(_ticker_markdown(r), encoding="utf-8")
-    payload = [{"ticker": r.ticker, "error": r.error, "seconds": r.seconds, "call": r.call, "derived": r.derived,
-                "setup": (r.outlook.decision.setup if r.outlook and r.outlook.decision else None),
-                "p_up": (r.outlook.decision.p_up if r.outlook and r.outlook.decision else None),
-                "hype_short": (getattr(r.outlook.decision, "hype_short", None)
-                               if r.outlook and r.outlook.decision else None),
-                "street": ((r.outlook.decision.street or {}).get("pill")
-                           if r.outlook and r.outlook.decision else None),
-                "statements": bool(getattr(r.outlook.decision, "statements", None))
-                if r.outlook and r.outlook.decision else False,
-                "chance_recipe": (getattr(r.outlook.decision, "chance_recipe", None)
-                                  if r.outlook and r.outlook.decision else None),
-                "rating": r.outlook.rating if r.outlook else None,
-                "verified": r.outlook.verified if r.outlook else None,
-                "edge": r.outlook.edge if r.outlook else None,
-                "rank_score": r.outlook.score if r.outlook else None,
-                "attention": r.dossier.attention if r.dossier else None,
-                "consumer_score": r.dossier.consumer_score if r.dossier else None,
-                "event_score": r.dossier.event_score if r.dossier else None,
-                "coverage": r.dossier.coverage if r.dossier else None,
-                "signals": [vars(s) for s in r.dossier.signals] if r.dossier else [],
-                "metrics": {k: v.metrics for k, v in
-                            {**r.dossier.social, **r.dossier.consumer, **r.dossier.blocks}.items()}
-                if r.dossier else {}} for r in results]
+    tickers_payload = [{"ticker": r.ticker, "error": r.error, "seconds": r.seconds, "call": r.call,
+                        "derived": r.derived,
+                        "setup": (r.outlook.decision.setup if r.outlook and r.outlook.decision else None),
+                        "p_up": (r.outlook.decision.p_up if r.outlook and r.outlook.decision else None),
+                        "hype_short": (getattr(r.outlook.decision, "hype_short", None)
+                                       if r.outlook and r.outlook.decision else None),
+                        "street": ((r.outlook.decision.street or {}).get("pill")
+                                   if r.outlook and r.outlook.decision else None),
+                        "statements": bool(getattr(r.outlook.decision, "statements", None))
+                        if r.outlook and r.outlook.decision else False,
+                        "chance_recipe": (getattr(r.outlook.decision, "chance_recipe", None)
+                                          if r.outlook and r.outlook.decision else None),
+                        "rating": r.outlook.rating if r.outlook else None,
+                        "verified": r.outlook.verified if r.outlook else None,
+                        "edge": r.outlook.edge if r.outlook else None,
+                        "rank_score": r.outlook.score if r.outlook else None,
+                        "attention": r.dossier.attention if r.dossier else None,
+                        "consumer_score": r.dossier.consumer_score if r.dossier else None,
+                        "event_score": r.dossier.event_score if r.dossier else None,
+                        "coverage": r.dossier.coverage if r.dossier else None,
+                        "signals": [vars(s) for s in r.dossier.signals] if r.dossier else [],
+                        "metrics": {k: v.metrics for k, v in
+                                    {**r.dossier.social, **r.dossier.consumer, **r.dossier.blocks}.items()}
+                        if r.dossier else {},
+                        "sources": provenance.sources_list(r.dossier) if r.dossier else []}
+                       for r in results]
+    payload = {"run_settings": settings, "tickers": tickers_payload}
     (folder / "run.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
     return folder
