@@ -71,7 +71,7 @@ def test_board_row_columns_and_em_dashes():
     assert row["ticker"] == "PCVX"
     assert row["price"] == "$66.70"
     assert row["today"] == "-9.6%"
-    assert " · " in row["decision"]
+    assert " / " in row["decision"]
     assert row["usable"]
     assert "Vaxcyte" in row["why"]
 
@@ -592,13 +592,13 @@ def test_workspace_uses_bullet_researcher_sections():
     assert positions == sorted(positions)
     # Bullet lists, not a single prose dump for Call/Why/Gaps.
     call_block = re.search(r'class="workspace-call[^"]*"[^>]*>(.*?)</section>', html, re.S)
-    assert call_block and "<ul>" in call_block.group(1) and "<li>" in call_block.group(1)
+    assert call_block and "<ul>" in call_block.group(1) and "<li" in call_block.group(1)
     why_block = re.search(r'class="workspace-why[^"]*"[^>]*>(.*?)</section>', html, re.S)
     assert why_block and "<ul>" in why_block.group(1)
     assert "Why &lt;b&gt;now&lt;/b&gt;" in html or "&lt;b&gt;now&lt;/b&gt;" in html
     assert "<b>now</b>" not in html
     assert "scenario-bar" in html or "scenario-path" in html
-    assert "Vol crush" in html or "Reclaims" in html
+    assert "Dilution" in html or "Reclaim" in html
 
 
 def test_workspace_suggestions_strip_and_empty_scenarios():

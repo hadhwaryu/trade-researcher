@@ -14,7 +14,7 @@ from .decision import ACTION_SETUP, _horizon_lean
 from .outlook import lean, story
 from .runner import CatalystResult
 
-LEGEND = ("Decision: Bias · Action (n/3) — Bias from ~2w/~2m horizons; "
+LEGEND = ("Decision: Bias / Action (n/3). Bias from ~2w/~2m horizons; "
           "Action from Chance / Evidence / Sources: 3/3 Setup, 2/3 Wait, 0–1/3 No edge; "
           "Crowded on Pump risk; Mixed horizons → Wait; Flat → No edge. "
           "Usable ~2w: act-on chance (raw pulled toward 50% when gates/evidence/tape/pump are weak). "

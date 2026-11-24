@@ -100,7 +100,9 @@ def test_matching_article_or_filing_can_explain():
 
 
 def _scenario_math(odds: str) -> str:
-    return odds.split(" · catalyst:")[0]
+    from trade_researcher.desk.outlook import _odds_math
+
+    return _odds_math(odds)
 
 
 def test_decision_line_shows_scenario_math():
@@ -123,7 +125,7 @@ def test_decision_box_escapes_vendor_text():
     from trade_researcher.desk.html_report import decision_box
 
     brief = _result().outlook
-    brief.odds = '60% down · 25% up · expected -2.4% <script>alert(1)</script>'
+    brief.odds = '60% down, 25% up, expected -2.4% <script>alert(1)</script>'
     brief.rating = 'Real catalyst <b>no clear edge</b>'
     html = decision_box(brief.decision, brief)
     assert "&lt;script&gt;" in html and "&lt;b&gt;no clear edge&lt;/b&gt;" in html

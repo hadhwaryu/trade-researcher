@@ -43,3 +43,44 @@ def test_board_overview_avoids_middle_dot_meta():
     board = desk_home.render_board(desk)
     overview = board[board.index("desk-overview"):board.index("</div>", board.index("desk-overview")) + 6]
     assert " · " not in overview
+
+
+def test_decision_label_uses_slash_not_middle_dot():
+    from trade_researcher.desk.decision import label_setup
+
+    assert label_setup("Up", "Setup") == "Up / Setup"
+    assert " · " not in label_setup("Down", "Wait")
+    desk = desk_home.build([_result()])
+    decision = desk["tickers"][0]["decision"]
+    assert " / " in decision
+    assert " · " not in decision
+
+
+def test_decision_box_meta_avoids_middle_dot_joins():
+    html = html_report.decision_box(_result().outlook.decision, _result().outlook)
+    for chunk in (
+        re.search(r'class="call-metrics"[^>]*>(.*?)</li>', html, re.S),
+        re.search(r'class="s">(raw .*?)</div>', html),
+        re.search(r'class="s">([^<]*hype[^<]*)</div>', html, re.I),
+    ):
+        if not chunk:
+            continue
+        assert " · " not in chunk.group(1)
+
+
+def test_report_legend_and_meta_description():
+    page = html_report.render([_result()], "2026-11-24")
+    assert "Bias / Action" in page
+    assert "Bias · Action" not in page
+    assert 'name="description"' in page
+    assert "text-wrap:balance" in page.replace(" ", "") or "text-wrap: balance" in page
+    assert "color:var(--ink)" in page.replace(" ", "") or "color: var(--ink)" in page
+
+
+def test_cli_setup_style_covers_slash_labels():
+    from trade_researcher.cli import _SETUP_STYLE
+    from trade_researcher.desk.decision import label_setup
+
+    for bias, action in (("Up", "Setup"), ("Down", "Wait"), ("Mixed", "Wait"),
+                         ("Up", "Crowded"), ("Flat", "No edge")):
+        assert label_setup(bias, action) in _SETUP_STYLE

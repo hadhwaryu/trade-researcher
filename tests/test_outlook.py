@@ -346,13 +346,13 @@ def test_the_summary_puts_the_strongest_decision_first():
     rows = summary_rows([flat, bull])
     assert [r["ticker"] for r in rows] == ["PCVX", "FLAT"]
     cells = row_cells(rows[0])
-    assert cells[:4] == ["1", "PCVX", "$66.70", "Up · Setup (3/3)"]
+    assert cells[:4] == ["1", "PCVX", "$66.70", "Up / Setup (3/3)"]
     assert cells[4].endswith("% usable up")
     assert cells[5].endswith("% chance up")  # raw
     assert cells[6].startswith("$")
     assert cells[7] in ("Building", "Emerging", "Peaking", "Thin", "Pump", "Quiet", "Real")
     assert cells[8].endswith("×") or cells[8] == "—"
-    assert row_cells(rows[1])[3] == "Flat · No edge"
+    assert row_cells(rows[1])[3] == "Flat / No edge"
 
 
 def test_the_move_stage_is_measured_against_the_stocks_own_normal_week():
@@ -468,7 +468,7 @@ def test_the_report_page_tells_the_story_card_by_card():
     assert dec.usable_text() in row
     assert 'class="why"' in row
     assert r.outlook.headline in row
-    assert " · " in page  # Bias · Action compound in the Decision cell
+    assert " / " in page  # Bias / Action compound in the Decision cell
     assert "(3/3)" in page or "(2/3)" in page or "(1/3)" in page or "(0/3)" in page
     assert "Bullish setup" not in page
     assert "Wait for confirmation" not in page
@@ -786,8 +786,8 @@ def test_setups_need_odds_evidence_and_agreeing_sources():
     d.blocks["options"].metrics.update({"unusual_premium_usd": 2_000_000, "unusual_call_premium_usd": 1_800_000})
     up_call = {**CALL, "near_term": {**CALL["near_term"], "direction": "up", "probability_pct": 65}}
     strong = decide(d, up_call, r.derived, evidence=70)
-    assert strong.bias == "Up" and strong.action == "Setup" and strong.setup == "Up · Setup"
-    assert strong.display_setup == "Up · Setup (3/3)" and strong.gate_score == 3
+    assert strong.bias == "Up" and strong.action == "Setup" and strong.setup == "Up / Setup"
+    assert strong.display_setup == "Up / Setup (3/3)" and strong.gate_score == 3
     assert all(g.passed for g in strong.gates)
     assert strong.p_up >= 60 and strong.agree_up >= 2
     assert strong.usable_up is not None and strong.usable_up <= strong.p_up
@@ -796,8 +796,8 @@ def test_setups_need_odds_evidence_and_agreeing_sources():
     assert [h.sessions for h in strong.horizons] == [10, 42, 126]
     assert strong.horizon(10).p_up == strong.p_up          # primary horizon matches the setup chance
     thin = decide(d, up_call, r.derived, evidence=30)
-    assert thin.bias == "Up" and thin.action == "Wait" and thin.setup == "Up · Wait"  # 2/3: evidence thin
-    assert thin.gate_score == 2 and thin.display_setup == "Up · Wait (2/3)"
+    assert thin.bias == "Up" and thin.action == "Wait" and thin.setup == "Up / Wait"  # 2/3: evidence thin
+    assert thin.gate_score == 2 and thin.display_setup == "Up / Wait (2/3)"
     assert [g.passed for g in thin.gates] == [True, False, True]  # Chance, Evidence, Sources
     assert thin.usable_up < thin.p_up                      # soft evidence + 2/3 haircuts usable
     assert thin.usable_penalty >= 6
@@ -807,7 +807,7 @@ def test_setups_need_odds_evidence_and_agreeing_sources():
     assert classify_action("Up", 70, 20, 0, 0, "Building", "Thin hype") == "No edge"
     flat = _result()
     flat_dec = decide(flat.dossier, {}, flat.derived, evidence=80)
-    assert flat_dec.bias == "Flat" and flat_dec.action == "No edge" and flat_dec.setup == "Flat · No edge"
+    assert flat_dec.bias == "Flat" and flat_dec.action == "No edge" and flat_dec.setup == "Flat / No edge"
     assert flat_dec.gate_score is None and flat_dec.gates == []
     assert Reading("News", 1, 0.1, "x").counts is False                               # too faint to count
     assert classify_bias(70, 40) == "Mixed"

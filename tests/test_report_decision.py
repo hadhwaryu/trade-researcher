@@ -15,7 +15,7 @@ _ESSAY = "ESSAYTOKEN the judge explains the move in prose"
 
 
 def _dec(**kw):
-    base = {"display_setup": "Down · Wait (2/3)", "action": "Wait", "act_up": 42,
+    base = {"display_setup": "Down / Wait (2/3)", "action": "Wait", "act_up": 42,
             "gates": [Gate("Chance", False, "58% (need ≤40)")],
             "usable_text": lambda: "42% usable up", "target_text": lambda: "$60.00",
             "chance_recipe": "", "usable_recipe": ""}
@@ -29,16 +29,16 @@ def _card(dec):
 
 def test_the_summary_line_names_a_failed_gate_only_when_it_is_not_a_setup():
     wait = judgment_sentence(_card(_dec()))
-    assert wait == ("Down · Wait (2/3). 42% usable up. Target $60.00. "
+    assert wait == ("Down / Wait (2/3). 42% usable up. Target $60.00. "
                     "Failed: Chance 58% (need ≤40).")
     setup = judgment_sentence(_card(_dec(
-        display_setup="Down · Setup (3/3)", action="Setup",
+        display_setup="Down / Setup (3/3)", action="Setup",
         gates=[Gate("Chance", False, "58% (need ≤40)")],
         usable_text=lambda: "35% usable up")))
-    assert setup == "Down · Setup (3/3). 35% usable up. Target $60.00."
+    assert setup == "Down / Setup (3/3). 35% usable up. Target $60.00."
     assert "Failed:" not in setup
     crowded = judgment_sentence(_card(_dec(
-        display_setup="Up · Crowded (2/3)", action="Crowded", act_up=61,
+        display_setup="Up / Crowded (2/3)", action="Crowded", act_up=61,
         gates=[Gate("Chance", True, "61% ≥ 60"), Gate("Evidence", False, "40/100 (need ≥50)")],
         usable_text=lambda: "55% usable up", target_text=lambda: "$10.00")))
     assert "Failed: Evidence 40/100 (need ≥50)." in crowded
@@ -122,7 +122,7 @@ def test_summary_is_the_table_and_one_line_per_ticker():
     assert "| # | Ticker | Price | Decision |" in text
     assert "## The call" in text
     line = next(row for row in text.splitlines() if row.startswith("- **PCVX**"))
-    assert line == ("- **PCVX**: Down · Wait (2/3). 47% usable up. Target —. "
+    assert line == ("- **PCVX**: Down / Wait (2/3). 47% usable up. Target —. "
                     "Failed: Chance 41% (need ≤40).")
     assert "## Catalyst briefs" not in text
     assert "- AMD: volume spike" in text
@@ -175,7 +175,7 @@ def test_written_summary_includes_a_scored_label(tmp_path, monkeypatch):
     target = track.path(str(tmp_path))
     target.parent.mkdir(parents=True)
     target.write_text(json.dumps({
-        "ticker": "HIST", "as_of": "2026-09-01", "close": 100.0, "setup": "Up · Setup",
+        "ticker": "HIST", "as_of": "2026-09-01", "close": 100.0, "setup": "Up / Setup",
         "action": "Setup", "p_up": 70, "prior": 54, "sentiment": 0, "evidence": 50,
         "catalyst_type": "news", "sources": ["by request"],
     }) + "\n", encoding="utf-8")

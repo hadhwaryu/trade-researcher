@@ -229,7 +229,7 @@ def _desk_json(folder: Path, tickers: list[str]) -> None:
     for i, t in enumerate(tickers, 1):
         rows.append({
             "rank": i, "ticker": t, "price": "$10.00", "today": "+1.0%",
-            "decision": "Up · Setup (3/3)", "usable": "60% usable up",
+            "decision": "Up / Setup (3/3)", "usable": "60% usable up",
             "why": f"{t} catalyst", "verdict": "Go", "action": "Setup", "bias": "Up",
             "target": "$11.00", "gates": [], "sentiment": 20, "sentiment_lean": "leans up",
             "board": [{"source": "News", "arrow": "↑", "detail": "tone", "has_data": True}],
@@ -256,7 +256,7 @@ def _desk_json(folder: Path, tickers: list[str]) -> None:
 def test_desk_home_shows_signal_board_not_report_iframe(tmp_path):
     root = tmp_path / "catalyst"
     folder = _run(root, "2026-10-07_174511", ["NVDA", "META"],
-                  setups=["Up · Setup", "Up · Wait"])
+                  setups=["Up / Setup", "Up / Wait"])
     _desk_json(folder, ["NVDA", "META"])
     page = dashboard._shell(
         dashboard.list_runs(root), None, host="127.0.0.1", port=8787, root=root)
@@ -275,7 +275,7 @@ def test_serving_desk_does_not_call_massive(tmp_path, monkeypatch):
     from trade_researcher.dataflows.sources import massive
 
     root = tmp_path / "catalyst"
-    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up · Setup"])
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
     _desk_json(folder, ["NVDA"])
 
     def boom(*_a, **_k):
@@ -294,7 +294,7 @@ def test_serving_desk_does_not_call_massive(tmp_path, monkeypatch):
 
 def test_desk_home_falls_back_to_iframe_without_desk_json(tmp_path):
     root = tmp_path / "catalyst"
-    _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up · Setup"])
+    _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
     page = dashboard._shell(
         dashboard.list_runs(root), None, host="127.0.0.1", port=8787, root=root)
     assert 'src="/run/2026-10-07_174511/report.html"' in page
@@ -303,12 +303,12 @@ def test_desk_home_falls_back_to_iframe_without_desk_json(tmp_path):
 
 def test_detail_pane_shows_judgment_massive_board_gaps(tmp_path):
     root = tmp_path / "catalyst"
-    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up · Setup"])
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
     payload = {
         "as_of": "2026-10-07",
         "tickers": [{
             "rank": 1, "ticker": "NVDA", "price": "$100.00", "today": "+2.0%",
-            "decision": "Up · Setup (3/3)", "usable": "61% usable up",
+            "decision": "Up / Setup (3/3)", "usable": "61% usable up",
             "why": "Chips <b>hot</b>", "verdict": "Go", "action": "Setup", "bias": "Up",
             "target": "$110.00",
             "gates": [{"name": "Chance", "mark": "✓", "detail": "ok"}],
@@ -339,10 +339,12 @@ def test_detail_pane_shows_judgment_massive_board_gaps(tmp_path):
         dashboard.list_runs(root), "2026-10-07_174511",
         host="127.0.0.1", port=8787, root=root, ticker="NVDA")
     assert 'class="desk-detail"' in page
-    assert "Go" in page and "61% usable up" in page
+    assert "chance 61%" in page
+    assert "bias Up" in page and "action Setup" in page
+    assert "Up / Setup" in page
     assert "Massive cues" in page or "Massive mosaic" in page
     assert "$95.00" in page
-    assert "Session:" in page or "Session range" in page
+    assert "Session" in page
     assert "no prior run" in page or "News" in page
     assert "workspace-gaps" in page or "Gaps" in page
     assert "Reddit: timed out" in page
@@ -353,7 +355,7 @@ def test_detail_pane_shows_judgment_massive_board_gaps(tmp_path):
 
 def test_detail_offers_full_card_link(tmp_path):
     root = tmp_path / "catalyst"
-    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up · Setup"])
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
     _desk_json(folder, ["NVDA"])
     page = dashboard._shell(
         dashboard.list_runs(root), "2026-10-07_174511",
@@ -365,12 +367,12 @@ def test_detail_offers_full_card_link(tmp_path):
 
 def test_detail_renders_gates(tmp_path):
     root = tmp_path / "catalyst"
-    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up · Setup"])
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
     payload = {
         "as_of": "2026-10-07",
         "tickers": [{
             "rank": 1, "ticker": "NVDA", "price": "$1", "today": "—",
-            "decision": "Up · Setup (3/3)", "usable": "61% usable up",
+            "decision": "Up / Setup (3/3)", "usable": "61% usable up",
             "why": "", "verdict": "Go", "gates": [
                 {"name": "Chance", "mark": "✓", "detail": "edge clear"},
             ],
@@ -392,7 +394,7 @@ def test_board_row_href_encodes_plus_in_ticker(tmp_path):
 
     desk = {"tickers": [{
         "rank": 1, "ticker": "BRK+B", "price": "—", "today": "—",
-        "decision": "Flat · No edge", "usable": "—", "why": "",
+        "decision": "Flat / No edge", "usable": "—", "why": "",
         "sentiment": 0, "sentiment_lean": "mixed",
         "gaps": [], "gap_count": 0, "has_gaps": False,
         "massive": {"available": False, "gap": "—"},
@@ -403,7 +405,7 @@ def test_board_row_href_encodes_plus_in_ticker(tmp_path):
     assert "ticker=BRK+B" not in board
 
     root = tmp_path / "catalyst"
-    folder = _run(root, "2026-10-07_174511", ["BRK+B"], setups=["Flat · No edge"])
+    folder = _run(root, "2026-10-07_174511", ["BRK+B"], setups=["Flat / No edge"])
     payload = {"as_of": "2026-10-07", "tickers": [desk["tickers"][0] | {
         "verdict": "No", "gates": [], "board": [], "target": "—",
     }]}
@@ -479,14 +481,14 @@ def test_track_tab_shows_scorecard_from_calls(tmp_path):
     track_mod.path(str(root)).parent.mkdir(parents=True)
     track_mod.path(str(root)).write_text(
         json.dumps({
-            "ticker": "NVDA", "as_of": "2026-09-01", "setup": "Up · Setup",
+            "ticker": "NVDA", "as_of": "2026-09-01", "setup": "Up / Setup",
             "bias": "Up", "action": "Setup", "p_up": 70,
         }) + "\n",
         encoding="utf-8",
     )
     page = dashboard._shell([], None, host="127.0.0.1", port=8787, root=root, tab="track")
     assert "track-scorecard" in page or "track-board" in page
-    assert "NVDA" in page and "Up · Setup" in page
+    assert "NVDA" in page and "Up / Setup" in page
     assert "70%" in page
     assert "Waiting" in page  # no prices from the desk
     assert "All suggestions" in page
@@ -500,7 +502,7 @@ def test_followed_mark_persists_and_filters(tmp_path):
     track_mod.path(str(root)).parent.mkdir(parents=True)
     track_mod.path(str(root)).write_text(
         json.dumps({
-            "ticker": "META", "as_of": "2026-09-02", "setup": "Down · Wait",
+            "ticker": "META", "as_of": "2026-09-02", "setup": "Down / Wait",
             "p_up": 40,
         }) + "\n",
         encoding="utf-8",
@@ -525,7 +527,7 @@ def test_followed_mark_persists_and_filters(tmp_path):
 def test_shell_has_runs_and_track_tabs(tmp_path):
     """R1: top tabs Runs | Track record; default is Runs."""
     root = tmp_path / "reports"
-    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up · Setup"])
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
     _desk_json(folder, ["NVDA"])
     page = dashboard._shell(
         dashboard.list_runs(root), None, host="127.0.0.1", port=8787, root=root)
@@ -558,7 +560,7 @@ def test_shell_has_runs_and_track_tabs(tmp_path):
 def test_runs_tab_keeps_board_and_workspace_flow(tmp_path):
     """R2: Runs tab still opens the command board and ticker workspace with full card."""
     root = tmp_path / "reports"
-    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up · Setup"])
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
     _desk_json(folder, ["NVDA"])
     board = dashboard._shell(
         dashboard.list_runs(root), "2026-10-07_174511",

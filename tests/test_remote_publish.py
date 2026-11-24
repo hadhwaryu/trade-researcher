@@ -17,7 +17,7 @@ def test_publish_writes_board_and_day_schedule_without_secrets(tmp_path, monkeyp
         "as_of": "2026-11-21",
         "tickers": [{
             "ticker": "NVDA",
-            "decision": "Up · Setup (3/3)",
+            "decision": "Up / Setup (3/3)",
             "usable": "60% usable up",
             "action": "Setup",
             "bias": "Up",
@@ -47,7 +47,7 @@ def test_publish_writes_board_and_day_schedule_without_secrets(tmp_path, monkeyp
     assert result["board_path"].is_file()
     board = json.loads(result["board_path"].read_text(encoding="utf-8"))
     assert board["tickers"][0]["ticker"] == "NVDA"
-    assert board["tickers"][0]["decision"] == "Up · Setup (3/3)"
+    assert board["tickers"][0]["decision"] == "Up / Setup (3/3)"
     assert "***" in board["tickers"][0]["why"]
     assert "secret-massive-key" not in board["tickers"][0]["why"]
 

@@ -431,12 +431,17 @@ def _open(folder) -> None:
 
 
 _SETUP_STYLE = {
+    "Up / Setup": "bold green", "Down / Setup": "bold red",
+    "Up / Wait": "yellow", "Down / Wait": "yellow", "Mixed / Wait": "yellow",
+    "Up / Crowded": "bold yellow", "Down / Crowded": "bold yellow",
+    "Up / No edge": "dim", "Down / No edge": "dim",
+    "Flat / No edge": "dim",
+    # Legacy middle-dot labels (older track / pasted text)
     "Up · Setup": "bold green", "Down · Setup": "bold red",
     "Up · Wait": "yellow", "Down · Wait": "yellow", "Mixed · Wait": "yellow",
     "Up · Crowded": "bold yellow", "Down · Crowded": "bold yellow",
     "Up · No edge": "dim", "Down · No edge": "dim",
     "Flat · No edge": "dim",
-    # Legacy labels (older track / pasted text)
     "Bullish setup": "bold green", "Bearish setup": "bold red",
     "Wait for confirmation": "yellow", "No edge": "dim",
 }
