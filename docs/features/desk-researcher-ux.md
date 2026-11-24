@@ -20,7 +20,7 @@ The localhost desk still feels scattered: the command board distorts or under-in
 - R8. When the operator marks a call as **followed** on the Track record tab (or equivalent control on a scored row), the desk shall persist that mark locally under the results root and show followed calls in a distinct section or filter on that tab. Clearing the mark shall remove it from the followed set.
 - R9. When the full ticker card is rendered (`report.html` / `{TICKER}.html`), presentation shall reorganize content into clearer point-form hierarchy aligned with the workspace sections (call → why → watch/kill → evidence/gaps → chatter/Massive → price/scenarios as already present), without dropping fields already shown today and without recomputing chance, bias, or action.
 - R10. When model or vendor text (headlines, gaps, scenarios, suggestions, track labels) is shown after this change, the page shall escape it as HTML text.
-- R11. When the dashboard serves the desk, it shall remain loopback-only stdlib HTML/CSS/JS under `/trade-researcher`, read only saved runs and track files under the reports root, and shall not call Massive, LLMs, or other vendors. Chance, bias, and action remain the run’s code-computed values.
+- R11. When the dashboard serves the desk, it shall remain loopback-only stdlib HTML/CSS/JS under `/dashboard` (legacy `/trade-researcher` still opens the desk), read only saved runs and track files under the reports root, and shall not call Massive, LLMs, or other vendors. Chance, bias, and action remain the run’s code-computed values.
 - R12. When a followed mark is written, the write shall stay under the results/track path, reject path-escaping identifiers, and shall not store secrets.
 
 ## Out of scope
@@ -82,4 +82,5 @@ The shell in `dashboard.py` renders top tabs (`?tab=runs` / `?tab=track`). **Run
 
 ## History
 
+- 2026-11-24 · Desk home URL is `/dashboard` (legacy `/trade-researcher` kept). Full detail tab / `/detail` shows the full date → run folder → file tree with on-disk paths.
 - 2026-11-24 · `.cursor/plans/archive/desk-researcher-ux.md` · desk-researcher-ux
