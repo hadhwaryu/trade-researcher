@@ -22,7 +22,7 @@ As-built.
 
 Each run also writes `summary.md`, one markdown file per ticker, one HTML card per ticker (`{TICKER}.html`; see `docs/features/multi-stock-report.md`), and `run.json` under the results directory. The Markdown leads with the code decision (bias, action, usable chance) and a past-calls scorecard; the full brief is not repeated, and analyst notes sit in an appendix. See `docs/features/one-decision-report.md`. `CATALYST_NO_BROWSER=1` skips opening the HTML. The dashboard is a stdlib HTTP server bound to localhost. `datalish` is an alias for the same server. There is no login.
 
-The landing list is seven columns: rank, ticker, price, today's move, decision, usable chance, and a one-line why. A row opens the judgment screen (Go or No, the three gates, the headline, and the about-two-week target). Full card opens the rest: a sticky bar to Decision, Evidence, Chatter, and Price, plus Board, Previous, and Next. Card order is the decision box, related tickers and Street, where the name is talked about, the Massive rail when present, statements, why and against, evidence, timeline, price chart (with the three horizon targets), and outlook. The theme is light, white with red brand accents. Setup colors stay blue, red, and green by meaning.
+The landing list is seven columns: rank, ticker, price, today's move, decision, usable chance, and a one-line why. A row opens the **full card** (not a separate judgment-first screen): sticky bar to Decision, Evidence, Chatter, and Price, plus Board, Previous, and Next. Card order is the decision box; why (headline, under-the-radar, near-term blip, statements, why/against, Bull/Bear when present, code signals, Radar snippet); Watch / kill (WATCH list plus invalidation); evidence and timeline; Street, chatter, and Massive rail; price chart (three horizon targets) and paths. On the desk board, a ticker click embeds `{TICKER}.html?embed=1` when that file exists (Board / Prev / Next then drive the parent dashboard URL). The theme is light, white with red brand accents. Setup colors stay blue, red, and green by meaning.
 
 ## Out of scope
 
@@ -66,3 +66,4 @@ Report HTML is built from vendor text. R3 requires escaping. The server listens 
 
 - 2026-10-08 · onboarding · as-built
 - 2026-11-21 · readable run folder names (`November 21, 2026 NVDA 7.23.36 PM`); legacy ids still open
+- 2026-11-24 · Full brief card: board click iframes `{TICKER}.html`; card adds Watch, blip/near, Bull/Bear, signals, Radar (escaped) · Plan: `.cursor/plans/archive/full-brief-card.md`

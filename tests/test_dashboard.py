@@ -558,7 +558,7 @@ def test_shell_has_runs_and_track_tabs(tmp_path):
 
 
 def test_runs_tab_keeps_board_and_workspace_flow(tmp_path):
-    """R2: Runs tab still opens the command board and ticker workspace with full card."""
+    """R2: Runs tab still opens the command board; ticker without a card falls back to workspace."""
     root = tmp_path / "reports"
     folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
     _desk_json(folder, ["NVDA"])
@@ -573,6 +573,48 @@ def test_runs_tab_keeps_board_and_workspace_flow(tmp_path):
     assert 'class="desk-detail"' in workspace
     assert "Open full card" in workspace
     assert 'href="/run/2026-10-07_174511/report.html#NVDA"' in workspace
+
+
+def test_ticker_click_embeds_full_card_when_ticker_html_exists(tmp_path):
+    """Board ticker click shows the saved full card, not the judgment workspace."""
+    root = tmp_path / "reports"
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
+    _desk_json(folder, ["NVDA"])
+    (folder / "NVDA.html").write_text(
+        "<html><body class='show-detail'><article class='card is-open show-full'>full</article></body></html>",
+        encoding="utf-8",
+    )
+    page = dashboard._shell(
+        dashboard.list_runs(root), "2026-10-07_174511",
+        host="127.0.0.1", port=8787, root=root, ticker="NVDA", tab="runs")
+    assert 'class="desk-detail"' not in page
+    assert "Open full card" not in page
+    assert 'src="/run/2026-10-07_174511/NVDA.html?embed=1"' in page
+    assert "← Board" in page
+    assert '<iframe' in page
+
+
+def test_ticker_page_js_routes_board_prev_next_to_parent_when_embedded():
+    """Embedded full cards must not navigate only inside the iframe."""
+    from trade_researcher.desk import html_report
+
+    js = html_report._TICKER_PAGE_JS
+    assert "URLSearchParams" in js and "embed" in js
+    assert "parent.location" in js
+    assert "/dashboard?run=" in js
+    assert "$" not in js  # failed ticker pages must stay dollar-free
+
+
+def test_ticker_click_falls_back_when_ticker_html_missing(tmp_path):
+    """Older runs without {TICKER}.html still get the desk workspace detail."""
+    root = tmp_path / "reports"
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
+    _desk_json(folder, ["NVDA"])
+    page = dashboard._shell(
+        dashboard.list_runs(root), "2026-10-07_174511",
+        host="127.0.0.1", port=8787, root=root, ticker="NVDA")
+    assert 'class="desk-detail"' in page
+    assert 'src="/run/2026-10-07_174511/NVDA.html' not in page
 
 
 def test_full_detail_tab_shows_date_run_file_tree(tmp_path):
