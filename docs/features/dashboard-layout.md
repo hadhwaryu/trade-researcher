@@ -16,7 +16,7 @@ The dashboard is a run list plus the report. The report opens on a 12-column boa
 - R4. When the headline contains markup, the landing why shall escape it.
 - R5. When a report page is rendered, the landing list shall not include the analyst read, hype, evidence, the ~2 week / ~2 month / ~6 month targets, or the kill condition.
 - R6. When a ticker card is rendered, it shall show the analyst read (the existing Street block), the three horizon dollar targets, and the kill condition (the existing invalidated-if line). Hype and evidence stay on the card.
-- R7. When a ticker card is rendered, it shall show one sticky bar with Board, Previous, Next, and jumps to Decision, Evidence, Chatter, and Price on that same card. Section ids shall include the ticker so two cards do not share one.
+- R7. When a ticker card is rendered, it shall show one sticky bar with Board, Previous, Next, and jumps to Decision, Evidence, Chatter, and Price on that same card. Section ids shall include the ticker so two cards do not share one. A landing-row pick shall open that card in full-card mode (not judgment-first).
 - R8. When a sentiment-board source has no data, the card shall show that source with no direction.
 - R9. When the dashboard has at least one report, it shall show the newest run in the main pane and list the other runs newest first. (Signal board when `desk.json` exists; iframe fallback otherwise — `docs/features/desk-home.md`.)
 - R10. When the dashboard has no report, the page shall tell the user to run `trade-researcher` and refresh, and shall not embed a report.
@@ -31,7 +31,7 @@ The dashboard is a run list plus the report. The report opens on a 12-column boa
 
 ## Experience
 
-Open `trade-researcher --dashboard`. The run list is unchanged. The newest report's landing list is the seven columns in R1, with the why clamped to one line so the table fits the width. Click a row for that ticker. The sticky bar jumps to the decision, the evidence, where it is talked about, and the price. Board, Previous, and Next still leave the card and move between tickers. Opening `report.html` as a file is the same page. An empty results folder still says to run `trade-researcher` and refresh.
+Open `trade-researcher --dashboard`. The run list is unchanged. The newest report's landing list is the seven columns in R1, with the why clamped to one line so the table fits the width. Click a row for that ticker — the full card opens immediately (desk embeds `{TICKER}.html?embed=1` when that file exists). The sticky bar jumps to the decision, the evidence, where it is talked about, and the price. Board, Previous, and Next still leave the card and move between tickers; in embed mode they update the parent `/dashboard` URL so refresh matches what’s on screen. Opening `report.html` as a file is the same page. An empty results folder still says to run `trade-researcher` and refresh.
 
 ## Data and interfaces
 
@@ -71,3 +71,4 @@ The landing why is model text (the headline). Threat: markup in that cell become
 ## History
 
 - 2026-10-08 · `.cursor/plans/archive/dashboard-layout.md` · dashboard-layout
+- 2026-11-24 · Landing row / board pick opens full card (not judgment-first); Judgment sticky removed; embed Board/Prev/Next route to parent desk · Plan: `.cursor/plans/archive/full-brief-card.md`

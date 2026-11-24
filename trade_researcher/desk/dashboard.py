@@ -247,14 +247,31 @@ def run_folder(root: Path, run_id: str) -> Path | None:
     return None
 
 
+def _ticker_card_file(folder: Path | None, ticker: str | None) -> str | None:
+    """Safe `{TICKER}.html` name when that file exists under the run folder."""
+    if folder is None or not ticker:
+        return None
+    try:
+        from trade_researcher.dataflows.symbols import safe_ticker_component
+
+        name = f"{safe_ticker_component(ticker)}.html"
+    except ValueError:
+        return None
+    path = folder / name
+    if not path.is_file():
+        return None
+    return name
+
+
 def _main_pane(root: Path | None, chosen: str | None, ticker: str | None) -> str:
-    """Signal board / detail from desk.json, or report iframe when desk.json is missing."""
+    """Signal board / full ticker card / detail fallback, or report iframe when desk.json is missing."""
     if not chosen:
         return (
             '<div class="empty">No reports yet. Run <code>trade-researcher NVDA</code> for named '
             "tickers, or <code>trade-researcher</code> to scan what’s in play, then refresh this page.</div>"
         )
     desk = None
+    folder = None
     if root is not None:
         from trade_researcher.desk import desk_home
         folder = run_folder(root, chosen)
@@ -263,8 +280,17 @@ def _main_pane(root: Path | None, chosen: str | None, ticker: str | None) -> str
         return f'<iframe title="Trade Researcher report" src="/run/{_quote_run(chosen)}/report.html"></iframe>'
     from trade_researcher.desk import desk_home
     if ticker:
-        detail = desk_home.render_detail(desk, ticker, run_id=chosen)
         back = f'<p class="desk-back"><a href="{DASHBOARD_PATH}?run={_quote_run(chosen)}">← Board</a></p>'
+        card_file = _ticker_card_file(folder, ticker)
+        if card_file:
+            # Keep `.` in the filename; percent-encode anything else (e.g. `+`).
+            src = f"/run/{_quote_run(chosen)}/{quote(card_file, safe='.')}?embed=1"
+            return (
+                f'<div class="desk-main">{back}'
+                f'<iframe title="{html.escape(ticker, quote=True)} full card" '
+                f'src="{html.escape(src, quote=True)}"></iframe></div>'
+            )
+        detail = desk_home.render_detail(desk, ticker, run_id=chosen)
         return f'<div class="desk-main">{back}{detail}</div>'
     board = desk_home.render_board(desk, run_id=chosen, board_path=DASHBOARD_PATH)
     script = (
