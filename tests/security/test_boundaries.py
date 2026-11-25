@@ -87,6 +87,43 @@ def test_dashboard_run_serve_matches_full_detail_allowlist(tmp_path):
     assert b'{"x":1}' not in sent["body"]
 
 
+def test_embed_query_does_not_bypass_run_path_boundaries(tmp_path):
+    """Category 5: ?embed=1 rewrites only allowlisted HTML; path escape still fails."""
+    from trade_researcher.desk.html_report import EMBED_LAYOUT_CSS
+
+    root = tmp_path / "reports"
+    run = root / "2026-10-08_120000"
+    run.mkdir(parents=True)
+    (run / "NVDA.html").write_text(
+        '<!doctype html><html lang="en"><head></head><body>card</body></html>',
+        encoding="utf-8",
+    )
+    secret = tmp_path / "secret.txt"
+    secret.write_text(_FAKE, encoding="utf-8")
+
+    handler = dashboard.DashboardHandler.__new__(dashboard.DashboardHandler)
+    handler.root = root
+    sent: dict = {}
+    handler._send = lambda code, content_type, body: sent.update(code=code, body=body)
+
+    handler._serve_run("2026-10-08_120000/../../secret.txt", embed=True)
+    assert sent["code"] in (403, 404)
+    assert _FAKE.encode() not in sent["body"]
+
+    handler._serve_run("2026-10-08_120000/secret.bin", embed=True)
+    assert sent["code"] == 404
+
+    handler._serve_run("2026-10-08_120000/NVDA.html", embed=True)
+    assert sent["code"] == 200
+    text = sent["body"].decode("utf-8")
+    assert 'class="embed"' in text
+    assert EMBED_LAYOUT_CSS in text
+    assert _FAKE not in text
+    # Rewrite must not invent script or reflect arbitrary markup beyond fixed CSS.
+    assert "<script" not in text.lower()
+    assert "javascript:" not in text.lower()
+
+
 def test_markup_in_a_link_label_is_escaped():
     """Category 5: vendor text cannot break out of the report HTML."""
     html = _link("https://example.com/a?q=1", "<script>alert(1)</script>")
