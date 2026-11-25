@@ -10,6 +10,7 @@ the page only arranges it. Self-contained: no scripts or fonts from elsewhere.
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime
 from html import escape
 
@@ -17,6 +18,14 @@ from trade_researcher.dataflows.symbols import safe_ticker_component
 
 from .desk_css import SHARED_DARK, SHARED_ROOT, TYPE_BASE
 from .outlook import _MT, _REAL, CATALYST_TYPES, scenario_line
+
+# Desk iframe (?embed=1): use the full pane width instead of the centered reading column.
+EMBED_LAYOUT_CSS = (
+    "html.embed main{max-width:none;width:100%;margin:0;padding:10px 16px 40px}"
+    "html.embed .card-story{max-width:none}"
+    "html.embed .card{margin:4px 0;padding:0 0 20px}"
+    "html.embed main>p.muted.small{display:none}"
+)
 
 _CSS = SHARED_ROOT + "\n" + SHARED_DARK + "\n" + TYPE_BASE + """
 body{font-size:16px;line-height:1.55}main{max-width:1080px;margin:0 auto;padding:28px 20px 72px}
@@ -168,7 +177,39 @@ padding:0;font-size:13px;font-weight:650;margin-right:6px;color:var(--ink-muted)
 .tick.ok{color:var(--good)}.tick.mix{color:var(--ink3)}.tick.bad{color:var(--red)}
 .massive .overall{font-size:15px;line-height:1.45;margin:0 0 8px}.massive .stat .tick{margin-right:4px;font-size:16px}
 .loud-line{font-size:15px;line-height:1.45;margin:4px 0 8px}
-"""
+""" + EMBED_LAYOUT_CSS
+
+
+def apply_embed_layout(html: str) -> str:
+    """Mark + widen a ticker card for the dashboard iframe (?embed=1).
+
+    Stamped runs keep their original CSS; this injects widen rules and
+    ``class="embed"`` so older cards fill the pane without a re-run.
+    """
+    out = html
+
+    def _add_embed_class(match: re.Match[str]) -> str:
+        tag = match.group(0)
+        # Real `class=` only — not `data-class` / `ng-class` (\\b alone matches those).
+        if re.search(r"(?<![\w-])class\s*=", tag, flags=re.I):
+            return re.sub(
+                r'(?<![\w-])class\s*=\s*(["\'])',
+                lambda m: f"class={m.group(1)}embed ",
+                tag,
+                count=1,
+                flags=re.I,
+            )
+        return f'{tag[:-1]} class="embed">'
+
+    out, n = re.subn(r"<html\b[^>]*>", _add_embed_class, out, count=1, flags=re.I)
+    if not n:
+        out = f'<html class="embed">{out}</html>'
+    if "html.embedmain{" not in out.replace(" ", ""):
+        style = f'<style id="desk-embed-layout">{EMBED_LAYOUT_CSS}</style>'
+        idx = out.lower().rfind("</head>")
+        out = out[:idx] + style + out[idx:] if idx >= 0 else style + out
+    return out
+
 
 _CHART_JS = """
 document.querySelectorAll('.chart[data-points]').forEach(function(box){
@@ -1559,6 +1600,7 @@ document.addEventListener('DOMContentLoaded', function(){
   document.querySelectorAll('.card-nav [data-nav=next]').forEach(function(b){
     b.disabled=!document.body.dataset.next; });
   if(isEmbed()){
+    document.documentElement.classList.add('embed');
     document.querySelectorAll('main > p.muted.small a').forEach(function(a){
       a.addEventListener('click', function(e){
         e.preventDefault();

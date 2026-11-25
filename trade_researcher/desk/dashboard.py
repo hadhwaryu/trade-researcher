@@ -330,7 +330,7 @@ def _main_pane(root: Path | None, chosen: str | None, ticker: str | None) -> str
             # Keep `.` in the filename; percent-encode anything else (e.g. `+`).
             src = f"/run/{_quote_run(chosen)}/{quote(card_file, safe='.')}?embed=1"
             return (
-                f'<div class="desk-main">{back}'
+                f'<div class="desk-main desk-embed">{back}'
                 f'<iframe title="{html.escape(ticker, quote=True)} full card" '
                 f'src="{html.escape(src, quote=True)}"></iframe>{ask}</div>'
             )
@@ -725,7 +725,8 @@ header .meta {{ color: var(--ink-muted); font-size: 1rem; }}
 .schedule-strip .t {{ font-weight: 650; color: var(--ink); }}
 .schedule-strip .s {{ color: var(--ink-muted); }}
 .desk {{
-  flex: 1; min-height: 0; display: grid; grid-template-columns: 232px 1fr;
+  flex: 1; min-height: 0; height: 100%;
+  display: grid; grid-template-columns: 232px 1fr;
 }}
 aside.runs-pane {{
   border-right: 1px solid var(--line); overflow: auto; background: var(--chip);
@@ -752,11 +753,24 @@ a.run .when {{ font-variant-numeric: tabular-nums; font-weight: 650; font-size: 
 a.run .mix {{ font-size: 13px; color: var(--ink-muted); line-height: 1.4; }}
 a.run .meta {{ font-size: 12px; color: var(--ink-muted); }}
 .frame {{
-  min-width: 0; min-height: 0; background: var(--bg); display: flex; flex-direction: column;
+  min-width: 0; min-height: 0; height: 100%;
+  background: var(--bg); display: flex; flex-direction: column;
 }}
-iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg); }}
+/* Fill the pane. Bare iframe default height is 150px — that clips Chrome embeds. */
+iframe {{
+  flex: 1 1 auto; width: 100%; min-height: 0; height: 100%;
+  border: 0; display: block; background: var(--bg);
+}}
 .desk-main {{
   flex: 1; min-height: 0; overflow: auto; padding: 18px 22px 48px; background: var(--bg);
+}}
+.desk-main.desk-embed {{
+  display: flex; flex-direction: column; overflow: hidden;
+  padding: 8px 8px 0; min-height: 0; height: 100%;
+}}
+.desk-main.desk-embed .desk-back {{ flex: 0 0 auto; margin: 0 0 6px; }}
+.desk-main.desk-embed iframe {{
+  flex: 1 1 auto; min-height: 0; height: auto; width: 100%;
 }}
 .desk-overview {{
   display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline;
@@ -1078,7 +1092,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
 
         if path.startswith("/run/"):
-            self._serve_run(path[len("/run/"):])
+            qs = parse_qs(parsed.query)
+            embed = (qs.get("embed") or [""])[0] == "1"
+            self._serve_run(path[len("/run/"):], embed=embed)
             return
 
         self._send(404, "text/plain; charset=utf-8", b"Not found")
@@ -1086,7 +1102,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
     def _run_folder(self, run_id: str) -> Path | None:
         return run_folder(self.root, run_id)
 
-    def _serve_run(self, rest: str) -> None:
+    def _serve_run(self, rest: str, *, embed: bool = False) -> None:
         parts = [p for p in rest.split("/") if p and p not in (".", "..")]
         if not parts or parse_run_stamp(parts[0]) is None:
             self._send(404, "text/plain; charset=utf-8", b"Unknown run")
@@ -1119,6 +1135,10 @@ class DashboardHandler(BaseHTTPRequestHandler):
                     "md": "text/markdown; charset=utf-8", "json": "application/json; charset=utf-8",
                     "txt": "text/plain; charset=utf-8", "csv": "text/csv; charset=utf-8"
                     }.get(target.suffix.lower().lstrip("."), mime)
+        if embed and target.suffix.lower() in (".html", ".htm"):
+            from trade_researcher.desk.html_report import apply_embed_layout
+
+            data = apply_embed_layout(data.decode("utf-8", errors="replace")).encode("utf-8")
         self._send(200, mime, data)
 
     def _send(self, code: int, content_type: str, body: bytes) -> None:
