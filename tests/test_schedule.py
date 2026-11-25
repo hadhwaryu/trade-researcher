@@ -69,6 +69,18 @@ def test_install_deletes_the_previous_launch_agent(tmp_path):
     assert dest.is_file()
 
 
+def test_dashboard_keepalive_plist_runs_dashboard(tmp_path):
+    from trade_researcher.desk.schedule import DASHBOARD_LABEL, install_dashboard
+
+    dest = tmp_path / f"{DASHBOARD_LABEL}.plist"
+    install_dashboard(dest, ["/usr/bin/trade-researcher", "--dashboard"], workdir="/work")
+    text = dest.read_text(encoding="utf-8")
+    assert DASHBOARD_LABEL in text
+    assert "--dashboard" in text
+    assert "KeepAlive" in text
+    assert "API_KEY" not in text
+
+
 def test_a_failed_scan_is_recorded_and_the_next_slot_still_runs(tmp_path):
     from trade_researcher.desk.schedule import load_slots, run_due
 

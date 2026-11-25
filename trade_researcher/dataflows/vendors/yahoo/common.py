@@ -58,6 +58,29 @@ def yf_retry(func, max_retries=3, base_delay=2.0):
     itself: a Ticker keeps a failed ``info`` fetch as done, so asking the same
     one again reads an empty profile.
     """
+    # HUMAN TEMPORAL: on the DeskRunWorkflow path, collect_dossier's Activity
+    # RetryPolicy replaces this sleep-retry loop for transient 429s. Kept for
+    # in-process collect that does not yet go through Temporal.
+    # for attempt in range(max_retries + 1):
+    #     try:
+    #         return func()
+    #     except YFRateLimitError as exc:
+    #         if attempt < max_retries:
+    #             delay = base_delay * (2 ** attempt)
+    #             logger.warning(
+    #                 f"Yahoo Finance rate limited, retrying in {delay:.0f}s "
+    #                 f"(attempt {attempt + 1}/{max_retries})")
+    #             time.sleep(delay)
+    #         else:
+    #             raise VendorUnavailableError(
+    #                 f"Yahoo Finance rate limited after {max_retries} retries: {exc}"
+    #             ) from exc
+    #     except Exception as exc:
+    #         if _answered_empty(exc):
+    #             return None
+    #         raise VendorUnavailableError(
+    #             f"Yahoo Finance request failed: {type(exc).__name__}") from exc
+
     for attempt in range(max_retries + 1):
         try:
             return func()
