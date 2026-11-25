@@ -18,8 +18,25 @@ trade-researcher --check
 | `trade-researcher --watch` | Keep scanning until stopped |
 | `trade-researcher --dashboard` or `datalish` | Local desk at http://127.0.0.1:8787/dashboard — tabs **Runs** (`?tab=runs`), **Track record** (`?tab=track`), and **Full detail** (`?tab=detail` or http://127.0.0.1:8787/detail); board/workspace from `desk.json`; Track from `track/calls.jsonl` + `track/followed.json`; Full detail is the date → run folder → file tree (`summary.md`, `report.html`, ticker files, JSON) with on-disk paths. Legacy `/trade-researcher` still opens the desk. |
 | `trade-researcher --install-schedule` | Write a LaunchAgent for one scan at 7:00, 9:00, and 2:15 PM America/Denver, Monday through Friday. A start more than 20 minutes late is recorded as missed and does not scan. |
+| `trade-researcher --install-dashboard` | Write a KeepAlive LaunchAgent so `trade-researcher --dashboard` starts at login (no secrets in the plist). |
+| `trade-researcher NVDA --temporal` | Start a `DeskRunWorkflow` for each named ticker (needs Temporal server + worker; see below). |
 | `trade-researcher --review` | Score saved calls against later prices |
 | `pytest` | Offline suite. Network calls are refused. |
+
+### Temporal (local durable desk)
+
+Three processes — the Cursor Temporal **plugin/skill is not part of the runtime**:
+
+1. `temporal server start-dev` — local cluster + Web UI (usually http://localhost:8233)
+2. `python -m trade_researcher.temporal.worker` — polls task queue `trade-researcher` (holds API keys from `.env`)
+3. CLI client — e.g. `trade-researcher NVDA --temporal`, or watch handoff / Schedule helpers
+
+Finished reports still land under `~/.trade-researcher/reports/`. Closing the dashboard does **not** delete them. Browse past runs at:
+
+- http://127.0.0.1:8787/detail
+- http://127.0.0.1:8787/dashboard?tab=detail
+
+Use `--install-dashboard` if you want that viewer up after login without starting it by hand.
 
 Reports, caches, and the call log default to `~/.catalyst-desk/`. Each run folder includes `report.html`, `summary.md`, and one `{TICKER}.html` plus `{TICKER}.md` per name. Override with `CATALYST_RESULTS_DIR` and `CATALYST_CACHE_DIR`. Optional personal watchlist: `~/.catalyst-desk/watchlist.txt` (one ticker per line), or `CATALYST_WATCHLIST_FILE`. Those names are always merged into analyze/scan batches and marked on the signal board. `CATALYST_NO_BROWSER=1` skips opening a browser.
 Reports, caches, and the call log default to `~/.trade-researcher/`. If that folder is missing and `~/.catalyst-desk/` is already there, the older folder is used so saved reports stay put. A new run is a folder directly under `reports/`. The page `http://127.0.0.1:8787/dashboard` lists every run there, and any run still under `reports/catalyst/`. Override with `TRADE_RESEARCHER_RESULTS_DIR` and `TRADE_RESEARCHER_CACHE_DIR`. The `CATALYST_` names still work when the new name is unset. Optional personal watchlist: `~/.trade-researcher/watchlist.txt` (one ticker per line), or `TRADE_RESEARCHER_WATCHLIST_FILE` (`CATALYST_WATCHLIST_FILE` still works). Those names are always merged into analyze/scan batches and marked on the signal board. `TRADE_RESEARCHER_NO_BROWSER=1` skips opening a browser (`CATALYST_NO_BROWSER` still works). The command `catalyst` still runs the same program. `trade-researcher --install-schedule` writes LaunchAgent `com.trade.researcher.scan` and deletes `~/Library/LaunchAgents/com.catalystdesk.scan.plist` when that file is there, so login does not start the old job again. It prints `launchctl bootout` for that label when it removed the file. Run that bootout if the old agent is still loaded in this session, then the printed `bootstrap`.

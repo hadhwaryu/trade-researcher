@@ -255,22 +255,33 @@ class Watch:
         return True
 
     def _desk_run(self, v: Verification) -> None:
-        from trade_researcher.desk.report import write_reports
-        from trade_researcher.desk.runner import run_batch
-        from trade_researcher.desk.watchlist import load as load_watchlist
+        # HUMAN TEMPORAL: durable path starts DeskRunWorkflow (survives process restart).
+        # try:
+        #     from trade_researcher.desk.report import write_reports
+        #     from trade_researcher.desk.runner import run_batch
+        #     from trade_researcher.desk.watchlist import load as load_watchlist
+        #     today = get_current_date()
+        #     results = run_batch([v.ticker], today, self.config, parallel=1, debate_rounds=self.debate_rounds)
+        #     for r in results:
+        #         r.verification = v
+        #     why = f"{v.verdict}: {v.reason}. Flagged by {', '.join(v.sources)}"
+        #     watch = set(load_watchlist(self.config.get("watchlist_file")))
+        #     folder = write_reports(
+        #         results, today, self.config["results_dir"], {v.ticker: why}, watchlist=watch,
+        #         config=self.config, debate_rounds=self.debate_rounds)
+        #     self.on_report(v.ticker, results[0] if results else None, folder)
+        # except Exception:  # noqa: BLE001 - a failed desk run is logged; the loop goes on
+        #     logger.exception("desk run failed for %s", v.ticker)
+        #     self.on_report(v.ticker, None, None)
+
+        from trade_researcher.temporal.watch_handoff import start_from_verification
 
         try:
             today = get_current_date()
-            results = run_batch([v.ticker], today, self.config, parallel=1, debate_rounds=self.debate_rounds)
-            for r in results:
-                r.verification = v
-            why = f"{v.verdict}: {v.reason}. Flagged by {', '.join(v.sources)}"
-            watch = set(load_watchlist(self.config.get("watchlist_file")))
-            folder = write_reports(
-                results, today, self.config["results_dir"], {v.ticker: why}, watchlist=watch,
-                config=self.config, debate_rounds=self.debate_rounds)
-            self.on_report(v.ticker, results[0] if results else None, folder)
-        except Exception:  # noqa: BLE001 - a failed desk run is logged; the loop goes on
+            workflow_id = start_from_verification(
+                v.ticker, today, self.config["results_dir"], wait=False)
+            logger.info("started DeskRunWorkflow %s for %s", workflow_id, v.ticker)
+        except Exception:  # noqa: BLE001 - a failed start is logged; the loop goes on
             logger.exception("desk run failed for %s", v.ticker)
             self.on_report(v.ticker, None, None)
 

@@ -15,7 +15,8 @@ Python 3.11+. LangGraph for the analyst graph. Typer CLI. Stdlib HTTP server for
 Verified from this checkout:
 
 - Install: `pip install -e ".[dev]"`
-- Run: `trade-researcher NVDA` · `trade-researcher` · `trade-researcher --top 5` · `trade-researcher --watch` · `trade-researcher --dashboard` · `trade-researcher --check` · `trade-researcher --review`
+- Run: `trade-researcher NVDA` · `trade-researcher` · `trade-researcher --top 5` · `trade-researcher --watch` · `trade-researcher --dashboard` · `trade-researcher --check` · `trade-researcher --review` · `trade-researcher NVDA --temporal` · `trade-researcher --install-dashboard`
+- Temporal worker (with `temporal server start-dev`): `python -m trade_researcher.temporal.worker`
 - Test: `pytest`
 - Test with coverage: `pytest --cov=trade_researcher --cov-fail-under=75`
 - Security tests: `pytest tests/security`
