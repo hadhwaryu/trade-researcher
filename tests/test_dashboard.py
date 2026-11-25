@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from trade_researcher.desk import dashboard
@@ -594,6 +595,27 @@ def test_ticker_click_embeds_full_card_when_ticker_html_exists(tmp_path):
     assert 'src="/run/2026-10-07_174511/NVDA.html?embed=1"' in page
     assert "← Board" in page
     assert '<iframe' in page
+    assert 'class="desk-main desk-embed"' in page
+
+
+def test_shell_embed_iframe_fills_pane_not_default_150px(tmp_path):
+    """Chrome embed must stretch with the desk frame, not the 150px iframe default."""
+    root = tmp_path / "reports"
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
+    _desk_json(folder, ["NVDA"])
+    (folder / "NVDA.html").write_text("<html></html>", encoding="utf-8")
+    page = dashboard._shell(
+        dashboard.list_runs(root), "2026-10-07_174511",
+        host="127.0.0.1", port=8787, root=root, ticker="NVDA")
+    assert "desk-main desk-embed" in page
+    assert ".desk-main.desk-embed" in page
+    embed_css = page[page.index(".desk-main.desk-embed"): page.index(".desk-main.desk-embed") + 280]
+    assert "flex-direction: column" in embed_css
+    assert "overflow: hidden" in embed_css
+    # Base iframe rule must not rely on mobile-only min-height alone.
+    start = page.index("iframe {")
+    iframe_block = page[start: start + 200]
+    assert "min-height: 0" in iframe_block or "height: 100%" in iframe_block
 
 
 def test_ticker_page_js_routes_board_prev_next_to_parent_when_embedded():
@@ -605,6 +627,59 @@ def test_ticker_page_js_routes_board_prev_next_to_parent_when_embedded():
     assert "parent.location" in js
     assert "/dashboard?run=" in js
     assert "$" not in js  # failed ticker pages must stay dollar-free
+    # Embed marks <html> so widen CSS can use the full desk pane width.
+    assert "documentElement.classList.add('embed')" in js or 'documentElement.classList.add("embed")' in js
+
+
+def test_embed_css_lifts_main_and_card_story_max_width():
+    """Standalone cards keep a reading measure; embed mode uses the full pane width."""
+    from trade_researcher.desk import html_report
+
+    compact = html_report._CSS.replace(" ", "")
+    assert "html.embedmain{" in compact
+    assert "html.embed.card-story{" in compact
+    chunk = compact[compact.index("html.embedmain{"): compact.index("html.embedmain{") + 100]
+    assert "max-width:none" in chunk
+
+
+def test_serve_run_embed_query_widens_stamped_html(tmp_path):
+    """?embed=1 rewrites stamped ticker HTML so older runs widen without a re-run."""
+    root = tmp_path / "reports"
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
+    (folder / "NVDA.html").write_text(
+        '<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><style>'
+        "main{max-width:1080px;margin:0 auto}.card-story{max-width:46rem}</style></head>"
+        "<body><main><div class=\"card-story\">card</div></main></body></html>",
+        encoding="utf-8",
+    )
+    handler = dashboard.DashboardHandler.__new__(dashboard.DashboardHandler)
+    handler.root = root
+    sent: dict = {}
+    handler._send = lambda code, content_type, body: sent.update(
+        code=code, content_type=content_type, body=body
+    )
+    handler._serve_run("2026-10-07_174511/NVDA.html", embed=True)
+    assert sent["code"] == 200
+    text = sent["body"].decode("utf-8")
+    assert 'class="embed"' in text or "class='embed'" in text
+    assert "html.embed main" in text or "html.embedmain" in text.replace(" ", "")
+    # data-* attrs must not be mistaken for class= (Bugbot: \\bclass matches data-class).
+    assert "data-theme=" in text and 'data-class="embed' not in text
+    # Without embed flag, stamped file is unchanged.
+    sent.clear()
+    handler._serve_run("2026-10-07_174511/NVDA.html", embed=False)
+    assert sent["body"] == (folder / "NVDA.html").read_bytes()
+
+
+def test_apply_embed_layout_does_not_rewrite_data_class_attr():
+    """Widen must add class=embed even when a data-class attribute is present."""
+    from trade_researcher.desk import html_report
+
+    out = html_report.apply_embed_layout(
+        '<html data-class="x"><head></head><body></body></html>'
+    )
+    assert re.search(r"<html\b[^>]*\bclass=(['\"])embed\1", out)
+    assert 'data-class="x"' in out or "data-class='x'" in out
 
 
 def test_ticker_click_falls_back_when_ticker_html_missing(tmp_path):
@@ -738,3 +813,78 @@ def test_telegram_send_refuses_bad_run(tmp_path, monkeypatch):
         result = dashboard.telegram_send_run(tmp_path / "reports", "../evil")
     assert result["ok"] is False
     send.assert_not_called()
+def test_report_ask_panel_present_with_ticker_absent_on_board(tmp_path):
+    """R1/R9: Ask panel only when a ticker is open."""
+    root = tmp_path / "reports"
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
+    _desk_json(folder, ["NVDA"])
+    (folder / "NVDA.html").write_text("<html><body>card</body></html>", encoding="utf-8")
+    with_ticker = dashboard._shell(
+        dashboard.list_runs(root), "2026-10-07_174511",
+        host="127.0.0.1", port=8787, root=root, ticker="NVDA", tab="runs")
+    assert 'class="report-ask"' in with_ticker
+    assert "Ask about this run" in with_ticker
+    assert 'data-run="2026-10-07_174511"' in with_ticker
+    assert 'data-ticker="NVDA"' in with_ticker
+    board = dashboard._shell(
+        dashboard.list_runs(root), "2026-10-07_174511",
+        host="127.0.0.1", port=8787, root=root, tab="runs")
+    assert 'class="report-ask"' not in board
+
+
+def _post_report_ask(handler, payload: dict) -> dict:
+    import io
+
+    class FakeHeaders(dict):
+        def get(self, key, default=None):
+            return super().get(key, default)
+
+    body = json.dumps(payload).encode("utf-8")
+    sent: dict = {}
+    handler._send = lambda code, content_type, body: sent.update(
+        code=code, content_type=content_type, body=body)
+    handler.headers = FakeHeaders({
+        "Content-Length": str(len(body)), "Content-Type": "application/json",
+    })
+    handler.rfile = io.BytesIO(body)
+    handler.path = "/api/report-ask"
+    handler.do_POST()
+    return sent
+
+
+def test_report_ask_post_returns_answer_json(tmp_path, monkeypatch):
+    """R2: POST /api/report-ask returns JSON answer (LLM mocked)."""
+    from trade_researcher.desk import report_ask as report_ask_mod
+
+    root = tmp_path / "reports"
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
+    _desk_json(folder, ["NVDA"])
+    monkeypatch.setattr(
+        report_ask_mod, "ask",
+        lambda **_k: {"answer": "Action is <b>Setup</b>."},
+    )
+    handler = dashboard.DashboardHandler.__new__(dashboard.DashboardHandler)
+    handler.root = root
+    sent = _post_report_ask(handler, {
+        "run": "2026-10-07_174511", "ticker": "NVDA", "question": "What is the action?",
+    })
+    assert sent["code"] == 200
+    assert "application/json" in sent["content_type"]
+    payload = json.loads(sent["body"].decode("utf-8"))
+    assert payload["answer"] == "Action is <b>Setup</b>."
+    assert payload["answer_html"] == "Action is &lt;b&gt;Setup&lt;/b&gt;."
+
+
+def test_report_ask_post_rejects_bad_ticker(tmp_path):
+    """R7: invalid ticker is 400 and does not require an LLM."""
+    root = tmp_path / "reports"
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
+    _desk_json(folder, ["NVDA"])
+    handler = dashboard.DashboardHandler.__new__(dashboard.DashboardHandler)
+    handler.root = root
+    sent = _post_report_ask(handler, {
+        "run": "2026-10-07_174511", "ticker": "../x", "question": "Hi",
+    })
+    assert sent["code"] == 400
+    payload = json.loads(sent["body"].decode("utf-8"))
+    assert payload.get("error")
