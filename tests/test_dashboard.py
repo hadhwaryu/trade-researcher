@@ -672,3 +672,80 @@ def test_home_url_is_slash_dashboard():
     assert "/dashboard" in dashboard._SHELL_PATHS
     assert "/detail" in dashboard._SHELL_PATHS
     assert "/trade-researcher" in dashboard._SHELL_PATHS  # legacy alias
+
+
+def test_report_ask_panel_present_with_ticker_absent_on_board(tmp_path):
+    """R1/R9: Ask panel only when a ticker is open."""
+    root = tmp_path / "reports"
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
+    _desk_json(folder, ["NVDA"])
+    (folder / "NVDA.html").write_text("<html><body>card</body></html>", encoding="utf-8")
+    with_ticker = dashboard._shell(
+        dashboard.list_runs(root), "2026-10-07_174511",
+        host="127.0.0.1", port=8787, root=root, ticker="NVDA", tab="runs")
+    assert 'class="report-ask"' in with_ticker
+    assert "Ask about this run" in with_ticker
+    assert 'data-run="2026-10-07_174511"' in with_ticker
+    assert 'data-ticker="NVDA"' in with_ticker
+    board = dashboard._shell(
+        dashboard.list_runs(root), "2026-10-07_174511",
+        host="127.0.0.1", port=8787, root=root, tab="runs")
+    assert 'class="report-ask"' not in board
+
+
+def _post_report_ask(handler, payload: dict) -> dict:
+    import io
+
+    class FakeHeaders(dict):
+        def get(self, key, default=None):
+            return super().get(key, default)
+
+    body = json.dumps(payload).encode("utf-8")
+    sent: dict = {}
+    handler._send = lambda code, content_type, body: sent.update(
+        code=code, content_type=content_type, body=body)
+    handler.headers = FakeHeaders({
+        "Content-Length": str(len(body)), "Content-Type": "application/json",
+    })
+    handler.rfile = io.BytesIO(body)
+    handler.path = "/api/report-ask"
+    handler.do_POST()
+    return sent
+
+
+def test_report_ask_post_returns_answer_json(tmp_path, monkeypatch):
+    """R2: POST /api/report-ask returns JSON answer (LLM mocked)."""
+    from trade_researcher.desk import report_ask as report_ask_mod
+
+    root = tmp_path / "reports"
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
+    _desk_json(folder, ["NVDA"])
+    monkeypatch.setattr(
+        report_ask_mod, "ask",
+        lambda **_k: {"answer": "Action is <b>Setup</b>."},
+    )
+    handler = dashboard.DashboardHandler.__new__(dashboard.DashboardHandler)
+    handler.root = root
+    sent = _post_report_ask(handler, {
+        "run": "2026-10-07_174511", "ticker": "NVDA", "question": "What is the action?",
+    })
+    assert sent["code"] == 200
+    assert "application/json" in sent["content_type"]
+    payload = json.loads(sent["body"].decode("utf-8"))
+    assert payload["answer"] == "Action is <b>Setup</b>."
+    assert payload["answer_html"] == "Action is &lt;b&gt;Setup&lt;/b&gt;."
+
+
+def test_report_ask_post_rejects_bad_ticker(tmp_path):
+    """R7: invalid ticker is 400 and does not require an LLM."""
+    root = tmp_path / "reports"
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
+    _desk_json(folder, ["NVDA"])
+    handler = dashboard.DashboardHandler.__new__(dashboard.DashboardHandler)
+    handler.root = root
+    sent = _post_report_ask(handler, {
+        "run": "2026-10-07_174511", "ticker": "../x", "question": "Hi",
+    })
+    assert sent["code"] == 400
+    payload = json.loads(sent["body"].decode("utf-8"))
+    assert payload.get("error")

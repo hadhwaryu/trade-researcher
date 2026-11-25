@@ -263,6 +263,49 @@ def _ticker_card_file(folder: Path | None, ticker: str | None) -> str | None:
     return name
 
 
+def _ask_panel_html(run_id: str, ticker: str) -> str:
+    """Ask-about-this-run strip for an open ticker (R1)."""
+    rid = html.escape(run_id, quote=True)
+    tid = html.escape(ticker, quote=True)
+    return f"""
+<aside class="report-ask" data-run="{rid}" data-ticker="{tid}">
+  <h2 class="report-ask-title">Ask about this run</h2>
+  <form class="report-ask-form" action="/api/report-ask" method="post">
+    <label class="report-ask-label" for="report-ask-q">Question</label>
+    <textarea id="report-ask-q" class="report-ask-q" name="question" rows="2"
+      maxlength="2000" required placeholder="e.g. Which gate failed?"></textarea>
+    <button type="submit" class="report-ask-go">Ask</button>
+  </form>
+  <div class="report-ask-out" aria-live="polite"></div>
+</aside>
+<script>(function(){{
+  var box=document.querySelector('.report-ask');
+  if(!box) return;
+  var form=box.querySelector('.report-ask-form');
+  var out=box.querySelector('.report-ask-out');
+  var q=box.querySelector('.report-ask-q');
+  form.addEventListener('submit', function(ev){{
+    ev.preventDefault();
+    out.textContent='Asking…';
+    fetch('/api/report-ask', {{
+      method:'POST',
+      headers:{{'Content-Type':'application/json'}},
+      body:JSON.stringify({{
+        run:box.getAttribute('data-run'),
+        ticker:box.getAttribute('data-ticker'),
+        question:(q.value||'').trim()
+      }})
+    }}).then(function(r){{
+      return r.json().then(function(j){{ return {{ok:r.ok, j:j}}; }});
+    }}).then(function(res){{
+      if(res.ok && res.j && res.j.answer){{ out.textContent=res.j.answer; }}
+      else {{ out.textContent=(res.j && res.j.error) || 'Ask failed.'; }}
+    }}).catch(function(){{ out.textContent='Ask failed.'; }});
+  }});
+}})();</script>
+"""
+
+
 def _main_pane(root: Path | None, chosen: str | None, ticker: str | None) -> str:
     """Signal board / full ticker card / detail fallback, or report iframe when desk.json is missing."""
     if not chosen:
@@ -281,6 +324,7 @@ def _main_pane(root: Path | None, chosen: str | None, ticker: str | None) -> str
     from trade_researcher.desk import desk_home
     if ticker:
         back = f'<p class="desk-back"><a href="{DASHBOARD_PATH}?run={_quote_run(chosen)}">← Board</a></p>'
+        ask = _ask_panel_html(chosen, ticker)
         card_file = _ticker_card_file(folder, ticker)
         if card_file:
             # Keep `.` in the filename; percent-encode anything else (e.g. `+`).
@@ -288,10 +332,10 @@ def _main_pane(root: Path | None, chosen: str | None, ticker: str | None) -> str
             return (
                 f'<div class="desk-main">{back}'
                 f'<iframe title="{html.escape(ticker, quote=True)} full card" '
-                f'src="{html.escape(src, quote=True)}"></iframe></div>'
+                f'src="{html.escape(src, quote=True)}"></iframe>{ask}</div>'
             )
         detail = desk_home.render_detail(desk, ticker, run_id=chosen)
-        return f'<div class="desk-main">{back}{detail}</div>'
+        return f'<div class="desk-main">{back}{detail}{ask}</div>'
     board = desk_home.render_board(desk, run_id=chosen, board_path=DASHBOARD_PATH)
     script = (
         "<script>(function(){document.querySelectorAll('tr.desk-pick[data-href]').forEach("
@@ -863,6 +907,28 @@ iframe {{ flex: 1; width: 100%; border: 0; display: block; background: var(--bg)
 .desk-detail .workspace-suggestions ul {{ margin: 0; padding-left: 1.15rem; }}
 .desk-back {{ margin: 0 0 14px; font-size: 14px; }}
 .desk-back a, a.full-card, .desk-detail a {{ color: var(--up); }}
+.report-ask {{
+  margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); max-width: 46rem;
+}}
+.report-ask-title {{ font-size: 15px; font-weight: 650; margin: 0 0 8px; }}
+.report-ask-label {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }}
+.report-ask-form {{ display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }}
+.report-ask-q {{
+  flex: 1 1 16rem; min-height: 2.6rem; font: inherit; font-size: 15px;
+  padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--card); color: var(--ink); resize: vertical;
+}}
+.report-ask-go {{
+  font: inherit; font-size: 14px; font-weight: 650; padding: 8px 14px;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--bg); color: var(--ink); cursor: pointer;
+}}
+.report-ask-go:hover {{ border-color: var(--ink); }}
+.report-ask-out {{
+  margin: 10px 0 0; font-size: 15px; line-height: 1.45; color: var(--ink);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}}
+
 .desk-detail .related {{
   display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 10px 0 0;
   font-size: 13px; align-items: baseline;
@@ -915,9 +981,12 @@ class DashboardHandler(BaseHTTPRequestHandler):
             super().log_message(fmt, *args)
 
     def do_POST(self) -> None:  # noqa: N802
-        """Follow/unfollow marks — POST only (local CSRF; never mutate on GET)."""
+        """Follow/unfollow marks, or report-ask — POST only (never mutate on GET)."""
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
+        if path == "/api/report-ask":
+            self._report_ask()
+            return
         if path not in _SHELL_PATHS:
             self._send(404, "text/plain; charset=utf-8", b"Not found")
             return
@@ -938,6 +1007,48 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
+
+    def _report_ask(self) -> None:
+        """Answer a question about the open run/ticker from local report files."""
+        from trade_researcher.desk import report_ask
+
+        length = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(max(0, min(length, 8192))).decode("utf-8", errors="replace")
+        ctype = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+        run_id = ticker = question = ""
+        if ctype == "application/json":
+            try:
+                payload = json.loads(raw or "{}")
+            except json.JSONDecodeError:
+                payload = {}
+            if isinstance(payload, dict):
+                run_id = str(payload.get("run") or "")
+                ticker = str(payload.get("ticker") or "")
+                question = str(payload.get("question") or "")
+        else:
+            form = parse_qs(raw)
+            run_id = (form.get("run") or [""])[0]
+            ticker = (form.get("ticker") or [""])[0]
+            question = (form.get("question") or [""])[0]
+        try:
+            out = report_ask.ask(
+                root=self.root, run_id=run_id, ticker=ticker, question=question)
+            body = {
+                "answer": out["answer"],
+                "answer_html": report_ask.escape_answer(out["answer"]),
+            }
+            self._send(200, "application/json; charset=utf-8",
+                       json.dumps(body).encode("utf-8"))
+        except report_ask.AskError as exc:
+            self._send(
+                exc.status, "application/json; charset=utf-8",
+                json.dumps({"error": exc.message, "code": exc.code}).encode("utf-8"),
+            )
+        except Exception as exc:  # noqa: BLE001 — keep the desk up on unexpected ask failures
+            self._send(
+                502, "application/json; charset=utf-8",
+                json.dumps({"error": f"Ask failed: {exc}", "code": "ask_failed"}).encode("utf-8"),
+            )
 
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
