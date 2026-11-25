@@ -1037,9 +1037,10 @@ class DashboardHandler(BaseHTTPRequestHandler):
         from trade_researcher.desk import track as track_mod
 
         if action == "telegram_send":
+            from trade_researcher.desk import telegram as tg
+
             result = telegram_send_run(self.root, run or None)
-            flag = "ok" if result.get("ok") else "err"
-            loc = f"{path}?tab=telegram&tg={flag}"
+            loc = f"{path}?tab=telegram&tg={tg.notice_code(result)}"
             if run and parse_run_stamp(run) is not None:
                 loc += f"&run={quote(run, safe='')}"
         else:
@@ -1067,11 +1068,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
             ticker = (qs.get("ticker") or [None])[0]
             tab = (qs.get("tab") or [None])[0]
             tg_flag = (qs.get("tg") or [None])[0]
-            notice = None
-            if tg_flag == "ok":
-                notice = "Sent to Telegram."
-            elif tg_flag == "err":
-                notice = "Send failed. Check bot token, chat ID, and network."
+            from trade_researcher.desk import telegram as tg
+
+            notice = tg.notice_text(tg_flag)
             if path.rstrip("/") == DETAIL_PATH:
                 tab = "detail"
             from trade_researcher.desk.schedule import load_slots

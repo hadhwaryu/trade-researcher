@@ -1,8 +1,8 @@
 # Feature: Telegram desk brief
 
-- Status: approved
+- Status: built
 - Risk: high
-- Key files: `trade_researcher/desk/telegram.py`, `trade_researcher/desk/dashboard.py`, `tests/test_telegram_brief.py`
+- Key files: `trade_researcher/desk/telegram.py`, `trade_researcher/desk/dashboard.py`, `tests/test_telegram_brief.py`, `tests/test_dashboard.py`
 
 ## Problem and goal
 
@@ -29,15 +29,15 @@ Open `trade-researcher --dashboard` → Telegram tab. See token/chat ID set or n
 
 - Env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (local `.env` / process env only).
 - Read-only input: selected run’s `desk.json` board rows.
-- Outbound: HTTPS `https://api.telegram.org/bot<token>/sendMessage` (timeout required).
+- Outbound: HTTPS `https://api.telegram.org/bot<token>/sendMessage` (timeout required; text clamped to 4096 chars).
 - Dashboard: new tab `telegram` next to Runs / Track / Full detail; send via POST (not GET).
 
 ## Security
 
 | New / changed | Threat | Mitigation | Category |
 |---|---|---|---|
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Secret leak in HTML, logs, errors | Status booleans only; scrub token from exceptions; never commit `.env` | 1 Secrets |
-| Board text → Telegram / HTML preview | XSS / injection in desk; markup in chat | Escape for HTML preview; plain text (or escaped HTML parse_mode) for send | 5 Injection |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Secret leak in HTML, logs, errors | Status booleans only; scrub token (and URL-encoded form) from exceptions; never commit `.env` | 1 Secrets |
+| Board text → Telegram / HTML preview | XSS / injection in desk; markup in chat | Escape for HTML preview; strip tags before send | 5 Injection |
 | `sendMessage` HTTP | Hang / abuse if secrets stolen | Timeout; fail closed if unset; localhost POST only for send; no new dependency | 6 Network |
 | Dashboard `tab=telegram` / send POST | CSRF-ish local mutate | Loopback desk; send only via POST with validated run id | 4 Auth (local) |
 
@@ -56,12 +56,17 @@ None — day-one scope locked; auto-send and bot commands deferred.
 
 ## How it works
 
-<!-- /ship -->
+`desk/telegram.py` formats a monospace brief from `desk.json` board rows, reports config as booleans only, and POSTs to Telegram `sendMessage` with a timeout (message truncated to 4096). The dashboard Telegram tab previews the escaped brief, lists recent runs, and sends via POST `action=telegram_send`. Redirect uses safe `tg=` notice codes (`ok`, `unset`, `bad_run`, `missing`, `no_desk`, `api`) so failure reasons do not leak secrets.
 
 ## Tests
 
-<!-- /ship -->
+- R1 → `tests/test_telegram_brief.py::test_format_brief_from_board_rows`, `test_format_brief_empty_board_invents_nothing`
+- R2 → `tests/test_telegram_brief.py::test_config_status_never_exposes_secrets`
+- R3 → `tests/test_dashboard.py::test_telegram_tab_shows_status_and_escaped_preview`, `test_telegram_tab_empty_without_run`
+- R4 → `tests/test_telegram_brief.py::test_send_refuses_without_secrets`, `test_send_posts_with_timeout`, `test_send_truncates_overlong_brief`; `tests/test_dashboard.py::test_telegram_send_action_posts_brief`
+- R5 → `tests/test_telegram_brief.py::test_format_brief_strips_markup_from_why`; dashboard preview escape assertions
+- R6 → `.env.example` lists `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`
 
 ## History
 
-<!-- /ship -->
+- 2026-11-24 · Day-one Telegram brief + desk tab · Plan: `.cursor/plans/archive/telegram-desk-brief.md`
