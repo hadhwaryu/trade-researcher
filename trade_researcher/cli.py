@@ -98,6 +98,21 @@ def _install_schedule() -> None:
     console.print(f"launchctl bootstrap gui/{uid} {dest}")
 
 
+def _install_dashboard() -> None:
+    import sys
+    from pathlib import Path
+
+    from trade_researcher.desk.schedule import DASHBOARD_LABEL, install_dashboard
+
+    dest = Path.home() / "Library" / "LaunchAgents" / f"{DASHBOARD_LABEL}.plist"
+    install_dashboard(dest, [sys.argv[0], "--dashboard"], os.getcwd())
+    console.print(str(dest))
+    uid = os.getuid()
+    console.print(f"launchctl bootstrap gui/{uid} {dest}")
+    console.print("[dim]Full detail: http://127.0.0.1:8787/detail "
+                  "(also /dashboard?tab=detail). Reports stay on disk if this stops.[/dim]")
+
+
 @app.command()
 def main(
     tickers: str = typer.Argument(None, help="Comma-separated tickers, e.g. NVDA,PLTR; none: scan what is in play "
@@ -125,6 +140,12 @@ def main(
     slot: bool = typer.Option(False, "--slot", help="Run the weekday slot for now, or record it missed"),
     install_schedule: bool = typer.Option(False, "--install-schedule",
                                            help="Write the weekday LaunchAgent and print how to load it"),
+    install_dashboard: bool = typer.Option(
+        False, "--install-dashboard",
+        help="Write a KeepAlive LaunchAgent so --dashboard starts at login"),
+    temporal: bool = typer.Option(
+        False, "--temporal",
+        help="Run named tickers via DeskRunWorkflow (needs temporal server + worker)"),
 ):
     """Analyze tickers for catalysts and say what might happen next."""
     if check:
@@ -139,6 +160,9 @@ def main(
         return
     if install_schedule:
         _install_schedule()
+        return
+    if install_dashboard:
+        _install_dashboard()
         return
     if slot:
         _run_slot(deep, parallel, rounds, save, provider, quick_model, deep_model)
@@ -162,11 +186,13 @@ def main(
             raise typer.Exit(code=1)
         scan(deep, parallel, rounds, save, provider, quick_model, deep_model)
         return
-    run(tickers, discover_n, date, parallel, rounds, save, provider, quick_model, deep_model)
+    run(tickers, discover_n, date, parallel, rounds, save, provider, quick_model, deep_model,
+        temporal=temporal)
 
 
 def run(tickers: str | None, discover_n: int, date: str | None, parallel: int, rounds: int,
-        save: bool, provider: str | None, quick: str | None, deep: str | None) -> None:
+        save: bool, provider: str | None, quick: str | None, deep: str | None,
+        *, temporal: bool = False) -> None:
     as_of = date or get_current_date()
     names = split_tickers(tickers) if tickers else []
     config = run_config(provider, quick, deep)
@@ -190,6 +216,18 @@ def run(tickers: str | None, discover_n: int, date: str | None, parallel: int, r
         console.print(f"[dim]Watchlist: {', '.join(watch)}[/dim]")
     if not names:
         console.print("[red]No tickers: pass them (e.g. NVDA,PLTR) and/or --discover N.[/red]")
+        return
+
+    if temporal:
+        from trade_researcher.temporal.client import start_desk_run_sync
+        from trade_researcher.temporal.models import DeskRunInput
+
+        console.print("[dim]Temporal path: DeskRunWorkflow per ticker "
+                      "(server + worker must be running)[/dim]")
+        for name in names:
+            folder = start_desk_run_sync(
+                DeskRunInput(ticker=name, as_of=as_of, results_dir=config["results_dir"]))
+            console.print(f"[bold]{name}[/bold] → {folder}")
         return
 
     lock, started = threading.Lock(), time.monotonic()

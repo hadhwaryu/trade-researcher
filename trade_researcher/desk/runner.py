@@ -174,9 +174,63 @@ def build_llms(config: dict, callbacks=None):
             create_tier_client(config, "deep", **extra).get_llm())
 
 
+def finalize_from_dossier(
+    ticker: str,
+    dossier: Dossier,
+    graph,
+    config: dict,
+    on_stage: Callable[[str, str], None] | None = None,
+    *,
+    started: float | None = None,
+) -> CatalystResult:
+    """Run the LangGraph + consensus for an already-collected dossier."""
+    t0 = time.monotonic() if started is None else started
+    result = CatalystResult(ticker, dossier=dossier)
+    stage = on_stage or (lambda *_: None)
+    stage(ticker, "analysts")
+    state = initial_state(dossier)
+    for update in graph.stream(state, stream_mode="updates", config={"recursion_limit": 60}):
+        for node, change in update.items():
+            state.update(change or {})
+            stage(ticker, f"{node} done")
+    result.state = state
+    implied = dossier.m("options").get("implied_move_nearest_pct")
+    samples = state.get("call_samples") or ([result.call] if result.call else [])
+    if samples:
+        call, result.derived = consensus(samples, dossier.coverage, implied)
+        state["call"], state["call_text"] = call, agents.render_call(call)
+    result.seconds = round(time.monotonic() - t0, 1)
+    return result
+
+
 def analyze(ticker: str, as_of: str, graph, config: dict,
             on_stage: Callable[[str, str], None] | None = None) -> CatalystResult:
     """Collect, then run the graph for one ticker; a failure is recorded, never raised."""
+    # HUMAN TEMPORAL: preferred durable path is DeskRunWorkflow
+    # (activities collect_dossier → run_langgraph → write_reports) with RetryPolicy.
+    # The catch-and-drop below remains for in-process run_batch until callers migrate.
+    # try:
+    #     with run_config(config):
+    #         stage(ticker, "collecting data")
+    #         result.dossier = collect(ticker, as_of, config.get("benchmark_ticker") or "SPY")
+    #         stage(ticker, "analysts")
+    #         state = initial_state(result.dossier)
+    #         for update in graph.stream(state, stream_mode="updates", config={"recursion_limit": 60}):
+    #             for node, change in update.items():
+    #                 state.update(change or {})
+    #                 stage(ticker, f"{node} done")
+    #     result.state = state
+    #     implied = result.dossier.m("options").get("implied_move_nearest_pct")
+    #     samples = state.get("call_samples") or ([result.call] if result.call else [])
+    #     if samples:
+    #         call, result.derived = consensus(samples, result.dossier.coverage, implied)
+    #         state["call"], state["call_text"] = call, agents.render_call(call)
+    # except Exception as exc:  # noqa: BLE001 - one ticker's failure must not end the batch
+    #     logger.exception("Trade Researcher run failed for %s", ticker)
+    #     result.error = f"{type(exc).__name__}: {exc}"
+    # result.seconds = round(time.monotonic() - started, 1)
+    # return result
+
     started = time.monotonic()
     result = CatalystResult(ticker)
     stage = on_stage or (lambda *_: None)
@@ -184,23 +238,13 @@ def analyze(ticker: str, as_of: str, graph, config: dict,
         with run_config(config):
             stage(ticker, "collecting data")
             result.dossier = collect(ticker, as_of, config.get("benchmark_ticker") or "SPY")
-            stage(ticker, "analysts")
-            state = initial_state(result.dossier)
-            for update in graph.stream(state, stream_mode="updates", config={"recursion_limit": 60}):
-                for node, change in update.items():
-                    state.update(change or {})
-                    stage(ticker, f"{node} done")
-        result.state = state
-        implied = result.dossier.m("options").get("implied_move_nearest_pct")
-        samples = state.get("call_samples") or ([result.call] if result.call else [])
-        if samples:
-            call, result.derived = consensus(samples, result.dossier.coverage, implied)
-            state["call"], state["call_text"] = call, agents.render_call(call)
+            return finalize_from_dossier(
+                ticker, result.dossier, graph, config, on_stage, started=started)
     except Exception as exc:  # noqa: BLE001 - one ticker's failure must not end the batch
         logger.exception("Trade Researcher run failed for %s", ticker)
         result.error = f"{type(exc).__name__}: {exc}"
-    result.seconds = round(time.monotonic() - started, 1)
-    return result
+        result.seconds = round(time.monotonic() - started, 1)
+        return result
 
 
 def run_batch(tickers: list[str], as_of: str, config: dict, parallel: int = 3, debate_rounds: int = 1,

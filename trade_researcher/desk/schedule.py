@@ -12,6 +12,7 @@ MT = ZoneInfo("America/Denver")
 SLOTS = ((7, 0), (9, 0), (14, 15))
 GRACE = timedelta(minutes=20)
 LABEL = "com.trade.researcher.scan"
+DASHBOARD_LABEL = "com.trade.researcher.dashboard"
 # Loaded at login from ~/Library/LaunchAgents. Delete these when installing LABEL.
 PREVIOUS_LABELS = ("com.catalystdesk.scan",)
 
@@ -64,6 +65,17 @@ def run_due(now: datetime, scan, results_dir: str) -> str:
         row["status"] = "missed"
         _append(results_dir, row)
         return "missed"
+    # HUMAN TEMPORAL: SlotScanWorkflow + Schedule can drive this slot; activity RetryPolicy
+    # retries transient scan failures instead of a one-shot catch → "failed".
+    # try:
+    #     scan()
+    # except Exception:
+    #     row["status"] = "failed"
+    #     _append(results_dir, row)
+    #     return "failed"
+    # row["status"] = "ran"
+    # _append(results_dir, row)
+    # return "ran"
     try:
         scan()
     except Exception:
@@ -121,3 +133,33 @@ def install_schedule(dest: Path, program: list[str], workdir: str | None = None)
             removed.append(previous)
     dest.write_text(launchd_plist(program, workdir), encoding="utf-8")
     return removed
+
+
+def dashboard_plist(program: list[str], workdir: str | None = None) -> str:
+    """KeepAlive agent for ``--dashboard`` on login (no secrets in the plist)."""
+    args = "\n".join(f"        <string>{escape(a)}</string>" for a in program)
+    folder = ""
+    if workdir:
+        folder = (
+            "    <key>WorkingDirectory</key>"
+            f"<string>{escape(workdir)}</string>\n"
+        )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
+        '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
+        '<plist version="1.0"><dict>\n'
+        f"    <key>Label</key><string>{DASHBOARD_LABEL}</string>\n"
+        + folder
+        + "    <key>ProgramArguments</key>\n    <array>\n"
+        f"{args}\n    </array>\n"
+        "    <key>RunAtLoad</key><true/>\n"
+        "    <key>KeepAlive</key><true/>\n"
+        "</dict></plist>\n"
+    )
+
+
+def install_dashboard(dest: Path, program: list[str], workdir: str | None = None) -> None:
+    """Write the dashboard KeepAlive LaunchAgent plist."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(dashboard_plist(program, workdir), encoding="utf-8")
