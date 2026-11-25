@@ -525,7 +525,7 @@ def test_followed_mark_persists_and_filters(tmp_path):
 
 
 def test_shell_has_runs_and_track_tabs(tmp_path):
-    """R1: top tabs Runs | Track record; default is Runs."""
+    """R1: top tabs Runs | Track | Full detail | Telegram; default is Runs."""
     root = tmp_path / "reports"
     folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
     _desk_json(folder, ["NVDA"])
@@ -533,11 +533,13 @@ def test_shell_has_runs_and_track_tabs(tmp_path):
         dashboard.list_runs(root), None, host="127.0.0.1", port=8787, root=root)
     assert 'class="shell-tabs"' in page
     assert 'data-tab="runs"' in page and 'data-tab="track"' in page
+    assert 'data-tab="telegram"' in page
     assert "Track record" in page
     assert 'data-tab="runs"' in page and "active" in page[
         page.index('data-tab="runs"') - 40: page.index('data-tab="runs"') + 40
     ]
     assert 'href="/dashboard?tab=track"' in page
+    assert 'href="/dashboard?tab=telegram"' in page
     track = dashboard._shell(
         dashboard.list_runs(root), None, host="127.0.0.1", port=8787, root=root,
         tab="track")
@@ -672,3 +674,67 @@ def test_home_url_is_slash_dashboard():
     assert "/dashboard" in dashboard._SHELL_PATHS
     assert "/detail" in dashboard._SHELL_PATHS
     assert "/trade-researcher" in dashboard._SHELL_PATHS  # legacy alias
+
+
+def test_telegram_tab_shows_status_and_escaped_preview(tmp_path, monkeypatch):
+    """Telegram tab: config booleans + escaped brief preview for the selected run."""
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "1:SECRETTOKEN")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "-100111")
+    root = tmp_path / "reports"
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
+    _desk_json(folder, ["NVDA"])
+    desk = json.loads((folder / "desk.json").read_text(encoding="utf-8"))
+    desk["tickers"][0]["why"] = "Gap <script>alert(1)</script> hold"
+    (folder / "desk.json").write_text(json.dumps(desk), encoding="utf-8")
+    page = dashboard._shell(
+        dashboard.list_runs(root), "2026-10-07_174511",
+        host="127.0.0.1", port=8787, root=root, tab="telegram")
+    assert 'data-tab="telegram"' in page
+    assert "Telegram" in page
+    assert "bot token:" in page.lower() and ">set<" in page.lower()
+    assert "chat" in page.lower()
+    assert "1:SECRETTOKEN" not in page
+    assert "-100111" not in page
+    assert "SECRETTOKEN" not in page
+    assert "<script>" not in page
+    assert "NVDA" in page and "Gap" in page
+    assert 'method="post"' in page.lower()
+    assert 'name="action" value="telegram_send"' in page
+    assert 'name="run"' in page
+
+
+def test_telegram_tab_empty_without_run(tmp_path, monkeypatch):
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
+    page = dashboard._shell(
+        [], None, host="127.0.0.1", port=8787, root=tmp_path / "reports", tab="telegram")
+    assert "Telegram" in page
+    assert "No board" in page or "no run" in page.lower() or "No saved" in page or "No run selected" in page
+    assert "not set" in page.lower()
+
+
+def test_telegram_send_action_posts_brief(tmp_path, monkeypatch):
+    """Send is POST-only helper: loads desk.json and calls send_brief."""
+    from unittest.mock import patch
+
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "1:TOK")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "42")
+    root = tmp_path / "reports"
+    folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
+    _desk_json(folder, ["NVDA"])
+    with patch("trade_researcher.desk.telegram.send_brief", return_value={"ok": True, "detail": "sent"}) as send:
+        result = dashboard.telegram_send_run(root, "2026-10-07_174511")
+    assert result["ok"] is True
+    send.assert_called_once()
+    assert "NVDA" in send.call_args.args[0]
+
+
+def test_telegram_send_refuses_bad_run(tmp_path, monkeypatch):
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "1:TOK")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "42")
+    from unittest.mock import patch
+
+    with patch("trade_researcher.desk.telegram.send_brief") as send:
+        result = dashboard.telegram_send_run(tmp_path / "reports", "../evil")
+    assert result["ok"] is False
+    send.assert_not_called()
