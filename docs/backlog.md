@@ -5,6 +5,7 @@ Tags: bug · gap · debt · security · refactor · ops. Priority: P1 (next) →
 
 | Pri | Tag | Item | Where | Notes |
 |---|---|---|---|---|
+| P2 | gap | Telegram auto-send after scan / Actions; inbound bot commands | `desk/telegram.py`, remote-desk | Day-one is on-demand Send from the Telegram tab only. Spec out of scope. |
 | P3 | gap | Full-card scroll-spy only watches Decision, Evidence, Chatter, and Price, so Street and the Massive rail keep the previous chapter lit | `desk/html_report.py` `chapterSpy` | Accepted at ship of report-story-visual. Clicks still jump. |
 | P3 | ops | Cloudflare Worker **board** parked — do not extend UI; do not delete `worker/` or Actions produce unless explicitly asked | `worker/`, `docs/features/remote-desk-board.md` | Local desk is primary. See `docs/features/local-desk-first.md`. |
 | P3 | gap | Desk detail Massive block is compact cues, not the full wire-and-tape rail HTML | `desk/desk_home.py` `render_detail` | Spec R5 says “wire-and-tape block”; v1 ships tone/shorts/peers + story/deal lists. Full card still has the rail. |

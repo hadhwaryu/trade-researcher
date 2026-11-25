@@ -45,7 +45,8 @@ flowchart LR
 | `trade_researcher/desk/html_report.py` | The HTML card and the per-ticker page |
 | `trade_researcher/desk/desk_home.py` | `desk.json` builders and command-board / ticker-workspace HTML |
 | `trade_researcher/desk/watchlist.py` | Personal watchlist file load and batch merge |
-| `trade_researcher/desk/dashboard.py` | Localhost desk shell (stdlib HTTP server; board + workspace from `desk.json`) |
+| `trade_researcher/desk/dashboard.py` | Localhost desk shell (stdlib HTTP server; board + workspace from `desk.json`; Telegram tab) |
+| `trade_researcher/desk/telegram.py` | One-way Telegram brief format, config status, `sendMessage` |
 | `trade_researcher/desk/track.py` | Saved calls and later scorecard |
 | `trade_researcher/dataflows/sources/` | Consumer, social, hype, events, Massive, price/options, Street |
 | `trade_researcher/dataflows/vendors/` | Yahoo, SEC EDGAR, Reddit, Polymarket HTTP |
@@ -66,6 +67,7 @@ flowchart LR
 | SEC EDGAR | Filings, revenue; client identification | `SEC_EDGAR_USER_AGENT` |
 | StockTwits, Yahoo, Wikipedia, Wikidata, App Store, Polymarket, ApeWisdom, Truth Social archive | Keyless sources | none |
 | Local paths | Reports, cache, brand-page overrides | `CATALYST_RESULTS_DIR`, `CATALYST_CACHE_DIR`, `CATALYST_BRANDS_FILE` |
+| Telegram Bot API | Optional one-way desk brief from the Telegram tab | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` |
 
 Model choice and timeouts are `CATALYST_LLM_PROVIDER`, `CATALYST_QUICK_THINK_LLM`, `CATALYST_DEEP_THINK_LLM`, `CATALYST_LLM_TIMEOUT`, and the other `CATALYST_*` keys in `default_config.py`.
 
@@ -89,6 +91,7 @@ No code moves in this list. Each step is its own Plan → Build → /ship, and n
 
 Confirmed 2026-10-08; desk home added 2026-11-21; interactive desk 2026-11-21; desk visual 2026-11-21; auto-scan top-N 2026-11-21; one-decision report 2026-11-21; renamed Trade Researcher 2026-11-21.
 
+- 2026-11-24 · Telegram desk brief: format board rows into a compact message; dashboard Telegram tab shows config booleans + preview; POST send via Bot API (`requests`, timeout, 4096 clamp) · Alternative: auto-send after every scan / inbound commands (deferred) · Spec: `docs/features/telegram-desk-brief.md`.
 - 2026-11-24 · Full brief card: board ticker click iframes `{TICKER}.html` (detail fallback if missing); batch pick opens full card; card shows Watch, blip/near, Bull/Bear, code signals, Radar — all escaped · Alternative: duplicate brief fields into `desk.json` · Plan: `.cursor/plans/archive/full-brief-card.md`.
 - 2026-11-24 · Desk researcher UX: top **Runs | Track record** tabs; board primary Bias/Action/Gaps; bullet workspace; Track scorecard from `calls.jsonl` with `track/followed.json` marks; full card point-form sections · Dashboard still never fetches prices/vendors (Track shows Waiting for outcomes) · Spec: `docs/features/desk-researcher-ux.md`.
 - 2026-11-24 · Honest card: each collect attaches source ids and fetch status; `run.json` is `{run_settings, tickers}` (legacy list still loads); full card shows a provenance strip and Sources appendix; scenarios carry optional `drivers`. Chance/bias/action formulas unchanged. Spec: `docs/features/honest-card.md`.

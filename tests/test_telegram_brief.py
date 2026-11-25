@@ -117,3 +117,38 @@ def test_send_scrubs_token_from_errors(monkeypatch):
     assert result["ok"] is False
     assert "LEAKME" not in result["detail"]
     assert "***" in result["detail"]
+
+
+def test_send_scrubs_url_encoded_token(monkeypatch):
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "999:LEAK/ME")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "42")
+    with patch(
+        "trade_researcher.desk.telegram.requests.post",
+        side_effect=Exception("bot999%3ALEAK%2FME/sendMessage"),
+    ):
+        result = tg.send_brief("x")
+    assert "LEAK" not in result["detail"]
+    assert "***" in result["detail"]
+
+
+def test_send_truncates_overlong_brief(monkeypatch):
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "1:TOK")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "42")
+    resp = MagicMock()
+    resp.status_code = 200
+    resp.json.return_value = {"ok": True, "result": {"message_id": 1}}
+    resp.raise_for_status = MagicMock()
+    huge = "x" * (tg.MAX_MESSAGE_LEN + 500)
+    with patch("trade_researcher.desk.telegram.requests.post", return_value=resp) as post:
+        assert tg.send_brief(huge)["ok"] is True
+    sent = post.call_args.kwargs["data"]["text"]
+    assert len(sent) <= tg.MAX_MESSAGE_LEN
+    assert sent.endswith("…(truncated)")
+
+
+def test_notice_code_maps_safe_reasons():
+    assert tg.notice_code({"ok": True, "detail": "sent"}) == "ok"
+    assert tg.notice_code({"ok": False, "detail": "TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not set"}) == "unset"
+    assert tg.notice_code({"ok": False, "detail": "Unknown or invalid run"}) == "bad_run"
+    assert tg.notice_code({"ok": False, "detail": "No desk.json for this run"}) == "no_desk"
+    assert tg.notice_text("no_desk") and "desk.json" in tg.notice_text("no_desk")

@@ -5,13 +5,23 @@ from __future__ import annotations
 import os
 import re
 from typing import Any
+from urllib.parse import quote
 
 import requests
 
 SEND_TIMEOUT = 10.0
+MAX_MESSAGE_LEN = 4096
 _TOKEN_ENV = "TELEGRAM_BOT_TOKEN"
 _CHAT_ENV = "TELEGRAM_CHAT_ID"
 _TAG = re.compile(r"<[^>]+>")
+_NOTICE = {
+    "ok": "Sent to Telegram.",
+    "unset": "Send failed: TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not set.",
+    "bad_run": "Send failed: unknown or invalid run.",
+    "missing": "Send failed: run folder not found.",
+    "no_desk": "Send failed: no desk.json for this run.",
+    "api": "Send failed: Telegram API or network error.",
+}
 
 
 def _clean(value: Any) -> str:
@@ -62,9 +72,21 @@ def config_status() -> dict[str, bool]:
 
 
 def _scrub(detail: str, token: str) -> str:
-    if token and token in detail:
-        return detail.replace(token, "***")
-    return detail
+    out = detail
+    if token:
+        for piece in {token, quote(token, safe="")}:
+            if piece and piece in out:
+                out = out.replace(piece, "***")
+    return out
+
+
+def fit_message(text: str) -> str:
+    """Clamp to Telegram ``sendMessage`` text limit."""
+    if len(text) <= MAX_MESSAGE_LEN:
+        return text
+    marker = "\n…(truncated)"
+    keep = MAX_MESSAGE_LEN - len(marker)
+    return text[:keep] + marker
 
 
 def send_brief(text: str) -> dict[str, Any]:
@@ -73,11 +95,12 @@ def send_brief(text: str) -> dict[str, Any]:
     chat_id = (os.getenv(_CHAT_ENV) or "").strip()
     if not token or not chat_id:
         return {"ok": False, "detail": "TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not set"}
+    body = fit_message(text)
     url = f"https://api.telegram.org/bot{token}/sendMessage"
     try:
         resp = requests.post(
             url,
-            data={"chat_id": chat_id, "text": text},
+            data={"chat_id": chat_id, "text": body},
             timeout=SEND_TIMEOUT,
         )
         resp.raise_for_status()
@@ -88,3 +111,26 @@ def send_brief(text: str) -> dict[str, Any]:
         return {"ok": True, "detail": "sent"}
     except Exception as exc:  # noqa: BLE001 - returned to operator, never raised with secrets
         return {"ok": False, "detail": _scrub(str(exc), token)}
+
+
+def notice_code(result: dict[str, Any]) -> str:
+    """Map a send result to a safe dashboard notice code (no secrets)."""
+    if result.get("ok"):
+        return "ok"
+    detail = str(result.get("detail") or "").lower()
+    if "not set" in detail:
+        return "unset"
+    if "invalid" in detail or "unknown" in detail:
+        return "bad_run"
+    if "not found" in detail:
+        return "missing"
+    if "desk.json" in detail:
+        return "no_desk"
+    return "api"
+
+
+def notice_text(code: str | None) -> str | None:
+    """Human notice for a ``tg=`` query code."""
+    if not code:
+        return None
+    return _NOTICE.get(code)

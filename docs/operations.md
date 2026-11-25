@@ -11,12 +11,14 @@ cp .env.example .env    # then fill in keys locally
 trade-researcher --check
 ```
 
+Optional Telegram brief: set `TELEGRAM_BOT_TOKEN` (BotFather) and `TELEGRAM_CHAT_ID` (your DM or private group), open the **Telegram** tab on the desk, preview a run, then Send. Values are never shown in the UI — only set / not set.
+
 | Command | What it does |
 |---|---|
 | `trade-researcher NVDA,PLTR` | Full desk on those tickers |
 | `trade-researcher` | One scan, then a full desk on the best names (default `--top 5`; `--deep` is an alias) |
 | `trade-researcher --watch` | Keep scanning until stopped |
-| `trade-researcher --dashboard` or `datalish` | Local desk at http://127.0.0.1:8787/dashboard — tabs **Runs** (`?tab=runs`), **Track record** (`?tab=track`), and **Full detail** (`?tab=detail` or http://127.0.0.1:8787/detail); board/workspace from `desk.json`; Track from `track/calls.jsonl` + `track/followed.json`; Full detail is the date → run folder → file tree (`summary.md`, `report.html`, ticker files, JSON) with on-disk paths. Legacy `/trade-researcher` still opens the desk. |
+| `trade-researcher --dashboard` or `datalish` | Local desk at http://127.0.0.1:8787/dashboard — tabs **Runs** (`?tab=runs`), **Track record** (`?tab=track`), **Full detail** (`?tab=detail` or http://127.0.0.1:8787/detail), and **Telegram** (`?tab=telegram`); board/workspace from `desk.json`; Track from `track/calls.jsonl` + `track/followed.json`; Full detail is the date → run folder → file tree; Telegram shows config status + brief preview and optional Send. Legacy `/trade-researcher` still opens the desk. |
 | `trade-researcher --install-schedule` | Write a LaunchAgent for one scan at 7:00, 9:00, and 2:15 PM America/Denver, Monday through Friday. A start more than 20 minutes late is recorded as missed and does not scan. |
 | `trade-researcher --review` | Score saved calls against later prices |
 | `pytest` | Offline suite. Network calls are refused. |

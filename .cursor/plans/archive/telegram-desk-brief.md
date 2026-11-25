@@ -50,3 +50,7 @@ Covered by spec table. Implementation: scrub token from exceptions; timeout on e
 ## Notes
 
 Auto-send after scan and inbound commands are out of scope (later). Do not commit `temporal-desk-orchestration.md` on this branch.
+
+## Status
+
+Done 2026-11-24. Shipped.
