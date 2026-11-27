@@ -81,15 +81,12 @@ details.story-section .street-box,details.story-section .social{border:0;padding
 .card{display:none;margin:12px 0}
 body.show-detail #board-view{display:none}body.show-detail #detail-view{display:block}
 body.show-detail .card.is-open{display:block}
-.card.is-open .full{display:none}
-.card.is-open.show-full .full{display:block}
-.card.is-open.show-full .judgment{display:none}
-.judgment .ticker-call{font-family:var(--font-call);font-size:22px;font-weight:650;line-height:1.1;margin:18px 0 0;color:var(--ink)}
-.judgment .verdict{font-family:var(--font-call);font-size:32px;font-weight:650;line-height:1.15;margin:2px 0 4px;color:var(--ink)}
+.card.is-open .full{display:block}
+.call-marks .verdict{font-family:var(--font-ui);font-size:15px;font-weight:650;margin:0;color:var(--ink)}
+.call-marks .expect,.call-marks .target{font-size:14px;color:var(--ink-muted);margin:4px 0}
 button{font:inherit;font-size:14px;padding:7px 12px;border:1px solid var(--line);
 border-radius:var(--radius);background:var(--card);color:var(--ink);cursor:pointer}
 button:hover{border-color:var(--up)}
-.judgment button{margin:14px 8px 0 0}
 details.appendix{margin:28px 0 8px;border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;
 background:var(--card)}details.appendix>summary{font-weight:600;color:var(--ink);list-style:none}
 details.appendix>summary::-webkit-details-marker{display:none}
@@ -211,6 +208,34 @@ def apply_embed_layout(html: str) -> str:
     return out
 
 
+_CHAPTER_NAV_JS = """
+    function markChapter(card, nav){
+      if(!card) return;
+      card.querySelectorAll('.card-nav [data-nav]').forEach(function(btn){
+        var n=btn.getAttribute('data-nav');
+        btn.classList.toggle('is-active', n===nav);
+      });
+    }
+    function chapterSpy(){
+      var names=['decision','evidence','chatter','price'];
+      var nodes=[];
+      names.forEach(function(n){
+        document.querySelectorAll('[data-chapter="'+n+'"]').forEach(function(el){ nodes.push(el); });
+      });
+      if(!nodes.length || !window.IntersectionObserver) return;
+      var obs=new IntersectionObserver(function(entries){
+        entries.forEach(function(en){
+          if(!en.isIntersecting) return;
+          var ch=en.target.getAttribute('data-chapter');
+          var card=en.target.closest('.card');
+          if(!card || !card.classList.contains('is-open')) return;
+          markChapter(card, ch);
+        });
+      }, {rootMargin:'-20% 0px -55% 0px', threshold:0});
+      nodes.forEach(function(n){ obs.observe(n); });
+    }
+"""
+
 _CHART_JS = """
 document.querySelectorAll('.chart[data-points]').forEach(function(box){
   var pts=JSON.parse(box.dataset.points),svg=box.querySelector('svg'),tip=box.querySelector('.tip'),
@@ -262,6 +287,7 @@ _JS = _CHART_JS + """
     var idx=order.indexOf(h);
     if(idx>=0) showAt(idx); else showBoard();
   }
+""" + _CHAPTER_NAV_JS + """
   document.addEventListener('DOMContentLoaded', function(){
     order=Array.prototype.map.call(document.querySelectorAll('.card[id]'), function(c){return c.id});
     document.querySelectorAll('tr.pick[data-ticker]').forEach(function(tr){
@@ -276,46 +302,13 @@ _JS = _CHART_JS + """
       if(nav==='board') showBoard();
       else if(nav==='prev') showAt(i<=0?order.length-1:i-1);
       else if(nav==='next') showAt(i<0?0:i+1);
-      else if(nav==='card'){
-        var open=b.closest('.card'); if(open) open.classList.add('show-full');
-        window.scrollTo(0,0);
-      }
-      else if(nav==='judgment'){
-        var back=b.closest('.card'); if(back) back.classList.remove('show-full');
-        window.scrollTo(0,0);
-      }
       else if(nav==='decision'||nav==='evidence'||nav==='chatter'||nav==='price'){
         var card=b.closest('.card');
         var target=card&&document.getElementById(card.id+'-'+nav);
-        if(card){
-          card.querySelectorAll('.card-nav [data-nav]').forEach(function(btn){
-            btn.classList.toggle('is-active', btn.getAttribute('data-nav')===nav);
-          });
-        }
+        markChapter(card, nav);
         if(target) target.scrollIntoView({block:'start'});
       }
     });
-    function chapterSpy(){
-      var names=['decision','evidence','chatter','price'];
-      var nodes=[];
-      names.forEach(function(n){
-        document.querySelectorAll('[data-chapter="'+n+'"]').forEach(function(el){ nodes.push(el); });
-      });
-      if(!nodes.length || !window.IntersectionObserver) return;
-      var obs=new IntersectionObserver(function(entries){
-        entries.forEach(function(en){
-          if(!en.isIntersecting) return;
-          var ch=en.target.getAttribute('data-chapter');
-          var card=en.target.closest('.card');
-          if(!card || !card.classList.contains('is-open')) return;
-          card.querySelectorAll('.card-nav [data-nav]').forEach(function(btn){
-            var n=btn.getAttribute('data-nav');
-            btn.classList.toggle('is-active', n===ch);
-          });
-        });
-      }, {rootMargin:'-20% 0px -55% 0px', threshold:0});
-      nodes.forEach(function(n){ obs.observe(n); });
-    }
     chapterSpy();
     window.addEventListener('hashchange', fromHash);
     fromHash();
@@ -704,10 +697,14 @@ def _hype_box(dec) -> str:
 
 
 def _related_strip(dec, ticker: str = "") -> str:
-    rel = getattr(dec, "related", None) or {}
-    if not rel:
-        from trade_researcher.dataflows.sources.street import related_links
-        rel = related_links(ticker)
+    """Click-outs under the call. Prefer full related_links; overlay any dec.related URLs."""
+    from trade_researcher.dataflows.sources.street import related_links
+    rel: dict = {}
+    if ticker:
+        rel.update(related_links(ticker))
+    rel.update(getattr(dec, "related", None) or {})
+    if not rel and not ticker:
+        return ""
     order = (("stocktwits", "StockTwits"), ("reddit", "Reddit"), ("apewisdom", "ApeWisdom"),
              ("x_search", "X search"), ("yahoo", "Yahoo analysis"))
     parts = [_link(rel[k], label) for k, label in order if rel.get(k)]
@@ -734,11 +731,11 @@ def _top_threads(dec) -> str:
             f'<ul class="list small">{"".join(items)}</ul>')
 
 
-def _where_talked(dec, ticker: str = "") -> str:
-    """Loudness: platforms (intensity ticks, boards in ApeWisdom sample) + threads + related."""
+def _where_talked(dec, ticker: str = "", *, include_related: bool = False) -> str:
+    """Loudness: platforms + threads. Related lives under the call (R2); optional here."""
     plats = _platforms_table(dec)
     threads = _top_threads(dec)
-    related = _related_strip(dec, ticker)
+    related = _related_strip(dec, ticker) if include_related else ""
     if not (plats or threads or related):
         return ""
     short = getattr(dec, "hype_short", "Quiet")
@@ -1421,7 +1418,7 @@ def _signals_html(dossier) -> str:
         f' <span class="small muted">({escape(s.evidence)})</span></li>'
         for s in signals
     )
-    return _story_section("Code signals", f'<ul class="list small">{rows}</ul>')
+    return _story_section("Code signals", f'<ul class="list small">{rows}</ul>', open_=False)
 
 
 def _prose_block(title: str, text: str, *, open_: bool = True, limit: int = 4000) -> str:
@@ -1437,7 +1434,7 @@ def _prose_block(title: str, text: str, *, open_: bool = True, limit: int = 4000
 
 def _debate_html(state: dict | None) -> str:
     hist = ((state or {}).get("debate") or {}).get("history") or ""
-    return _prose_block("Bull / Bear debate", hist, open_=True)
+    return _prose_block("Bull / Bear debate", hist, open_=False)
 
 
 def _radar_findings_html(state: dict | None) -> str:
@@ -1447,30 +1444,20 @@ def _radar_findings_html(state: dict | None) -> str:
     )
 
 
-def _judgment_html(dec, headline: str, ticker: str = "") -> str:
-    """Go only for Setup. Gates, headline, and the about-two-week target. No longer horizons."""
+def _call_quiet_marks(dec, headline: str) -> str:
+    """Go/No, usable line, headline expect, and ~2w target — quiet marks under the call."""
     verdict = "Go" if getattr(dec, "action", "") == "Setup" else "No"
     usable = dec.usable_text() if hasattr(dec, "usable_text") else dec.chance_text()
-    rows = []
-    for g in getattr(dec, "gates", None) or []:
-        rows.append(f'<div class="gate"><b>{escape(g.name)}</b> {g.mark} {escape(g.detail)}</div>')
-    gates = f'<div class="checks">{"".join(rows)}</div>' if rows else ""
     text = (headline or "").strip()
     expect = escape(text) if text else "—"
     target = dec.target_text() if hasattr(dec, "target_text") else "—"
     return (
-        f'<section class="judgment">'
-        f'<p class="ticker-call">{escape(ticker)}</p>'
+        f'<div class="call-marks">'
         f'<p class="verdict">{verdict}</p>'
-        f'<p>{escape(usable)}</p>'
-        f'{gates}'
+        f'<p class="small muted">{escape(usable)}</p>'
         f'<p class="expect">{expect}</p>'
         f'<p class="target">{escape(target)}</p>'
-        f'<button type="button" data-nav="board">← Board</button>'
-        f'<button type="button" data-nav="prev">Previous</button>'
-        f'<button type="button" data-nav="next">Next</button>'
-        f'<button type="button" data-nav="card">Full card</button>'
-        f'</section>'
+        f'</div>'
     )
 
 
@@ -1489,11 +1476,9 @@ def card_html(r, rank: int, *, run_settings: dict | None = None) -> str:
     horizons = ", ".join(
         f"{label} {escape(_horizon_target(dec, sessions))}"
         for label, sessions in (("~2w", 10), ("~2m", 42), ("~6m", 126)))
-    kill = _invalidation_line(card, dec)
     prov = _provenance_strip_html(run_settings)
     return f"""
 <article class="card" id="{tid}">
-  {_judgment_html(dec, card.headline, r.ticker)}
   <div class="full">
   {_card_nav(r.ticker)}
   <div class="card-story researcher-points">
@@ -1501,39 +1486,36 @@ def card_html(r, rank: int, *, run_settings: dict | None = None) -> str:
     <span class="p">{close} <span class="small muted">{day}</span></span></div>
   {prov}
   <section class="card-sec" data-sec="call">
-    <h2 class="sec-label">Call</h2>
-    <div id="{tid}-decision" class="jump" data-chapter="decision">{decision_box(dec, card, include_kill=False)}</div>
+    <div id="{tid}-decision" class="jump" data-chapter="decision">{decision_box(dec, card, include_kill=True)}</div>
+    {_call_quiet_marks(dec, card.headline)}
+    {_related_strip(dec, r.ticker)}
   </section>
   <section class="card-sec" data-sec="why">
-    <h2 class="sec-label">Why</h2>
     {headline}{radar}
     {_call_narrative_html(card)}
     {_statements_block(dec)}
     {_why_against(dec)}
+  </section>
+  <section class="card-sec" data-sec="watch">
+    {_watch_kill_list(card, "")}
+  </section>
+  <section class="card-sec" data-sec="evidence">
+    <div class="grid2">
+      <div id="{tid}-evidence" class="jump" data-chapter="evidence">{_story_section("How solid is the evidence?", _checks(card), open_=False)}{_data_gaps_html(d)}</div>
+      <div>{_story_section("When it showed up (Mountain Time)", _timeline(card), open_=False)}</div>
+    </div>
+  </section>
+  <section class="card-sec" data-sec="chatter">
+    {_story_section("Street view", _street_block(dec), open_=False)}
+    <div id="{tid}-chatter" class="jump" data-chapter="chatter">{_sources_and_talk(dec, r.verification, r.ticker)}</div>
+    {_massive_rail(d, setup=getattr(dec, "setup", "") or "", p_up=getattr(dec, "p_up", None),
+                   bias=getattr(dec, "bias", "") or "")}
     {_debate_html(r.state)}
     {_signals_html(d)}
     {_radar_findings_html(r.state)}
   </section>
-  <section class="card-sec" data-sec="watch">
-    <h2 class="sec-label">Watch / kill</h2>
-    {_watch_kill_list(card, kill)}
-  </section>
-  <section class="card-sec" data-sec="evidence">
-    <h2 class="sec-label">Evidence / gaps</h2>
-    <div class="grid2">
-      <div id="{tid}-evidence" class="jump" data-chapter="evidence">{_story_section("How solid is the evidence?", _checks(card))}{_data_gaps_html(d)}</div>
-      <div>{_story_section("When it showed up (Mountain Time)", _timeline(card))}</div>
-    </div>
-  </section>
-  <section class="card-sec" data-sec="chatter">
-    <h2 class="sec-label">Chatter / Massive</h2>
-    {_story_section("Street view", _street_block(dec))}
-    <div id="{tid}-chatter" class="jump" data-chapter="chatter">{_sources_and_talk(dec, r.verification, r.ticker)}</div>
-    {_massive_rail(d, setup=getattr(dec, "setup", "") or "", p_up=getattr(dec, "p_up", None),
-                   bias=getattr(dec, "bias", "") or "")}
-  </section>
   <section class="card-sec" data-sec="price">
-    <h2 id="{tid}-price" class="jump sec-label" data-chapter="price">What the price has done</h2>
+    <h2 id="{tid}-price" class="jump" data-chapter="price">What the price has done</h2>
     <p class="horizon-targets">{horizons}</p>
     <p class="small muted">{escape(moved)}</p>{price_chart(d.history, card.timeline)}
     {_paths_and_base_rate(r, card, k, price, dec)}
@@ -1573,7 +1555,7 @@ def _ticker_filename(ticker: str) -> str:
     return f"{safe_ticker_component(ticker)}.html"
 
 
-_TICKER_PAGE_JS = _CHART_JS + """
+_TICKER_PAGE_JS = _CHART_JS + _CHAPTER_NAV_JS + """
 document.addEventListener('DOMContentLoaded', function(){
   function isEmbed(){
     return new URLSearchParams(location.search).get('embed')==='1'
@@ -1626,13 +1608,13 @@ document.addEventListener('DOMContentLoaded', function(){
       location.href=document.body.dataset.next; return;
     }
     var card=b.closest('.card');
-    if(nav==='card' && card){ card.classList.add('show-full'); window.scrollTo(0,0); }
-    else if(nav==='judgment' && card){ card.classList.remove('show-full'); window.scrollTo(0,0); }
-    else if(nav==='decision'||nav==='evidence'||nav==='chatter'||nav==='price'){
+    if(nav==='decision'||nav==='evidence'||nav==='chatter'||nav==='price'){
       var target=card&&document.getElementById(card.id+'-'+nav);
+      markChapter(card, nav);
       if(target) target.scrollIntoView({block:'start'});
     }
   });
+  chapterSpy();
 });
 """
 
@@ -1770,7 +1752,7 @@ def render(results, as_of: str, screened: list[tuple[str, str, str]] | None = No
 <title>Trade Researcher {escape(as_of)}</title>
 <style>{_CSS}</style></head><body><main>
 <h1>As of {escape(as_of)}</h1>
-<p class="muted">Strongest catalyst call first. Click a row for Go or No. Full card opens the rest (Board / Previous / Next, or jump to Decision, Evidence, Chatter, and Price).
+<p class="muted">Strongest catalyst call first. Click a row for the call-first card (Board / Previous / Next, or jump to Decision, Evidence, Chatter, and Price).
 Decision = Bias / Action (stance from ~2w/~2m horizons; Action is tradability now: Setup / Wait / Crowded / No edge).
 ~2w / ~2m / ~6m targets are on the card: where similar weeks usually landed (not the Street target).
 Times are Mountain. Research signal, not advice.</p>
