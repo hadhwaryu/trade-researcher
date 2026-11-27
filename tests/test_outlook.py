@@ -630,8 +630,11 @@ def test_a_source_with_no_data_has_no_direction():
 
 
 def _judgment(page: str) -> str:
-    start = page.index('class="judgment"')
-    return page[start:page.index('class="full"', start)]
+    """Call-first lead: quiet Go/No marks + decision through Related (no judgment splash)."""
+    art = page[page.index('<article class="card"'):page.index("</article>") + len("</article>")]
+    if '<details class="story-section"' in art:
+        return art[: art.index('<details class="story-section"')]
+    return art
 
 
 def _judged(action: str, *, gates=None, headline=None, clear_target: bool = False):
@@ -666,13 +669,13 @@ def test_judgment_lists_the_three_gates_or_none():
     page, dec = _judged("Setup")
     block = _judgment(page)
     assert [g.name for g in dec.gates] == ["Chance", "Evidence", "Sources"]
-    assert block.count('class="gate"') == 3
+    assert block.count('class="gate ') == 3
     for g in dec.gates:
         assert g.name in block and g.mark in block
     flat, _ = _judged("No edge", gates=[])
     none = _judgment(flat)
     assert ">No<" in none
-    assert 'class="gate"' not in none
+    assert 'class="gate ' not in none
     assert ">Chance<" not in none
 
 
@@ -692,14 +695,14 @@ def test_judgment_expects_the_headline_and_two_week_target():
 
 
 def test_row_opens_the_full_card_by_default():
+    from trade_researcher.desk import html_report
     from trade_researcher.desk.html_report import render
 
     page = render([_result()], "2026-10-06")
-    assert ".show-full .full{display:block}" in page
-    show_at = page.split("function showAt", 1)[1].split("function fromHash", 1)[0]
-    # Selected card opens full; others drop show-full.
-    assert "add('show-full')" in show_at
-    assert "remove('show-full')" in show_at
+    # Call-first: the story surface is always shown when the card is open.
+    css = html_report._CSS
+    assert ".card.is-open .full{display:block}" in css.replace("\n", "")
+    assert ".card.is-open .full{display:none}" not in css.replace("\n", "")
     full = page[page.index('class="full"'):]
     assert "horizon-targets" in full and "~2m" in full and "~6m" in full
 
