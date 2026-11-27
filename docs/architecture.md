@@ -45,6 +45,8 @@ flowchart LR
 | `trade_researcher/desk/html_report.py` | The HTML card and the per-ticker page |
 | `trade_researcher/desk/desk_home.py` | `desk.json` builders and command-board / ticker-workspace HTML |
 | `trade_researcher/desk/watchlist.py` | Personal watchlist file load and batch merge |
+| `trade_researcher/desk/dashboard.py` | Localhost desk shell (stdlib HTTP server; board + workspace from `desk.json`; Telegram tab) |
+| `trade_researcher/desk/telegram.py` | One-way Telegram brief format, config status, `sendMessage` |
 | `trade_researcher/desk/dashboard.py` | Localhost desk shell (stdlib HTTP server; board + workspace from `desk.json`; `POST /api/report-ask`) |
 | `trade_researcher/desk/report_ask.py` | Allowlisted run-file context + quick LLM answer for the Ask panel |
 | `trade_researcher/desk/track.py` | Saved calls and later scorecard |
@@ -67,6 +69,7 @@ flowchart LR
 | SEC EDGAR | Filings, revenue; client identification | `SEC_EDGAR_USER_AGENT` |
 | StockTwits, Yahoo, Wikipedia, Wikidata, App Store, Polymarket, ApeWisdom, Truth Social archive | Keyless sources | none |
 | Local paths | Reports, cache, brand-page overrides | `CATALYST_RESULTS_DIR`, `CATALYST_CACHE_DIR`, `CATALYST_BRANDS_FILE` |
+| Telegram Bot API | Optional one-way desk brief from the Telegram tab | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` |
 
 Model choice and timeouts are `CATALYST_LLM_PROVIDER`, `CATALYST_QUICK_THINK_LLM`, `CATALYST_DEEP_THINK_LLM`, `CATALYST_LLM_TIMEOUT`, and the other `CATALYST_*` keys in `default_config.py`.
 
@@ -90,6 +93,7 @@ No code moves in this list. Each step is its own Plan → Build → /ship, and n
 
 Confirmed 2026-10-08; desk home added 2026-11-21; interactive desk 2026-11-21; desk visual 2026-11-21; auto-scan top-N 2026-11-21; one-decision report 2026-11-21; renamed Trade Researcher 2026-11-21.
 
+- 2026-11-24 · Telegram desk brief: format board rows into a compact message; dashboard Telegram tab shows config booleans + preview; POST send via Bot API (`requests`, timeout, 4096 clamp) · Alternative: auto-send after every scan / inbound commands (deferred) · Spec: `docs/features/telegram-desk-brief.md`.
 - 2026-11-25 · Chrome desk embed fill: ticker iframe uses `desk-embed` flex height (not the 150px bare-iframe default); `?embed=1` marks `html.embed` and lifts `main` / `.card-story` max-width (serve-time rewrite for stamped cards) · Alternative: `min-height: 62vh` only · Hotfix on `fix/desk-embed-iframe-height`.
 - 2026-11-25 · Report ask: ticker pane gets an Ask strip; `POST /api/report-ask` answers from allowlisted run files via the quick LLM (default DeepSeek); no vendor refetch; chance/bias/action unchanged · Alternative: free-web agent or desk.json-only context · Spec: `docs/features/report-ask.md`.
 - 2026-11-24 · Temporal Phase 1: durable `DeskRunWorkflow` (collect → LangGraph → write) + `SlotScanWorkflow` / Denver schedule specs + watch handoff; LangGraph and chance/bias/action stay inside activities; old try/catch kept under `HUMAN TEMPORAL:` comments · Spec: `docs/features/temporal-desk-orchestration.md`.
