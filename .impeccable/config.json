@@ -1,0 +1,18 @@
+{
+  "buildPath": "code",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          ".impeccable/review/desk-redesign.html"
+        ],
+        "createdAt": "2026-11-27T20:52:29.687Z",
+        "reason": "synthetic finish-review fixture: page embeds product CSS with dense Operate desk steps; not a shipping surface"
+      }
+    ]
+  }
+}

@@ -725,17 +725,21 @@ def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "") -> str
     bias = _escape(row.get("bias") or "—")
     action = _escape(row.get("action") or "—")
     setup = _escape(row.get("decision") or "—")
+    kill_line = (
+        f'<li class="kill-line"><b>Invalidated if</b> {kill_text}</li>'
+        if kill else
+        '<li class="kill-line muted">No kill line on this call.</li>'
+    )
     call_html = (
         f'<section class="workspace-call workspace-judgment">'
-        f'<h2>Call</h2>'
-        f'<p class="ticker-call">{_escape(ticker)}</p>'
+        f'<h2 class="ticker-call">{_escape(ticker)}</h2>'
         f'<p class="decision setup">{setup}</p>'
         f'<ul>'
-        f'<li class="call-metrics">'
+        f'<li class="call-metrics call-highlight">'
         f'<span class="m">chance {chance}</span>'
         f'<span class="m">bias {bias}</span>'
         f'<span class="m">action {action}</span></li>'
-        f'<li class="kill-line">{kill_text}</li>'
+        f'{kill_line}'
         f'</ul></section>'
     )
     why_items = [f'<li class="expect">{why_text}</li>']
@@ -747,9 +751,14 @@ def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "") -> str
         f'<section class="workspace-why"><h2>Why</h2>'
         f'<ul>{"".join(why_items)}</ul></section>'
     )
+    watch_kill = (
+        f'<li class="kill-line"><b>Invalidated if</b> {kill_text}</li>'
+        if kill else
+        '<li class="kill-line muted">No kill line on this call.</li>'
+    )
     watch_html = (
         f'<section class="workspace-watch"><h2>Watch / kill</h2>'
-        f'<ul><li class="kill-line">{kill_text}</li></ul></section>'
+        f'<ul>{watch_kill}</ul></section>'
     )
     gaps_section = (
         f'<section class="workspace-gaps gaps"><h2>Gaps</h2>{gaps_html}</section>'

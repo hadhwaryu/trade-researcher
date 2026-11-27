@@ -244,3 +244,74 @@ def test_hairline_low_radius_no_pill_hero():
     assert ".pill{display:inline-block;border-radius:999px" not in report.replace(" ", "") or (
         "border-radius:var(--radius)" in report
     )
+
+
+def test_call_metrics_are_highlighted():
+    """desk-redesign R2: chance/bias/action sit in a highlighted call-metrics row."""
+    desk = desk_home.build([_result()])
+    html = desk_home.render_detail(desk, "PCVX")
+    assert 'class="call-metrics call-highlight"' in html or 'class="call-highlight call-metrics"' in html
+    assert "<h2>Call</h2>" not in html
+    assert 'class="ticker-call"' in html
+    assert "<b>Invalidated if</b>" in html
+    assert "close above $72" in html
+    shell = re.sub(r"\s+", "", _shell_css())
+    report = re.sub(r"\s+", "", html_report._CSS)
+    for css in (shell, report):
+        assert ".call-highlight{" in css or ".call-metrics.call-highlight{" in css
+        assert "border:" in css[css.index("call-highlight"):css.index("call-highlight") + 180]
+
+
+def test_chart_labels_are_plain_sentence_case():
+    """desk-redesign R3: chart caption names closing price, story day, and volume plainly."""
+    from datetime import date
+
+    hist = [(date(2026, 9, i).isoformat(), 10.0 + i, 1_000_000 + i * 1000) for i in range(1, 12)]
+    chart = html_report.price_chart(hist, [])
+    assert "Closing price" in chart
+    assert "Story day" in chart or "story day" in chart
+    assert "Volume" in chart
+    assert "Line: closing price" not in chart
+    assert "Welcome" not in chart
+    assert "overview" not in chart.lower()
+
+
+def test_price_chart_has_path_axes_volume_and_gap():
+    """desk-redesign R4: path, axes, volume chart, story marks; gap when history is thin."""
+    from datetime import date
+
+    assert "chart-gap" in html_report.price_chart([], [])
+    assert "No price history" in html_report.price_chart([(date(2026, 9, 1).isoformat(), 10.0, 1)], [])
+
+    hist = [(date(2026, 9, i).isoformat(), 10.0 + i * 0.5, 1_000_000 + i * 10_000) for i in range(1, 20)]
+    chart = html_report.price_chart(hist, [])
+    assert 'class="price-chart"' in chart or "class='price-chart'" in chart
+    assert 'class="volume-chart"' in chart or "class='volume-chart'" in chart
+    assert 'class="chart"' in chart and "data-points=" in chart
+    assert "<path " in chart and 'stroke="var(--up)"' in chart or 'stroke="var(--blue)"' in chart
+    assert "$" in chart  # axis dollar labels
+    assert re.search(r"<text[^>]*>\d{2}-\d{2}</text>", chart) or re.search(r"<text[^>]*>\d{2}/\d{2}</text>", chart) or "09-" in chart
+    assert 'role="img"' in chart
+    assert "aria-label=" in chart
+
+
+def test_price_chart_tip_events_are_escaped():
+    """desk-redesign R8: story text in chart tip data is HTML-escaped."""
+    from datetime import date, datetime
+
+    from trade_researcher.desk.outlook import Moment
+
+    hist = [(date(2026, 9, i).isoformat(), 10.0 + i, 1_000_000) for i in range(1, 12)]
+    moments = [
+        Moment(
+            at=datetime(2026, 9, 5, 12, 0),
+            timed=False,
+            kind="media",
+            source="Wire",
+            text='<b onclick="x">boom</b>',
+        )
+    ]
+    chart = html_report.price_chart(hist, moments)
+    assert "<b onclick" not in chart
+    assert "&lt;b" in chart or "\\u003cb" in chart or "&lt;b onclick" in chart
+    assert 'class="story-mark"' in chart
