@@ -1,12 +1,12 @@
 """Localhost dashboard for Trade Researcher reports.
 
 Serves ``http://127.0.0.1:8787/dashboard`` (default): tabs Runs | Track record |
-Full detail. Runs: two-pane desk (run list + signal board / ticker workspace from
-``desk.json``). Full detail (also ``/detail``): date → run folder → file tree for
-every saved report. Full card via ``report.html``. Legacy paths
-``/trade-researcher``, ``/datalish``, ``/catalyst-desk`` still open the desk.
-No extra packages — stdlib ``http.server`` only. The ``datalish`` console script
-is a thin alias.
+Full detail | Telegram. Runs: two-pane desk (run list + signal board / ticker
+workspace from ``desk.json``). Full detail (also ``/detail``): date → run folder
+→ file tree. Telegram: config status + brief preview + optional POST send.
+Full card via ``report.html``. Legacy paths ``/trade-researcher``, ``/datalish``,
+``/catalyst-desk`` still open the desk. No extra packages — stdlib
+``http.server`` only. The ``datalish`` console script is a thin alias.
 """
 
 from __future__ import annotations
@@ -393,11 +393,13 @@ def _run_file_label(name: str) -> str:
 
 
 def _normalize_tab(tab: str | None) -> str:
-    """Only ``runs``, ``track``, and ``detail`` are real tabs; anything else → Runs."""
+    """Only ``runs``, ``track``, ``detail``, and ``telegram`` are real tabs; else → Runs."""
     if tab == "track":
         return "track"
     if tab == "detail":
         return "detail"
+    if tab == "telegram":
+        return "telegram"
     return "runs"
 
 
@@ -405,13 +407,95 @@ def _shell_tabs_html(*, active: str) -> str:
     runs_on = " active" if active == "runs" else ""
     track_on = " active" if active == "track" else ""
     detail_on = " active" if active == "detail" else ""
+    telegram_on = " active" if active == "telegram" else ""
     return (
         f'<nav class="shell-tabs" aria-label="Desk sections">'
         f'<a class="tab{runs_on}" data-tab="runs" href="{DASHBOARD_PATH}?tab=runs">Runs</a>'
         f'<a class="tab{track_on}" data-tab="track" href="{DASHBOARD_PATH}?tab=track">'
         f'Track record</a>'
         f'<a class="tab{detail_on}" data-tab="detail" href="{DASHBOARD_PATH}?tab=detail">'
-        f'Full detail</a></nav>'
+        f'Full detail</a>'
+        f'<a class="tab{telegram_on}" data-tab="telegram" href="{DASHBOARD_PATH}?tab=telegram">'
+        f'Telegram</a></nav>'
+    )
+
+
+def telegram_send_run(root: Path | None, run_id: str | None) -> dict:
+    """Load ``desk.json`` for ``run_id`` and send the brief. Never takes secrets as args."""
+    from trade_researcher.desk import telegram as tg
+
+    if root is None or not run_id or parse_run_stamp(run_id) is None:
+        return {"ok": False, "detail": "Unknown or invalid run"}
+    folder = run_folder(root, run_id)
+    if folder is None:
+        return {"ok": False, "detail": "Run not found"}
+    from trade_researcher.desk import desk_home
+
+    desk = desk_home.load_desk(folder)
+    if not desk:
+        return {"ok": False, "detail": "No desk.json for this run"}
+    return tg.send_brief(tg.format_brief(desk))
+
+
+def _telegram_pane_html(*, root: Path | None, chosen: str | None,
+                        notice: str | None = None) -> str:
+    """Telegram tab: secret status (booleans), preview, optional send form."""
+    from trade_researcher.desk import telegram as tg
+
+    status = tg.config_status()
+    token_bit = "set" if status["token_set"] else "not set"
+    chat_bit = "set" if status["chat_id_set"] else "not set"
+    can_send = status["token_set"] and status["chat_id_set"]
+    desk = None
+    folder = run_folder(root, chosen) if root is not None and chosen else None
+    if folder is not None:
+        from trade_researcher.desk import desk_home
+        desk = desk_home.load_desk(folder)
+    if desk:
+        preview = tg.format_brief(desk)
+    elif chosen:
+        preview = "No board rows for this run (missing desk.json)."
+    else:
+        preview = "No run selected. Open Runs, pick a report, then return here."
+    notice_html = (
+        f'<p class="telegram-notice">{html.escape(notice)}</p>' if notice else ""
+    )
+    send_block = ""
+    if chosen and desk and can_send:
+        send_block = (
+            f'<form method="post" action="{DASHBOARD_PATH}" class="telegram-send">'
+            f'<input type="hidden" name="action" value="telegram_send">'
+            f'<input type="hidden" name="run" value="{html.escape(chosen, quote=True)}">'
+            f'<button type="submit">Send to Telegram</button></form>'
+        )
+    elif chosen and desk and not can_send:
+        send_block = (
+            '<p class="muted">Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in the environment '
+            "to enable Send.</p>"
+        )
+    runs_links = ""
+    if root is not None:
+        reported = [r for r in list_runs(root) if r.get("has_report")]
+        if reported:
+            bits = []
+            for item in reported[:12]:
+                bits.append(
+                    f'<a href="{DASHBOARD_PATH}?tab=telegram&amp;run={_quote_run(item["id"])}">'
+                    f'{_escape(item["label"])}</a>'
+                )
+            runs_links = '<p class="telegram-runs">Runs: ' + " · ".join(bits) + "</p>"
+    return (
+        f'<div class="telegram-pane">'
+        f'<h2>Telegram</h2>'
+        f'<p class="telegram-status">Bot token: <b>{token_bit}</b> · '
+        f'Chat ID: <b>{chat_bit}</b></p>'
+        f'{notice_html}'
+        f'{runs_links}'
+        f'<h3>Message preview</h3>'
+        f'<pre class="telegram-preview">{html.escape(preview)}</pre>'
+        f'{send_block}'
+        f'<p class="muted small">One-way brief from the saved board. Auto-send after scans comes later.</p>'
+        f'</div>'
     )
 
 
@@ -506,7 +590,7 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
            day: str | None = None, slots: list[dict] | None = None,
            selected_slot: str | None = None, root: Path | None = None,
            ticker: str | None = None, today: str | None = None,
-           tab: str | None = None) -> str:
+           tab: str | None = None, notice: str | None = None) -> str:
     del host, port  # URL lives in the address bar; keep the header human.
     active_tab = _normalize_tab(tab)
     if today is not None and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", today):
@@ -600,6 +684,8 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
         body_main = _track_pane_html(root=root)
     elif active_tab == "detail":
         body_main = _reports_tree_html(root=root, runs=runs)
+    elif active_tab == "telegram":
+        body_main = _telegram_pane_html(root=root, chosen=chosen, notice=notice)
     else:
         body_main = f"""<div class="desk">
   <aside class="runs-pane">
@@ -701,6 +787,27 @@ header .meta {{ color: var(--ink-muted); font-size: 1rem; }}
   font-size: 16px; font-weight: 650; margin: 24px 0 10px; color: var(--ink);
 }}
 .track-pane h2:first-child {{ margin-top: 0; }}
+.telegram-pane {{
+  flex: 1; overflow: auto; padding: 18px 22px 28px; max-width: 52rem;
+}}
+.telegram-pane h2 {{ margin: 0 0 10px; font-size: 1.25rem; }}
+.telegram-pane h3 {{ margin: 18px 0 8px; font-size: 1rem; }}
+.telegram-status {{ margin: 0 0 12px; }}
+.telegram-notice {{ margin: 0 0 12px; color: var(--ink); }}
+.telegram-runs {{ margin: 0 0 14px; font-size: 0.92rem; line-height: 1.5; }}
+.telegram-runs a {{ color: var(--up); }}
+.telegram-preview {{
+  margin: 0; padding: 12px 14px; background: var(--chip);
+  border: 1px solid var(--line); border-radius: 2px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px; white-space: pre-wrap; overflow-x: auto;
+}}
+.telegram-send {{ margin: 14px 0 8px; }}
+.telegram-send button {{
+  font: inherit; font-weight: 600; padding: 8px 14px;
+  border: 1px solid var(--line); background: var(--bg); cursor: pointer;
+}}
+.telegram-send button:hover {{ border-color: var(--ink); }}
 .track-board {{
   width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.4;
   table-layout: fixed;
@@ -995,6 +1102,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             super().log_message(fmt, *args)
 
     def do_POST(self) -> None:  # noqa: N802
+        """Follow/unfollow and Telegram send — POST only (never mutate/send on GET)."""
         """Follow/unfollow marks, or report-ask — POST only (never mutate on GET)."""
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
@@ -1009,13 +1117,22 @@ class DashboardHandler(BaseHTTPRequestHandler):
         form = parse_qs(raw)
         action = (form.get("action") or [""])[0]
         key = (form.get("key") or [""])[0]
+        run = (form.get("run") or [""])[0]
         from trade_researcher.desk import track as track_mod
 
-        if action == "follow" and key:
-            track_mod.set_followed(str(self.root), key, followed=True)
-        elif action == "unfollow" and key:
-            track_mod.set_followed(str(self.root), key, followed=False)
-        loc = f"{path}?tab=track"
+        if action == "telegram_send":
+            from trade_researcher.desk import telegram as tg
+
+            result = telegram_send_run(self.root, run or None)
+            loc = f"{path}?tab=telegram&tg={tg.notice_code(result)}"
+            if run and parse_run_stamp(run) is not None:
+                loc += f"&run={quote(run, safe='')}"
+        else:
+            if action == "follow" and key:
+                track_mod.set_followed(str(self.root), key, followed=True)
+            elif action == "unfollow" and key:
+                track_mod.set_followed(str(self.root), key, followed=False)
+            loc = f"{path}?tab=track"
         self.send_response(303)
         self.send_header("Location", loc)
         self.send_header("Content-Length", "0")
@@ -1076,13 +1193,17 @@ class DashboardHandler(BaseHTTPRequestHandler):
             selected_slot = (qs.get("slot") or [None])[0]
             ticker = (qs.get("ticker") or [None])[0]
             tab = (qs.get("tab") or [None])[0]
+            tg_flag = (qs.get("tg") or [None])[0]
+            from trade_researcher.desk import telegram as tg
+
+            notice = tg.notice_text(tg_flag)
             if path.rstrip("/") == DETAIL_PATH:
                 tab = "detail"
             from trade_researcher.desk.schedule import load_slots
             slots = load_slots(str(self.root))
             body = _shell(runs, selected, host=self.host, port=self.port, day=day, slots=slots,
                           selected_slot=selected_slot, root=self.root, ticker=ticker,
-                          tab=tab).encode("utf-8")
+                          tab=tab, notice=notice).encode("utf-8")
             self._send(200, "text/html; charset=utf-8", body)
             return
 
