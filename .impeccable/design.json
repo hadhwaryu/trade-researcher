@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-27T20:53:57Z",
+  "title": "Design System: Trade Researcher Desk",
+  "extensions": {
+    "colorMeta": {
+      "paper-ground": {
+        "role": "neutral",
+        "displayName": "Paper Ground",
+        "canonical": "#f3f2ee",
+        "tonalRamp": ["#1c1c1a", "#3a3a36", "#5c5b56", "#8a8983", "#b5b4ae", "#d4d3cd", "#e7e6e0", "#f3f2ee"]
+      },
+      "paper-card": {
+        "role": "neutral",
+        "displayName": "Paper Card",
+        "canonical": "#fffcf8",
+        "tonalRamp": ["#1a1a19", "#2e2e2c", "#4a4a46", "#7a7974", "#b0afa9", "#dcdbd5", "#f0ede8", "#fffcf8"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#141413",
+        "tonalRamp": ["#141413", "#2a2a28", "#3c3c39", "#5c5b56", "#8a8983", "#c8c7bc", "#e8e7e1", "#f4f3ee"]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "#3c3c39",
+        "tonalRamp": ["#1a1a18", "#2a2a28", "#3c3c39", "#5c5b56", "#8a8983", "#b0afa8", "#d4d3cd", "#ecebe6"]
+      },
+      "ink-quiet": {
+        "role": "neutral",
+        "displayName": "Ink Quiet",
+        "canonical": "#5c5b56",
+        "tonalRamp": ["#242420", "#3a3a36", "#5c5b56", "#7a7974", "#a4a398", "#c8c7bc", "#e0dfd8", "#f2f1ec"]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#d4d3cd",
+        "tonalRamp": ["#3a3a36", "#5c5b56", "#8a8983", "#aeadab", "#c4c3bd", "#d4d3cd", "#e7e6e0", "#f3f2ee"]
+      },
+      "chip-well": {
+        "role": "neutral",
+        "displayName": "Chip Well",
+        "canonical": "#e7e6e0",
+        "tonalRamp": ["#262624", "#3a3a36", "#5c5b56", "#8a8983", "#b5b4ae", "#d4d3cd", "#e7e6e0", "#f5f4ef"]
+      },
+      "up": {
+        "role": "secondary",
+        "displayName": "Up Blue",
+        "canonical": "#1f5fad",
+        "tonalRamp": ["#0c2748", "#143a6b", "#1f5fad", "#3a7bc4", "#6aa7ef", "#9bc4f5", "#b7d3f6", "#e8f1fb"]
+      },
+      "down": {
+        "role": "secondary",
+        "displayName": "Down Red",
+        "canonical": "#c62828",
+        "tonalRamp": ["#4a1010", "#7a1818", "#c62828", "#d94a4a", "#f08a88", "#f5b0ae", "#fad4d3", "#fceceb"]
+      },
+      "good": {
+        "role": "tertiary",
+        "displayName": "Good Green",
+        "canonical": "#0b6b0b",
+        "tonalRamp": ["#053605", "#084f08", "#0b6b0b", "#2a8f2a", "#6dcc6d", "#9fdc9f", "#c8ecc8", "#e8f7e8"]
+      },
+      "gap": {
+        "role": "tertiary",
+        "displayName": "Gap Ink",
+        "canonical": "#5c5b56",
+        "tonalRamp": ["#242420", "#3a3a36", "#5c5b56", "#7a7974", "#a4a398", "#c8c7bc", "#e0dfd8", "#f2f1ec"]
+      },
+      "brand": {
+        "role": "primary",
+        "displayName": "Brand Red",
+        "canonical": "#c62828",
+        "tonalRamp": ["#4a1010", "#7a1818", "#c62828", "#d94a4a", "#ef5350", "#f08a88", "#f5b0ae", "#fceceb"]
+      },
+      "volume": {
+        "role": "tertiary",
+        "displayName": "Volume Tint",
+        "canonical": "#b7d3f6",
+        "tonalRamp": ["#0c2748", "#1c5cab", "#3a7bc4", "#6aa7ef", "#9bc4f5", "#b7d3f6", "#d6e7fa", "#eef5fc"]
+      },
+      "paper-ground-dark": {
+        "role": "neutral",
+        "displayName": "Paper Ground Dark",
+        "canonical": "#121211",
+        "tonalRamp": ["#121211", "#1a1a19", "#262624", "#3a3a36", "#5c5b56", "#a4a398", "#c8c7bc", "#f4f3ee"]
+      },
+      "paper-card-dark": {
+        "role": "neutral",
+        "displayName": "Paper Card Dark",
+        "canonical": "#1a1a19",
+        "tonalRamp": ["#121211", "#1a1a19", "#262624", "#3a3a36", "#4a4a46", "#a4a398", "#c8c7bc", "#f4f3ee"]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Ink Dark",
+        "canonical": "#f4f3ee",
+        "tonalRamp": ["#121211", "#3a3a36", "#5c5b56", "#a4a398", "#c8c7bc", "#e0dfd8", "#f4f3ee", "#fffcf8"]
+      },
+      "ink-muted-dark": {
+        "role": "neutral",
+        "displayName": "Ink Muted Dark",
+        "canonical": "#c8c7bc",
+        "tonalRamp": ["#1a1a19", "#3a3a36", "#5c5b56", "#a4a398", "#c8c7bc", "#d8d7ce", "#e8e7e1", "#f4f3ee"]
+      },
+      "ink-quiet-dark": {
+        "role": "neutral",
+        "displayName": "Ink Quiet Dark",
+        "canonical": "#a4a398",
+        "tonalRamp": ["#1a1a19", "#3a3a36", "#5c5b56", "#7a7974", "#a4a398", "#c8c7bc", "#e0dfd8", "#f4f3ee"]
+      },
+      "hairline-dark": {
+        "role": "neutral",
+        "displayName": "Hairline Dark",
+        "canonical": "#3a3a36",
+        "tonalRamp": ["#121211", "#1a1a19", "#262624", "#3a3a36", "#4a4a46", "#5c5b56", "#a4a398", "#c8c7bc"]
+      },
+      "chip-well-dark": {
+        "role": "neutral",
+        "displayName": "Chip Well Dark",
+        "canonical": "#262624",
+        "tonalRamp": ["#121211", "#1a1a19", "#262624", "#3a3a36", "#4a4a46", "#5c5b56", "#a4a398", "#c8c7bc"]
+      },
+      "up-dark": {
+        "role": "secondary",
+        "displayName": "Up Blue Dark",
+        "canonical": "#6aa7ef",
+        "tonalRamp": ["#0c2748", "#1c5cab", "#1f5fad", "#3a7bc4", "#6aa7ef", "#9bc4f5", "#b7d3f6", "#e8f1fb"]
+      },
+      "down-dark": {
+        "role": "secondary",
+        "displayName": "Down Red Dark",
+        "canonical": "#f08a88",
+        "tonalRamp": ["#4a1010", "#7a1818", "#c62828", "#d94a4a", "#f08a88", "#f5b0ae", "#fad4d3", "#fceceb"]
+      },
+      "good-dark": {
+        "role": "tertiary",
+        "displayName": "Good Green Dark",
+        "canonical": "#6dcc6d",
+        "tonalRamp": ["#053605", "#084f08", "#0b6b0b", "#2a8f2a", "#6dcc6d", "#9fdc9f", "#c8ecc8", "#e8f7e8"]
+      },
+      "gap-dark": {
+        "role": "tertiary",
+        "displayName": "Gap Ink Dark",
+        "canonical": "#a4a398",
+        "tonalRamp": ["#1a1a19", "#3a3a36", "#5c5b56", "#7a7974", "#a4a398", "#c8c7bc", "#e0dfd8", "#f4f3ee"]
+      },
+      "brand-dark": {
+        "role": "primary",
+        "displayName": "Brand Red Dark",
+        "canonical": "#ef5350",
+        "tonalRamp": ["#4a1010", "#7a1818", "#c62828", "#d94a4a", "#ef5350", "#f08a88", "#f5b0ae", "#fceceb"]
+      },
+      "volume-dark": {
+        "role": "tertiary",
+        "displayName": "Volume Tint Dark",
+        "canonical": "#1c5cab",
+        "tonalRamp": ["#0c2748", "#143a6b", "#1c5cab", "#1f5fad", "#3a7bc4", "#6aa7ef", "#9bc4f5", "#b7d3f6"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Call Display",
+        "purpose": "Workspace ticker and card head/judgment — --font-call only."
+      },
+      "headline": {
+        "displayName": "Setup Headline",
+        "purpose": "Serif setup sentence under the ticker; max-width ~40rem."
+      },
+      "title": {
+        "displayName": "Section Title",
+        "purpose": "Shell and workspace h2 / board titles in UI sans."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default shell and card prose at 16px / 1.5."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Table headers, chip keys, tabs — sentence case, no tracking."
+      },
+      "mono": {
+        "displayName": "Decision Mono",
+        "purpose": "Chance, bias, action, prices, overview stats — tabular nums."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-tip",
+        "value": "0 2px 8px color-mix(in srgb, var(--ink) 12%, transparent)",
+        "purpose": "Chart tooltip only; dark theme uses 18% ink mix."
+      }
+    ],
+    "motion": [
+      {
+        "name": "press-opacity",
+        "value": "opacity .88 on :active",
+        "purpose": "Quiet press feedback on links, buttons, and shell tabs; disabled under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "desk-stack",
+        "value": "820px"
+      },
+      {
+        "name": "card-single",
+        "value": "720px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Hairline card/shell control — border only, no fill brand.",
+      "html": "<button type=\"button\" class=\"ds-btn-quiet\">Ask</button>",
+      "css": ".ds-btn-quiet { font-family: var(--font-ui, \"Avenir Next\", \"Helvetica Neue\", sans-serif); font-size: 14px; font-weight: 650; padding: 7px 12px; border: 1px solid var(--line, #d4d3cd); border-radius: var(--radius, 2px); background: var(--card, #fffcf8); color: var(--ink, #141413); cursor: pointer; } .ds-btn-quiet:hover { border-color: var(--up, #1f5fad); } .ds-btn-quiet:focus-visible { outline: var(--focus-ring, 2px solid #1f5fad); outline-offset: 2px; } .ds-btn-quiet:active { opacity: 0.88; }"
+    },
+    {
+      "name": "Ask Button",
+      "kind": "button",
+      "refersTo": "button-ask",
+      "description": "Report-ask submit on paper ground; hover ink border.",
+      "html": "<button type=\"submit\" class=\"ds-btn-ask\">Ask</button>",
+      "css": ".ds-btn-ask { font-family: var(--font-ui, \"Avenir Next\", \"Helvetica Neue\", sans-serif); font-size: 14px; font-weight: 650; padding: 8px 14px; border: 1px solid var(--line, #d4d3cd); border-radius: var(--radius, 2px); background: var(--bg, #f3f2ee); color: var(--ink, #141413); cursor: pointer; } .ds-btn-ask:hover { border-color: var(--ink, #141413); } .ds-btn-ask:focus-visible { outline: var(--focus-ring, 2px solid #1f5fad); outline-offset: 2px; } .ds-btn-ask:active { opacity: 0.88; }"
+    },
+    {
+      "name": "Active Card Nav",
+      "kind": "button",
+      "refersTo": "button-nav-active",
+      "description": "Sticky chapter nav active state — up border and soft wash.",
+      "html": "<button type=\"button\" class=\"ds-btn-nav-active\">Price</button>",
+      "css": ".ds-btn-nav-active { font-family: var(--font-ui, \"Avenir Next\", \"Helvetica Neue\", sans-serif); font-size: 14px; font-weight: 600; padding: 7px 12px; border: 1px solid var(--up, #1f5fad); border-radius: var(--radius, 2px); background: color-mix(in srgb, var(--up, #1f5fad) 8%, var(--card, #fffcf8)); color: var(--up, #1f5fad); cursor: pointer; } .ds-btn-nav-active:focus-visible { outline: var(--focus-ring, 2px solid #1f5fad); outline-offset: 2px; }"
+    },
+    {
+      "name": "Ask Field",
+      "kind": "input",
+      "refersTo": "input-ask",
+      "description": "Report-ask textarea on card paper with hairline border.",
+      "html": "<textarea class=\"ds-input-ask\" rows=\"2\" placeholder=\"Ask about this run\"></textarea>",
+      "css": ".ds-input-ask { display: block; width: 100%; min-height: 2.6rem; font-family: var(--font-ui, \"Avenir Next\", \"Helvetica Neue\", sans-serif); font-size: 15px; line-height: 1.5; padding: 8px 10px; border: 1px solid var(--line, #d4d3cd); border-radius: var(--radius, 2px); background: var(--card, #fffcf8); color: var(--ink, #141413); resize: vertical; } .ds-input-ask:focus-visible { outline: var(--focus-ring, 2px solid #1f5fad); outline-offset: 2px; }"
+    },
+    {
+      "name": "Shell Tab",
+      "kind": "nav",
+      "refersTo": "shell-tab",
+      "description": "Top shell tabs — muted until active ink underline.",
+      "html": "<nav class=\"ds-shell-tabs\"><a class=\"ds-tab\" href=\"#\">Board</a><a class=\"ds-tab ds-tab-active\" href=\"#\">Workspace</a></nav>",
+      "css": ".ds-shell-tabs { display: flex; gap: 4px 18px; padding: 0 22px; border-bottom: 1px solid var(--line, #d4d3cd); background: var(--bg, #f3f2ee); } .ds-tab { display: inline-block; padding: 10px 2px 12px; text-decoration: none; color: var(--ink-muted, #3c3c39); font-family: var(--font-ui, \"Avenir Next\", \"Helvetica Neue\", sans-serif); font-size: 15px; font-weight: 650; border-bottom: 2px solid transparent; margin-bottom: -1px; } .ds-tab:hover { color: var(--ink, #141413); } .ds-tab-active { color: var(--ink, #141413); border-bottom-color: var(--ink, #141413); } .ds-tab:focus-visible { outline: var(--focus-ring, 2px solid #1f5fad); outline-offset: 2px; }"
+    },
+    {
+      "name": "Call Highlight",
+      "kind": "custom",
+      "refersTo": "call-highlight",
+      "description": "Chance / bias / action mono row with up left rule — the loud call.",
+      "html": "<ul class=\"ds-call-highlight\"><li class=\"ds-m\">Chance 62%</li><li class=\"ds-m\">Bias long</li><li class=\"ds-m\">Action stalk</li></ul>",
+      "css": ".ds-call-highlight { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; list-style: none; margin: 8px 0; padding: 8px 12px; border: 1px solid var(--line, #d4d3cd); border-left: 2px solid var(--up, #1f5fad); background: var(--accent-soft, #e7e6e0); border-radius: var(--radius, 2px); font-family: var(--font-num, \"SF Mono\", ui-monospace, Menlo, monospace); font-variant-numeric: tabular-nums; font-size: 1rem; font-weight: 650; color: var(--ink, #141413); } .ds-call-highlight .ds-m { white-space: nowrap; }"
+    },
+    {
+      "name": "Mosaic Chip",
+      "kind": "chip",
+      "refersTo": "mosaic-chip",
+      "description": "Hairline-bottom cue cell — key over value, not a filled pill.",
+      "html": "<span class=\"ds-mosaic-chip\"><span class=\"ds-chip-k\">Rel vol</span> 1.4×</span>",
+      "css": ".ds-mosaic-chip { display: block; font-family: var(--font-ui, \"Avenir Next\", \"Helvetica Neue\", sans-serif); font-size: 15px; padding: 0 0 8px; margin: 0; border: 0; border-bottom: 1px solid var(--line, #d4d3cd); border-radius: 0; background: transparent; color: var(--ink, #141413); } .ds-mosaic-chip .ds-chip-k { display: block; color: var(--ink-muted, #3c3c39); font-size: 13px; font-weight: 650; text-transform: none; letter-spacing: 0; margin-bottom: 2px; } .ds-mosaic-chip.ds-gap { color: var(--gap, #5c5b56); }"
+    },
+    {
+      "name": "Chart Panel",
+      "kind": "card",
+      "refersTo": "chart-panel",
+      "description": "Price path frame — card paper, hairline, sentence-case caption.",
+      "html": "<figure class=\"ds-chart\"><svg class=\"ds-price\" viewBox=\"0 0 320 80\" role=\"img\" aria-label=\"Closing path\"><polyline fill=\"none\" stroke=\"var(--ink, #141413)\" stroke-width=\"1.5\" points=\"8,60 40,48 80,52 120,30 160,36 200,22 240,28 280,18 312,24\"/><circle class=\"ds-story-mark\" cx=\"160\" cy=\"36\" r=\"3\" /></svg><figcaption class=\"ds-legend\">Closing path with volume under; marks name the catalyst days.</figcaption></figure>",
+      "css": ".ds-chart { margin: 0; border: 1px solid var(--line, #d4d3cd); border-radius: var(--radius, 2px); padding: 8px 8px 4px; background: var(--card, #fffcf8); } .ds-price { display: block; width: 100%; height: auto; } .ds-story-mark { fill: var(--ink, #141413); } .ds-legend { font-family: var(--font-ui, \"Avenir Next\", \"Helvetica Neue\", sans-serif); font-size: 13px; color: var(--ink-muted, #3c3c39); margin: 6px 2px 2px; line-height: 1.4; text-transform: none; letter-spacing: 0; }"
+    },
+    {
+      "name": "Kill Line",
+      "kind": "custom",
+      "refersTo": "call-highlight",
+      "description": "Invalidated-if line in down red after the call metrics.",
+      "html": "<p class=\"ds-kill\"><b>Invalidated if</b> closes below the setup pivot on volume.</p>",
+      "css": ".ds-kill { font-family: var(--font-ui, \"Avenir Next\", \"Helvetica Neue\", sans-serif); font-size: 15px; line-height: 1.45; margin: 0 0 12px; color: var(--down, #c62828); font-weight: 600; max-width: 42rem; } .ds-kill b { color: var(--down, #c62828); font-weight: 650; } .ds-kill.ds-muted { color: var(--gap, #5c5b56); font-weight: 400; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Loud Call Desk",
+    "overview": "Trade Researcher is a single-operator localhost research desk. The visual system makes the code-owned call — ticker, setup, chance / bias / action, kill — the loudest thing on screen, then lets evidence (mosaic, scenarios, price path) follow without competing chrome. Paper ground and card surfaces, ink hierarchy, and hairline structure do the work; color is semantic (up / down / pass / gap), not decorative.\n\nDensity stays high and chrome stays quiet. Local serif / sans / mono stacks only — no remote fonts or CSS packages. Shell and full card share one token block so board, workspace, and report read as the same desk.\n\nConfirmed visual rejections: equal-weight card grids, filled pill chrome, uppercase tracked section labels, brand red on tickers or scores, and chart chrome that hides the price path.",
+    "keyCharacteristics": [
+      "Call-first hierarchy: serif ticker + setup, highlighted mono metrics, kill before evidence",
+      "Paper + ink + hairline structure; --radius: 2px everywhere interactive",
+      "Three faces: call serif, UI sans, tabular mono numbers",
+      "Brand red once — product name only; semantic colors for market meaning",
+      "Flat surfaces; the only shadow is the chart tooltip tip"
+    ],
+    "rules": [
+      {
+        "name": "The Once-Red Rule",
+        "body": "Brand red appears at most once on a surface — the product name. Ticker ink stays --ink; market meaning uses --up / --down / --good / --gap.",
+        "section": "colors"
+      },
+      {
+        "name": "The Gap Is Visible Rule",
+        "body": "A missing source uses --gap (or an explicit gap message), never empty chrome that looks like silence.",
+        "section": "colors"
+      },
+      {
+        "name": "The Three-Face Rule",
+        "body": "Judgment copy uses call serif; chrome and prose use UI sans; every decision number and price uses mono. Do not mix roles for decoration.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence-Case Rule",
+        "body": "Headings, th, .k, and .chip-k keep letter-spacing: 0 and text-transform: none.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Desk Rule",
+        "body": "No ambient card shadows. The only lift is --shadow-tip on the price-chart tooltip.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Two-Pixel Rule",
+        "body": "Interactive and framed surfaces use --radius: 2px. Do not introduce 8px+ soft cards or pill capsules.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do lead workspace and card judgment with serif ticker → serif setup → highlighted mono call-metrics → kill, then mosaic/evidence.",
+      "Do keep brand red on the shell product name only; keep tickers in --ink.",
+      "Do use --up / --down / --good / --gap for market and coverage meaning.",
+      "Do separate sections with 1px --line hairlines and the 4–28px spacing rhythm.",
+      "Do show chart path, axes, volume, named story marks, and a sentence-case caption — or an explicit gap message."
+    ],
+    "donts": [
+      "Don't build equal-weight card grids or dashboard tile walls that compete with the call.",
+      "Don't ship filled pill / capsule chrome (even if a legacy .pill class name remains — keep it color-only).",
+      "Don't uppercase-track labels or add eyebrow/kicker strips above headings.",
+      "Don't put brand red on scores, tickers, or chart decoration.",
+      "Don't add ambient shadows, soft 8px+ radii, remote fonts, or chart UI that obscures the price path."
+    ]
+  }
+}

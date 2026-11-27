@@ -91,6 +91,8 @@ No code moves in this list. Each step is its own Plan → Build → /ship, and n
 
 ## Decisions
 
+- 2026-11-27 · Desk redesign (code-first): shared `desk_css` call-highlight + ticker-as-heading workspace; clearer `price_chart` legend/marks; look replaced without new UI deps. Spec: `docs/features/desk-redesign.md`. Plan: `.cursor/plans/archive/desk-redesign.md`.
+
 Confirmed 2026-10-08; desk home added 2026-11-21; interactive desk 2026-11-21; desk visual 2026-11-21; auto-scan top-N 2026-11-21; one-decision report 2026-11-21; renamed Trade Researcher 2026-11-21.
 
 - 2026-11-24 · Telegram desk brief: format board rows into a compact message; dashboard Telegram tab shows config booleans + preview; POST send via Bot API (`requests`, timeout, 4096 clamp) · Alternative: auto-send after every scan / inbound commands (deferred) · Spec: `docs/features/telegram-desk-brief.md`.
