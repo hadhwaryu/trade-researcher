@@ -30,7 +30,7 @@ EMBED_LAYOUT_CSS = (
 _CSS = SHARED_ROOT + "\n" + SHARED_DARK + "\n" + TYPE_BASE + """
 body{font-size:16px;line-height:1.55}main{max-width:1080px;margin:0 auto;padding:28px 20px 72px}
 h1{font-family:var(--font-call);font-size:28px;line-height:1.2;margin:0 0 6px;font-weight:650;color:var(--ink);text-wrap:balance}
-h2{font-size:16px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--ink);margin:28px 0 10px;text-wrap:balance}
+h2{font-size:20px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--ink);margin:28px 0 10px;text-wrap:balance}
 .muted{color:var(--ink-muted)}.small{font-size:14px;line-height:1.45}a{color:var(--up)}
 .summary{display:none}.row{display:grid;grid-template-columns:70px 1fr auto;gap:12px;
 align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;
@@ -336,7 +336,7 @@ def _money(v) -> str:
 def price_chart(history: list, moments: list, width: int = 640, height: int = 210) -> str:
     """The last 3 months' closes, with the days the story showed up marked; volume underneath, on its own axis."""
     if len(history) < 5:
-        return '<p class="muted small">No price history to chart.</p>'
+        return '<p class="muted small chart-gap">No price history to chart.</p>'
     closes = [c for _, c, _ in history]
     lo, hi = min(closes), max(closes)
     pad = (hi - lo) * 0.08 or 1
@@ -364,38 +364,51 @@ def price_chart(history: list, moments: list, width: int = 640, height: int = 21
         points.append({"x": round(x(i), 1), "y": round(y(c), 1), "c": f"${c:,.2f}", "d": d,
                        "chg": f"{100 * (c / prev - 1):+.1f}%", "ev": evs[:3]})
         if evs:
-            marks.append(f'<circle cx="{x(i):.1f}" cy="{y(c):.1f}" r="4.5" fill="var(--ink)" '
-                         f'stroke="var(--card)" stroke-width="2"/>')
+            marks.append(
+                f'<circle class="story-mark" cx="{x(i):.1f}" cy="{y(c):.1f}" r="4.5" '
+                f'fill="var(--ink)" stroke="var(--card)" stroke-width="2"/>'
+            )
     # Events after the last bar (today, before the close) sit on the last point.
     late = [e for d, evs in events.items() if d > dates[-1] for e in evs]
     if late:
         points[-1]["ev"] = (points[-1]["ev"] + late)[:3]
-        marks.append(f'<circle cx="{x(len(history) - 1):.1f}" cy="{y(closes[-1]):.1f}" r="4.5" fill="var(--ink)" '
-                     f'stroke="var(--card)" stroke-width="2"/>')
+        marks.append(
+            f'<circle class="story-mark" cx="{x(len(history) - 1):.1f}" cy="{y(closes[-1]):.1f}" r="4.5" '
+            f'fill="var(--ink)" stroke="var(--card)" stroke-width="2"/>'
+        )
     path = "M" + " L".join(f"{x(i):.1f},{y(c):.1f}" for i, c in enumerate(closes))
     grid = "".join(f'<line x1="{left}" x2="{left + w}" y1="{y(v):.1f}" y2="{y(v):.1f}" stroke="var(--line)"/>'
                    f'<text x="{left + w + 6}" y="{y(v) + 4:.1f}">${v:,.2f}</text>'
                    for v in (lo + pad, (lo + hi) / 2, hi - pad))
     ticks = "".join(f'<text x="{x(i):.1f}" y="{height - 6}" text-anchor="{a}">{dates[i][5:]}</text>'
                     for i, a in ((0, "start"), (len(dates) // 2, "middle"), (len(dates) - 1, "end")))
-    price_svg = (f'<svg viewBox="0 0 {width} {height}" width="100%" role="img" aria-label="Closing price, last '
-                 f'{len(history)} sessions">{grid}{ticks}<path d="{path}" fill="none" stroke="var(--blue)" '
-                 f'stroke-width="2" stroke-linejoin="round"/>{"".join(marks)}'
-                 f'<line class="hair" y1="{top}" y2="{top + h}" stroke="var(--ink3)" style="display:none"/>'
-                 f'<circle class="hov" r="4" fill="var(--blue)" stroke="var(--card)" stroke-width="2" '
-                 f'style="display:none"/></svg>')
+    price_svg = (
+        f'<svg class="price-chart" viewBox="0 0 {width} {height}" width="100%" role="img" '
+        f'aria-label="Closing price, last {len(history)} sessions">{grid}{ticks}'
+        f'<path d="{path}" fill="none" stroke="var(--up)" stroke-width="2" stroke-linejoin="round"/>'
+        f'{"".join(marks)}'
+        f'<line class="hair" y1="{top}" y2="{top + h}" stroke="var(--ink3)" style="display:none"/>'
+        f'<circle class="hov" r="4" fill="var(--up)" stroke="var(--card)" stroke-width="2" '
+        f'style="display:none"/></svg>'
+    )
     vols = [v for _, _, v in history]
     vmax = max(vols) or 1
     vh = 46
     bw = max(step - 2, 1)
     bars = "".join(f'<rect x="{x(i) - bw / 2:.1f}" y="{vh - vh * v / vmax:.1f}" width="{bw:.1f}" '
                    f'height="{max(vh * v / vmax, 1):.1f}" rx="1" fill="var(--vol)"/>' for i, v in enumerate(vols))
-    vol_svg = (f'<svg viewBox="0 0 {width} {vh + 4}" width="100%" role="img" aria-label="Daily volume">{bars}'
-               f'<text x="{left + w + 6}" y="12">volume</text></svg>')
-    return (f'<div class="chart" data-points="{escape(json.dumps(points))}">{price_svg}<div class="tip"></div></div>'
-            f'{vol_svg}<div class="legend">Line: closing price. <span class="sw" style="background:var(--ink);'
-            f'border-radius:50%"></span>a day the story showed up (hover for what). Bars: shares traded.</div>')
-
+    vol_svg = (
+        f'<svg class="volume-chart" viewBox="0 0 {width} {vh + 4}" width="100%" role="img" '
+        f'aria-label="Volume">{bars}'
+        f'<text x="{left + w + 6}" y="12">Volume</text></svg>'
+    )
+    return (
+        f'<div class="chart" data-points="{escape(json.dumps(points))}">{price_svg}'
+        f'<div class="tip"></div>{vol_svg}'
+        f'<div class="legend">Closing price. '
+        f'<span class="sw" style="background:var(--ink);border-radius:50%"></span>'
+        f'Story day (hover for what). Volume.</div></div>'
+    )
 
 def range_bar(price: dict, h: int, label: str) -> str:
     """What the stock usually did after weeks like this: the middle half as a bar, the typical move as a tick."""
@@ -1283,7 +1296,7 @@ def decision_box(dec, card, *, include_kill: bool = True) -> str:
             f'<div class="v">{call_v}</div><div class="s">{call_s}</div></div>')
     metrics = (
         f'<ul class="call-points">'
-        f'<li class="call-metrics">'
+        f'<li class="call-metrics call-highlight">'
         f'<span class="m">chance {usable}%</span>'
         f'<span class="m">bias {escape(bias or "—")}</span>'
         f'<span class="m">action {escape(action or "—")}</span></li></ul>'
