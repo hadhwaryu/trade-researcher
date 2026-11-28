@@ -100,7 +100,7 @@ def test_full_card_first_viewport_is_call_then_kill():
 
 
 def test_full_card_point_form_section_hierarchy():
-    """desk-researcher-ux R9: call → why → watch → evidence → chatter → price; fields kept."""
+    """desk-researcher-ux R9 / report-call-first: chapter order; fields kept; no outline labels."""
     page = render([_result()], "2026-10-06")
     full = _full_card(page)
     order = ("call", "why", "watch", "evidence", "chatter", "price")
@@ -110,6 +110,8 @@ def test_full_card_point_form_section_hierarchy():
         assert marker in full, f"missing section {sec}"
         positions.append(full.index(marker))
     assert positions == sorted(positions)
+    for label in ("Call", "Why", "Watch / kill", "Evidence / gaps", "Chatter / Massive"):
+        assert f'class="sec-label">{label}</h2>' not in full
     assert "call-metrics" in full
     assert "close above $72" in full
     assert "Street view" in full
@@ -138,13 +140,16 @@ def test_chapter_nav_sticky_and_scroll_highlight():
 
 
 def test_dense_sections_collapsible_decision_open():
-    """R3: evidence, timeline, Street collapsible; Decision lead stays open by default."""
+    """R3 / call-first R5: evidence, timeline, Street collapsible and start closed; call open."""
     page = render([_result()], "2026-10-06")
     full = _full_card(page)
     assert full.count('class="story-section"') >= 3
     for label in ("How solid is the evidence?", "When it showed up", "Street view"):
         assert label in full
-        assert 'class="story-section"' in full
+        idx = full.index(label)
+        tag = full[full.rfind("<details", 0, idx):full.index(">", full.rfind("<details", 0, idx)) + 1]
+        assert "story-section" in tag
+        assert " open" not in tag and 'open="' not in tag
     first_story = full.index('<details class="story-section"')
     decision = full[full.index('id="PCVX-decision"'):first_story]
     assert "<details" not in decision
