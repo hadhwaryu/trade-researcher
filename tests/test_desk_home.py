@@ -577,7 +577,7 @@ def test_workspace_uses_bullet_researcher_sections():
     desk = desk_home.build([r])
     html = desk_home.render_detail(desk, "PCVX")
     order = [
-        ("workspace-call", "Call"),
+        ("workspace-call", "PCVX"),  # ticker is the call heading (no "Call" eyebrow)
         ("workspace-why", "Why"),
         ("workspace-watch", "Watch"),
         ("workspace-gaps", "Gaps"),

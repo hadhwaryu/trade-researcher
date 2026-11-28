@@ -11,11 +11,14 @@ cp .env.example .env    # then fill in keys locally
 trade-researcher --check
 ```
 
+Optional Telegram brief: set `TELEGRAM_BOT_TOKEN` (BotFather) and `TELEGRAM_CHAT_ID` (your DM or private group), open the **Telegram** tab on the desk, preview a run, then Send. Values are never shown in the UI — only set / not set.
+
 | Command | What it does |
 |---|---|
 | `trade-researcher NVDA,PLTR` | Full desk on those tickers |
 | `trade-researcher` | One scan, then a full desk on the best names (default `--top 5`; `--deep` is an alias) |
 | `trade-researcher --watch` | Keep scanning until stopped |
+| `trade-researcher --dashboard` or `datalish` | Local desk at http://127.0.0.1:8787/dashboard — tabs **Runs** (`?tab=runs`), **Track record** (`?tab=track`), **Full detail** (`?tab=detail` or http://127.0.0.1:8787/detail), and **Telegram** (`?tab=telegram`); board/workspace from `desk.json`; Track from `track/calls.jsonl` + `track/followed.json`; Full detail is the date → run folder → file tree; Telegram shows config status + brief preview and optional Send. Legacy `/trade-researcher` still opens the desk. |
 | `trade-researcher --dashboard` or `datalish` | Local desk at http://127.0.0.1:8787/dashboard — tabs **Runs** (`?tab=runs`), **Track record** (`?tab=track`), and **Full detail** (`?tab=detail` or http://127.0.0.1:8787/detail); board/workspace from `desk.json`; Track from `track/calls.jsonl` + `track/followed.json`; Full detail is the date → run folder → file tree (`summary.md`, `report.html`, ticker files, JSON) with on-disk paths. Open a ticker for the **Ask about this run** strip (`POST /api/report-ask`, needs the same quick-LLM key as desk runs, e.g. `DEEPSEEK_API_KEY`). Legacy `/trade-researcher` still opens the desk. |
 | `trade-researcher --install-schedule` | Write a LaunchAgent for one scan at 7:00, 9:00, and 2:15 PM America/Denver, Monday through Friday. A start more than 20 minutes late is recorded as missed and does not scan. |
 | `trade-researcher --install-dashboard` | Write a KeepAlive LaunchAgent so `trade-researcher --dashboard` starts at login (no secrets in the plist). |
@@ -93,12 +96,13 @@ New environment variables go in `.env.example` with an empty value, and in the s
 
 ## Health and monitoring
 
-No `/health` endpoint and no uptime monitor. The desk is healthy when `trade-researcher --check` says each configured source and model answered, and when `pytest` passes.
+No `/health` endpoint and no uptime monitor. The desk is healthy when `trade-researcher --check` says each configured source and model answered, and when `pytest` passes. That check includes **Street / analyst (Yahoo)** and Reddit (API when keyed, keyless hot RSS otherwise).
 
 Logs are the terminal. The dashboard stays quiet unless `CATALYST_DASHBOARD_VERBOSE` or `DATALISH_VERBOSE` is set. Do not log key values.
 
 ## When it breaks
 
 1. Re-run `trade-researcher --check` and read the ticker error on the result (`ExceptionType: message` in the run).
-2. If a dependency upgrade caused it, reinstall the previous package versions from git history and run `pytest`.
-3. Fix through Plan → Build → /ship with a test that reproduces the failure.
+2. **Reddit:** public `hot.rss` / search RSS is retired (HTTP 404). Keyless Reddit will fail until you set free script-app keys: `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` from [reddit.com/prefs/apps](https://www.reddit.com/prefs/apps). No paid Reddit plan is required.
+3. If a dependency upgrade caused it, reinstall the previous package versions from git history and run `pytest`.
+4. Fix through Plan → Build → /ship with a test that reproduces the failure.

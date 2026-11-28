@@ -208,6 +208,13 @@ def _fetch_subreddit_rss(
         with urlopen(req, timeout=timeout) as resp:  # nosec B310
             root = ET.fromstring(_read_capped(resp))
     except HTTPError as exc:
+        if exc.code == 404:
+            # Public search.rss is retired the same way as hot.rss — do not retry.
+            logger.warning(
+                "Reddit RSS 404 for r/%s · %s (public RSS retired); not retrying",
+                sub, ticker,
+            )
+            return None
         if exc.code == 429 and _retry:
             # Honour a server-supplied Retry-After exactly (including 0); jitter
             # only our own fallback so concurrent runs don't retry in lockstep.
