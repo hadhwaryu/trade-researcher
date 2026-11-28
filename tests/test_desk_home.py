@@ -143,9 +143,12 @@ def test_board_rel_volume_cue_or_gap():
 
     row = desk_home.board_rows([_result()])[0]
     assert row["rel_volume"] == "3.2x"
+    # Rel vol is a workspace mosaic cue, not a board column.
     board = desk_home.render_board(desk_home.build([_result()]))
-    assert "3.2x" in board
-    assert ">Rel vol<" in board or ">Rel Vol<" in board or "Rel vol" in board
+    assert "3.2x" not in board
+    detail = desk_home.render_detail(desk_home.build([_result()]), "PCVX")
+    assert "3.2x" in detail
+    assert "Rel vol" in detail
 
     bare = _result()
     bare.dossier.blocks["price"] = Block("p", True, {"close": 66.7, "ret_1d_pct": -9.6})
@@ -226,7 +229,10 @@ def test_enrichment_fields_escape_markup():
         {"price": Check(True, "ok", {})},
     )
     desk = desk_home.build([r], watchlist={"PCVX"})
-    html = desk_home.render_board(desk)
+    # Trigger text surfaces on the workspace mosaic, not the call-sheet board.
+    board = desk_home.render_board(desk)
+    assert "<b>movers</b>" not in board
+    html = desk_home.render_detail(desk, "PCVX")
     assert "Massive &lt;b&gt;movers&lt;/b&gt;" in html
     assert "<b>movers</b>" not in html
 
@@ -402,35 +408,41 @@ def test_command_board_overview_strip():
     assert "desk-board" in html  # still the multi-ticker table
 
 
-def test_board_renders_massive_mosaic_chips():
-    """R3: each row keeps decision columns and shows Massive cues as mosaic chips."""
+def test_chance_labels_usable_and_raw_on_board_and_workspace():
+    """Chance cells use usable N% / raw N% — same wording on board and workspace."""
+    from trade_researcher.desk import desk_home
+
+    desk = desk_home.build([_result()])
+    desk["tickers"][0]["chance_usable"] = 52
+    desk["tickers"][0]["chance_raw"] = 58
+    board = desk_home.render_board(desk)
+    assert "usable 52%" in board
+    assert "raw 58%" in board
+    assert "chance 52%" not in board
+    detail = desk_home.render_detail(desk, "PCVX")
+    assert "usable 52%" in detail
+    assert "raw 58%" in detail
+    assert "chance 52%" not in detail
+
+
+def test_board_escapes_why_without_mosaic_wallpaper():
+    """Call sheet board: decision columns only; mosaic stays off the board row."""
     from trade_researcher.desk import desk_home
 
     desk = desk_home.build([_result()])
     html = desk_home.render_board(desk)
-    assert "mosaic" in html
-    assert "chip" in html
-    # Decision columns still present.
-    for label in ("Ticker", "Price", "Today", "Decision", "Usable", "Why"):
+    assert "mosaic-under" not in html
+    for label in ("Ticker", "Price", "Today", "Decision", "Chance", "Gaps", "Why"):
         assert label in html
-    # Markup in why still escaped when rendered as mosaic board.
     r = _result()
     r.state = {"call": {**CALL, "headline": "Raise <script>x</script>"}}
     esc = desk_home.render_board(desk_home.build([r]))
     assert "&lt;script&gt;" in esc
     assert "<script>x</script>" not in esc
 
-    thin = _result()
-    thin.ticker = "THIN"
-    for key in ("massive_news", "peers", "short_flow", "short"):
-        thin.dossier.blocks.pop(key, None)
-    gap_html = desk_home.render_board(desk_home.build([thin]))
-    assert "mosaic" in gap_html
-    assert "gap" in gap_html or "—" in gap_html
 
-
-def test_board_primary_columns_and_mosaic_under_ticker():
-    """R3/R4: primary grid is decision columns; mosaic sits under the ticker."""
+def test_board_call_sheet_columns():
+    """Board headers are the call sheet; mosaic is not under the ticker."""
     import re
 
     from trade_researcher.desk import desk_home
@@ -440,26 +452,22 @@ def test_board_primary_columns_and_mosaic_under_ticker():
     assert head, "board must have a thead row"
     headers = re.findall(r"<th[^>]*>(.*?)</th>", head.group(1))
     headers = [re.sub(r"<[^>]+>", "", h).strip() for h in headers]
-    primary = {
-        "#", "Ticker", "Price", "Today", "Decision", "Usable", "Bias", "Action", "Gaps", "Why",
-    }
-    assert primary.issubset(set(headers)), f"missing primary headers: {headers}"
-    for banned in ("Rel vol", "5D", "20D", "Earn", "Trigger", "Tone", "Shorts", "Peers"):
+    assert headers == [
+        "#", "Ticker", "Price", "Today", "Decision", "Chance", "Gaps", "Why",
+    ], f"unexpected headers: {headers}"
+    for banned in ("Bias", "Action", "Usable", "Rel vol", "5D", "Tone"):
         assert banned not in headers, f"{banned!r} must not be a primary column"
-    # Mosaic chips live under the ticker cell, not as sibling columns.
-    ticker_cell = re.search(
-        r'<td class="t">(.*?)</td>', html, re.S)
+    ticker_cell = re.search(r'<td class="t">(.*?)</td>', html, re.S)
     assert ticker_cell, "ticker cell missing"
-    under = ticker_cell.group(1)
-    assert "mosaic-under" in under or 'class="mosaic-row"' in under
-    assert "chip" in under
-    assert "Tone" in under or "Rel vol" in under
-    # No leftover mosaic <td> columns on the primary row.
+    assert "mosaic-under" not in ticker_cell.group(1)
+    assert "chip" not in ticker_cell.group(1)
     assert '<td class="mosaic"' not in html
+    # Decision still carries setup (bias/action live there, not as columns).
+    assert 'class="setup"' in html
 
 
-def test_board_row_shows_bias_action_and_gap_count():
-    """desk-researcher-ux R4: bias, action, and gap count are primary cells (escaped)."""
+def test_board_row_shows_gap_count_and_escaped_why():
+    """Gap count is a primary cell; why markup is escaped; no Bias/Action cells."""
     import re
 
     from trade_researcher.desk import desk_home
@@ -475,19 +483,22 @@ def test_board_row_shows_bias_action_and_gap_count():
     desk["tickers"][0]["bias"] = "Up<"
     desk["tickers"][0]["action"] = "Setup>"
     html = desk_home.render_board(desk)
-    assert ">Bias</th>" in html and ">Action</th>" in html and ">Gaps</th>" in html
-    assert 'class="bias"' in html and "Up&lt;" in html
-    assert 'class="action"' in html and "Setup&gt;" in html
+    assert ">Gaps</th>" in html and ">Chance</th>" in html
+    assert ">Bias</th>" not in html and ">Action</th>" not in html
+    assert 'class="bias"' not in html and 'class="action"' not in html
     assert "<b>x</b>" not in html
-    # Gap count appears as its own primary cell, not only a mosaic chip.
+    assert "&lt;b&gt;" in html or "Why" in html
     row = re.search(r'data-ticker="GAPY".*?</tr>', html, re.S)
     assert row
     assert 'class="gaps' in row.group(0)
     assert re.search(r'class="gaps[^"]*"[^>]*>\s*[1-9]', row.group(0))
+    # Bias/action remain available via Decision text when present on the row.
+    rich_row = re.search(r'data-ticker="PCVX".*?</tr>', html, re.S)
+    assert rich_row and 'class="setup"' in rich_row.group(0)
 
 
 def test_board_primary_columns_do_not_force_sideways_clip():
-    """desk-researcher-ux R3: primary decision cells wrap; no overflow:hidden on them."""
+    """Primary decision cells wrap; no overflow:hidden on them."""
     from trade_researcher.desk import dashboard
 
     page = dashboard._shell([], None, host="127.0.0.1", port=8787)
@@ -501,8 +512,7 @@ def test_board_primary_columns_do_not_force_sideways_clip():
     why_block = page[why_at: why_at + 180]
     assert "white-space: nowrap" not in why_block and "white-space:nowrap" not in why_block
     assert "overflow-wrap" in why_block
-    for label in (".desk-board .usable", ".desk-board td.bias", ".desk-board td.action",
-                  ".desk-board td.gaps"):
+    for label in (".desk-board .chance", ".desk-board td.gaps"):
         assert label in page
         block = page[page.find(label): page.find(label) + 140]
         assert "overflow-wrap" in block
@@ -523,32 +533,23 @@ def test_board_primary_row_has_no_horizontal_clip_css():
     assert "width: 100%" in block or "width:100%" in block
 
 
-def test_board_mosaic_chips_cannot_paint_over_neighbors():
-    """R4/R8: long mosaic values stay inside the ticker cell (no nowrap spill)."""
+def test_board_ticker_cell_has_no_mosaic_spill():
+    """Call sheet: ticker cell is the symbol only — mosaic lives on the workspace."""
     import re
 
     from trade_researcher.desk import dashboard, desk_home
 
     desk = desk_home.build([_result()])
     desk["tickers"][0]["trigger"] = "x" * 120
-    desk["tickers"][0]["massive"]["tone"] = {
-        "kind": "mixed", "head": "y" * 80, "sub": "",
-    }
     html = desk_home.render_board(desk)
     cell = re.search(r'<td class="t">(.*?)</td>', html, re.S)
-    assert cell and "mosaic-under" in cell.group(1)
-    assert "x" * 40 in cell.group(1)
+    assert cell
+    assert "mosaic-under" not in cell.group(1)
+    assert "x" * 40 not in cell.group(1)
     page = dashboard._shell([], None, host="127.0.0.1", port=8787)
     compact = re.sub(r"\s+", "", page)
-    assert ".desk-board.t{font-weight:700;color:var(--ink);font-size:15px;width:22%;overflow:hidden;}" in compact
-    assert ".desk-board.mosaic-under{" in compact
-    mosaic_rule = compact[compact.index(".desk-board.mosaic-under{"):
-                          compact.index(".desk-board.mosaic-under{") + 220]
-    assert "overflow-x:clip" in mosaic_rule or "overflow:hidden" in mosaic_rule
-    chip = compact[compact.index(".desk-board.mosaic-under.chip{"):
-                   compact.index(".desk-board.mosaic-under.chip{") + 200]
-    assert "white-space:nowrap" not in chip
-    assert "overflow-wrap:anywhere" in compact or "overflow-wrap:break-word" in compact
+    assert ".desk-board.t{font-weight:700;color:var(--ink);font-size:15px" in compact
+    assert "mosaic-under" not in page or ".desk-board .mosaic-under" not in page
     assert ".desk-boardtd.setup{" in compact or ".desk-board td.setup" in page
     setup = compact[compact.index(".desk-boardtd.setup{"):compact.index(".desk-boardtd.setup{") + 120]
     assert "overflow-wrap:anywhere" in setup or "overflow-wrap:break-word" in setup

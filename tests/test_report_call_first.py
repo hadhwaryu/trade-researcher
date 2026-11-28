@@ -96,7 +96,8 @@ def test_first_viewport_is_call_metrics_kill_then_related():
     chunk = full[metrics:kill]
     assert "bias" in chunk.lower()
     assert "action" in chunk.lower()
-    assert "chance" in chunk.lower() or "%" in chunk
+    assert "usable" in chunk.lower() and "raw" in chunk.lower()
+    assert "chance " not in chunk.lower()
     assert "close above $72" in full[kill:related]
 
 

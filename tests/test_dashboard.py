@@ -289,8 +289,14 @@ def test_serving_desk_does_not_call_massive(tmp_path, monkeypatch):
         dashboard.list_runs(root), "2026-10-07_174511",
         host="127.0.0.1", port=8787, root=root)
     assert 'class="desk-board"' in page
-    assert "Rel vol" in page
-    assert "2.0x" in page
+    assert "NVDA" in page
+    # Mosaic cues are workspace-only; board must still render without Massive I/O.
+    assert "Rel vol" not in page
+    workspace = dashboard._shell(
+        dashboard.list_runs(root), "2026-10-07_174511",
+        host="127.0.0.1", port=8787, root=root, ticker="NVDA")
+    assert "Rel vol" in workspace
+    assert "2.0x" in workspace
 
 
 def test_desk_home_falls_back_to_iframe_without_desk_json(tmp_path):
@@ -340,7 +346,9 @@ def test_detail_pane_shows_judgment_massive_board_gaps(tmp_path):
         dashboard.list_runs(root), "2026-10-07_174511",
         host="127.0.0.1", port=8787, root=root, ticker="NVDA")
     assert 'class="desk-detail"' in page
-    assert "chance 61%" in page
+    assert "usable 61%" in page
+    assert "raw 61%" in page or "raw " in page
+    assert "chance 61%" not in page
     assert "bias Up" in page and "action Setup" in page
     assert "Up / Setup" in page
     assert "Massive cues" in page or "Massive mosaic" in page
@@ -570,16 +578,19 @@ def test_runs_tab_keeps_board_and_workspace_flow(tmp_path):
         host="127.0.0.1", port=8787, root=root, tab="runs")
     assert 'class="desk-board"' in board
     assert "runs-pane" in board
+    assert "tabindex" in board and "Enter" in board  # keyboard activate desk-pick rows
     workspace = dashboard._shell(
         dashboard.list_runs(root), "2026-10-07_174511",
         host="127.0.0.1", port=8787, root=root, ticker="NVDA", tab="runs")
     assert 'class="desk-detail"' in workspace
     assert "Open full card" in workspace
     assert 'href="/run/2026-10-07_174511/report.html#NVDA"' in workspace
+    assert 'for="report-ask-q"' in workspace
+    assert "clip: rect(0 0 0 0)" not in workspace
 
 
-def test_ticker_click_embeds_full_card_when_ticker_html_exists(tmp_path):
-    """Board ticker click shows the saved full card, not the judgment workspace."""
+def test_ticker_click_opens_workspace_when_ticker_html_exists(tmp_path):
+    """Board ticker click opens lean workspace; full card is an explicit link."""
     root = tmp_path / "reports"
     folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
     _desk_json(folder, ["NVDA"])
@@ -590,16 +601,19 @@ def test_ticker_click_embeds_full_card_when_ticker_html_exists(tmp_path):
     page = dashboard._shell(
         dashboard.list_runs(root), "2026-10-07_174511",
         host="127.0.0.1", port=8787, root=root, ticker="NVDA", tab="runs")
-    assert 'class="desk-detail"' not in page
-    assert "Open full card" not in page
-    assert 'src="/run/2026-10-07_174511/NVDA.html?embed=1"' in page
+    assert 'class="desk-detail"' in page
+    assert "workspace-judgment" in page or "workspace-call" in page
+    assert "Open full card" in page
+    assert 'href="/run/2026-10-07_174511/NVDA.html"' in page
     assert "← Board" in page
-    assert '<iframe' in page
-    assert 'class="desk-main desk-embed"' in page
+    assert 'src="/run/2026-10-07_174511/NVDA.html?embed=1"' not in page
+    assert 'class="desk-main desk-embed"' not in page
+    # Ask stays with the workspace (not outside an iframe).
+    assert "report-ask" in page
 
 
 def test_shell_embed_iframe_fills_pane_not_default_150px(tmp_path):
-    """Chrome embed must stretch with the desk frame, not the 150px iframe default."""
+    """Chrome embed CSS stays ready for Full card opens; pane itself is workspace-first."""
     root = tmp_path / "reports"
     folder = _run(root, "2026-10-07_174511", ["NVDA"], setups=["Up / Setup"])
     _desk_json(folder, ["NVDA"])
@@ -607,7 +621,7 @@ def test_shell_embed_iframe_fills_pane_not_default_150px(tmp_path):
     page = dashboard._shell(
         dashboard.list_runs(root), "2026-10-07_174511",
         host="127.0.0.1", port=8787, root=root, ticker="NVDA")
-    assert "desk-main desk-embed" in page
+    assert 'class="desk-detail"' in page
     assert ".desk-main.desk-embed" in page
     embed_css = page[page.index(".desk-main.desk-embed"): page.index(".desk-main.desk-embed") + 280]
     assert "flex-direction: column" in embed_css
