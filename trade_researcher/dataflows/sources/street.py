@@ -10,7 +10,9 @@ from datetime import datetime, timedelta
 
 import yfinance as yf
 
+from trade_researcher.dataflows.errors import VendorUnavailableError
 from trade_researcher.dataflows.sources.social import _clip
+from trade_researcher.dataflows.vendors.yahoo.common import yf_retry
 
 logger = logging.getLogger(__name__)
 
@@ -36,16 +38,38 @@ def _float_or_none(raw) -> float | None:
         return None
 
 
+def _unavailable(note: str) -> dict:
+    return {"available": False, "note": note[:160], "actions": [], "rating_news": []}
+
+
 def fetch(ticker: str, price: float | None = None, *, limit: int = 8) -> dict:
     """Mean target, upside, and recent rating actions from Yahoo when available."""
     ticker = ticker.upper()
-    try:
+
+    def _load():
+        # Fresh Ticker each attempt: yfinance caches a failed info fetch on the object.
         yt = yf.Ticker(ticker)
         info = yt.info or {}
+        try:
+            frame = yt.upgrades_downgrades
+        except Exception as exc:  # noqa: BLE001 — treat missing upgrades as empty, not outage
+            logger.debug("Yahoo upgrades_downgrades failed: %s", exc)
+            frame = None
+        return info, frame
+
+    try:
+        loaded = yf_retry(_load)
+    except VendorUnavailableError as exc:
+        logger.warning("Yahoo street info failed for %s: %s", ticker, exc)
+        return _unavailable(str(exc))
     except Exception as exc:  # noqa: BLE001 — yfinance raises many types
         logger.warning("Yahoo street info failed for %s: %s", ticker, exc)
-        return {"available": False, "note": str(exc)[:120], "actions": [], "rating_news": []}
+        return _unavailable(str(exc))
 
+    if loaded is None:
+        return _unavailable("Yahoo street data unavailable")
+
+    info, frame = loaded
     name = info.get("shortName") or info.get("longName") or ticker
     target = info.get("targetMeanPrice") or info.get("targetMean")
     n = info.get("numberOfAnalystOpinions")
@@ -78,7 +102,7 @@ def fetch(ticker: str, price: float | None = None, *, limit: int = 8) -> dict:
         else:
             label, value = "Neutral", 0
 
-    actions = _upgrades(yt, limit=limit)
+    actions = _upgrades_from_frame(frame, limit=limit)
     up_n = sum(1 for a in actions if a["direction"] > 0)
     down_n = sum(1 for a in actions if a["direction"] < 0)
 
@@ -151,12 +175,7 @@ def _pill(label: str, upside: float | None, target, up_n: int, down_n: int,
     return "Street —"
 
 
-def _upgrades(yt, *, limit: int = 8) -> list[dict]:
-    try:
-        frame = yt.upgrades_downgrades
-    except Exception as exc:  # noqa: BLE001
-        logger.debug("Yahoo upgrades_downgrades failed: %s", exc)
-        return []
+def _upgrades_from_frame(frame, *, limit: int = 8) -> list[dict]:
     if frame is None or getattr(frame, "empty", True):
         return []
     out = []

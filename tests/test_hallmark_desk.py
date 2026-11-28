@@ -28,7 +28,7 @@ def test_tip_shadow_uses_token():
 
 def test_call_metrics_are_not_middle_dot_joined():
     html = html_report.card_html(_result(), 1)
-    metrics = re.search(r'class="call-metrics"[^>]*>(.*?)</li>', html, re.S)
+    metrics = re.search(r'class="call-metrics(?:\s[^"]*)?"[^>]*>(.*?)</li>', html, re.S)
     assert metrics, "call-metrics missing"
     blob = metrics.group(1)
     assert " · " not in blob

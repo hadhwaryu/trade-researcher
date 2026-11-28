@@ -14,7 +14,7 @@ NOW = datetime.now(UTC)
 
 @pytest.fixture(autouse=True)
 def fresh_state(monkeypatch):
-    for name in ("_reddit_token", "_reddit_refused", "_hot_cache"):
+    for name in ("_reddit_token", "_reddit_refused", "_hot_cache", "_hot_rss_gap"):
         monkeypatch.setattr(social, name, None)
     for var in ("REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET", "X_BEARER_TOKEN"):
         monkeypatch.delenv(var, raising=False)
@@ -171,3 +171,77 @@ def test_x_bounds_a_recent_past_date(monkeypatch):
 def test_without_keys_both_sources_say_how_to_turn_them_on():
     assert "X_BEARER_TOKEN" in social.fetch_x("NVDA", TODAY).note
     assert not social.reddit_api_configured()
+
+
+def _rss_response(status: int, *, retry_after: str | None = None, body: bytes = b""):
+    response = requests.Response()
+    response.status_code = status
+    if retry_after is not None:
+        response.headers["Retry-After"] = retry_after
+    response._content = body
+    return response
+
+
+def test_hot_rss_404_does_not_retry_and_points_at_free_api_keys(monkeypatch):
+    calls = []
+    slept = []
+
+    def fake_get(url, **kwargs):
+        calls.append(url)
+        return _rss_response(404, body=b'<?xml version="1.0"?><feed><title>Not Found</title></feed>')
+
+    monkeypatch.setattr(social.requests, "get", fake_get)
+    monkeypatch.setattr(social.time, "sleep", lambda s: slept.append(s))
+
+    assert social.reddit_hot_posts() is None
+    feed = social.fetch_reddit("NVDA", TODAY)
+
+    assert len(calls) == 1
+    assert slept == []
+    assert not feed.available
+    assert "retired" in feed.note.lower()
+    assert "REDDIT_CLIENT_ID" in feed.note and "REDDIT_CLIENT_SECRET" in feed.note
+
+
+def test_hot_rss_429_still_retries_once(monkeypatch):
+    calls = []
+    slept = []
+
+    def fake_get(url, **kwargs):
+        calls.append(url)
+        return _rss_response(429, retry_after="2")
+
+    monkeypatch.setattr(social.requests, "get", fake_get)
+    monkeypatch.setattr(social.time, "sleep", lambda s: slept.append(s))
+
+    assert social._hot_via_rss() is None
+    assert len(calls) == 2
+    assert slept == [2.0]
+
+
+def test_transient_hot_rss_failure_is_not_cached(monkeypatch):
+    calls = []
+
+    def fake_get(url, **kwargs):
+        calls.append(url)
+        raise requests.ConnectionError("boom")
+
+    monkeypatch.setattr(social.requests, "get", fake_get)
+    assert social.reddit_hot_posts() is None
+    assert social.reddit_hot_posts() is None
+    assert len(calls) == 2
+    assert "unreachable" in social.reddit_keyless_unavailable_note().lower()
+
+
+def test_retired_hot_rss_none_is_cached(monkeypatch):
+    calls = []
+
+    def fake_get(url, **kwargs):
+        calls.append(url)
+        return _rss_response(404)
+
+    monkeypatch.setattr(social.requests, "get", fake_get)
+    assert social.reddit_hot_posts() is None
+    assert social.reddit_hot_posts() is None
+    assert len(calls) == 1
+    assert "retired" in social.reddit_keyless_unavailable_note().lower()

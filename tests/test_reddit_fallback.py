@@ -91,6 +91,15 @@ class TestRssParsing:
 
 @pytest.mark.unit
 class TestRss429Backoff:
+    def test_404_does_not_retry(self):
+        err = HTTPError("url", 404, "Not Found", {}, None)
+        with patch.object(reddit, "urlopen", side_effect=err) as op, \
+             patch.object(reddit.time, "sleep") as slept:
+            posts = reddit._fetch_subreddit_rss("NVDA", "stocks", 5, 5.0)
+        assert posts is None
+        assert op.call_count == 1
+        slept.assert_not_called()
+
     def test_429_then_success_retries_once(self):
         err = HTTPError("url", 429, "Too Many Requests", {}, None)
         with patch.object(reddit, "urlopen", side_effect=[err, _atom_resp()]) as op, \

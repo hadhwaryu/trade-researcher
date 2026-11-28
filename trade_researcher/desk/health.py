@@ -22,6 +22,7 @@ from trade_researcher.dataflows.sources import (
     hype as hype_src,
     massive,
     social,
+    street,
 )
 from trade_researcher.llm_clients import create_tier_client, tier_provider
 from trade_researcher.llm_clients.api_key_env import get_api_key_env
@@ -71,11 +72,19 @@ def _reddit_api() -> Check:
 
 
 def _reddit_keyless() -> Check:
-    # Reddit allows about one keyless request a minute: a 429 waits its Retry-After once, as a run does.
+    # Public hot RSS is retired (404); a 429 still waits Retry-After once, as a run does.
     posts = social._hot_via_rss(retry=True)
     if posts is None:
-        return Check("Reddit hot posts (keyless)", "failed", "listing failed or rate-limited (about 1 request a minute)")
+        return Check("Reddit hot posts (keyless)", "failed", social.reddit_keyless_unavailable_note())
     return Check("Reddit hot posts (keyless)", "ok", f"{len(posts)} hot posts")
+
+
+def _street() -> Check:
+    view = street.fetch("AAPL")
+    name = "Street / analyst (Yahoo)"
+    if not view.get("available"):
+        return Check(name, "failed", view.get("note") or "no answer")
+    return Check(name, "ok", view.get("note") or "answered")
 
 
 def _x() -> Check:
@@ -182,6 +191,7 @@ def run_checks(config: dict) -> list[Check]:
         _block("Prices", lambda: flow.price_action("SPY", flow.prices("SPY", today), None)),
         _options,
         _block("News", lambda: events.news("SPY", today)),
+        _street,
         _block("Earnings calendar", lambda: events.earnings("AAPL", today, None)),
         _block("Insider trades", lambda: events.insiders("AAPL", today)),
         _block("Quarterly revenue (SEC)", lambda: events.revenue("AAPL", today)),
@@ -191,8 +201,8 @@ def run_checks(config: dict) -> list[Check]:
     names = ["LLM quick", "LLM deep", "StockTwits stream", "StockTwits trending", "Reddit API",
              "Reddit hot posts (keyless)", "X API", "Wikipedia brands + pageviews", "App Store chart",
              "ApeWisdom mentions", "YouTube", "Prices",
-             "Options chains", "News", "Earnings calendar", "Insider trades", "Quarterly revenue (SEC)",
-             "SEC filings", "Prediction markets"]
+             "Options chains", "News", "Street / analyst (Yahoo)", "Earnings calendar", "Insider trades",
+             "Quarterly revenue (SEC)", "SEC filings", "Prediction markets"]
 
     def safe(name, check):
         try:
