@@ -307,7 +307,7 @@ def _ask_panel_html(run_id: str, ticker: str) -> str:
 
 
 def _main_pane(root: Path | None, chosen: str | None, ticker: str | None) -> str:
-    """Signal board / full ticker card / detail fallback, or report iframe when desk.json is missing."""
+    """Board, lean ticker workspace, or report iframe when desk.json is missing."""
     if not chosen:
         return (
             '<div class="empty">No reports yet. Run <code>trade-researcher NVDA</code> for named '
@@ -325,22 +325,20 @@ def _main_pane(root: Path | None, chosen: str | None, ticker: str | None) -> str
     if ticker:
         back = f'<p class="desk-back"><a href="{DASHBOARD_PATH}?run={_quote_run(chosen)}">← Board</a></p>'
         ask = _ask_panel_html(chosen, ticker)
+        # Call sheet: lean workspace first; full card is an explicit link.
         card_file = _ticker_card_file(folder, ticker)
-        if card_file:
-            # Keep `.` in the filename; percent-encode anything else (e.g. `+`).
-            src = f"/run/{_quote_run(chosen)}/{quote(card_file, safe='.')}?embed=1"
-            return (
-                f'<div class="desk-main desk-embed">{back}'
-                f'<iframe title="{html.escape(ticker, quote=True)} full card" '
-                f'src="{html.escape(src, quote=True)}"></iframe>{ask}</div>'
-            )
-        detail = desk_home.render_detail(desk, ticker, run_id=chosen)
+        detail = desk_home.render_detail(
+            desk, ticker, run_id=chosen, card_file=card_file)
         return f'<div class="desk-main">{back}{detail}{ask}</div>'
     board = desk_home.render_board(desk, run_id=chosen, board_path=DASHBOARD_PATH)
     script = (
         "<script>(function(){document.querySelectorAll('tr.desk-pick[data-href]').forEach("
-        "function(row){row.style.cursor='pointer';row.addEventListener('click',function(){"
-        "location.href=row.getAttribute('data-href');});});})();</script>"
+        "function(row){row.style.cursor='pointer';row.setAttribute('tabindex','0');"
+        "row.setAttribute('role','link');"
+        "function go(){location.href=row.getAttribute('data-href');}"
+        "row.addEventListener('click',go);"
+        "row.addEventListener('keydown',function(ev){"
+        "if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();go();}});});})();</script>"
     )
     return f'<div class="desk-main">{board}{script}</div>'
 
@@ -907,14 +905,12 @@ iframe {{
 .desk-board td.up {{ color: var(--up); }}
 .desk-board td.down {{ color: var(--down); }}
 .desk-board .t {{
-  font-weight: 700; color: var(--ink); font-size: 15px; width: 22%; overflow: hidden;
+  font-weight: 700; color: var(--ink); font-size: 15px; width: 12%; overflow: hidden;
 }}
 .desk-board td.setup {{
   font-size: 16px; line-height: 1.35; overflow-wrap: anywhere;
 }}
-.desk-board .usable,
-.desk-board td.bias,
-.desk-board td.action,
+.desk-board .chance,
 .desk-board td.gaps {{
   overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
 }}
@@ -927,24 +923,12 @@ iframe {{
   overflow-wrap: anywhere;
 }}
 .desk-board tr.desk-pick:hover td {{ background: var(--accent-soft); }}
-.desk-board .mosaic-under {{
-  display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px;
-  font-weight: 400; font-size: 12px; line-height: 1.35; color: var(--ink-muted);
-  max-width: 100%; overflow-x: clip;
-}}
-.desk-board .mosaic-under .chip {{
-  display: inline; font-size: inherit; padding: 0; border: 0; border-radius: 0;
-  background: transparent; margin: 0; max-width: 100%; overflow-wrap: anywhere;
-}}
-.desk-board .mosaic-under .chip .chip-k {{
-  display: inline; font-weight: 650; color: var(--ink-muted); margin-right: 2px;
-}}
 @media (max-width: 820px) {{
   .desk-board th:nth-child(n+6), .desk-board td:nth-child(n+6) {{ display: none; }}
   .desk-board th:nth-child(2), .desk-board td:nth-child(2),
   .desk-board th:nth-child(5), .desk-board td:nth-child(5) {{ display: table-cell; }}
 }}
-.desk-board .chip.gap, .desk-detail .chip.gap {{ color: var(--gap); }}
+.desk-detail .chip.gap {{ color: var(--gap); }}
 .desk-detail .workspace-judgment .ticker-call {{
   font-family: var(--font-call); font-size: 2.15rem; font-weight: 650;
   line-height: 1.1; margin: 0; color: var(--ink);
@@ -1032,7 +1016,10 @@ iframe {{
   margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); max-width: 46rem;
 }}
 .report-ask-title {{ font-size: 15px; font-weight: 650; margin: 0 0 8px; }}
-.report-ask-label {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }}
+.report-ask-label {{
+  display: block; font-size: 13px; font-weight: 650; color: var(--ink-muted);
+  margin: 0 0 6px;
+}}
 .report-ask-form {{ display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }}
 .report-ask-q {{
   flex: 1 1 16rem; min-height: 2.6rem; font: inherit; font-size: 15px;

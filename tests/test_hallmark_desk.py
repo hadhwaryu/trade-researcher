@@ -33,7 +33,8 @@ def test_call_metrics_are_not_middle_dot_joined():
     blob = metrics.group(1)
     assert " · " not in blob
     assert 'class="m"' in blob
-    assert "chance" in blob.lower()
+    assert "usable" in blob.lower() and "raw" in blob.lower()
+    assert "chance " not in blob.lower()
     assert "bias" in blob.lower()
     assert "action" in blob.lower()
 

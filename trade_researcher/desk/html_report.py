@@ -1294,7 +1294,8 @@ def decision_box(dec, card, *, include_kill: bool = True) -> str:
     metrics = (
         f'<ul class="call-points">'
         f'<li class="call-metrics call-highlight">'
-        f'<span class="m">chance {usable}%</span>'
+        f'<span class="m">usable {usable}%</span>'
+        f'<span class="m">raw {raw}%</span>'
         f'<span class="m">bias {escape(bias or "—")}</span>'
         f'<span class="m">action {escape(action or "—")}</span></li></ul>'
     )
@@ -1458,16 +1459,27 @@ def _radar_findings_html(state: dict | None) -> str:
 
 
 def _call_quiet_marks(dec, headline: str) -> str:
-    """Go/No, usable line, headline expect, and ~2w target — quiet marks under the call."""
+    """Go/No, usable/raw chance, headline expect, and ~2w target — quiet marks under the call."""
     verdict = "Go" if getattr(dec, "action", "") == "Setup" else "No"
-    usable = dec.usable_text() if hasattr(dec, "usable_text") else dec.chance_text()
+    act = getattr(dec, "act_up", None)
+    if act is None:
+        act = getattr(dec, "p_up", None)
+    raw = getattr(dec, "p_up", None)
+    if act is None and raw is None:
+        chance_line = "—"
+    elif act is None:
+        chance_line = f"raw {raw}%"
+    elif raw is None:
+        chance_line = f"usable {act}%"
+    else:
+        chance_line = f"usable {act}% / raw {raw}%"
     text = (headline or "").strip()
     expect = escape(text) if text else "—"
     target = dec.target_text() if hasattr(dec, "target_text") else "—"
     return (
         f'<div class="call-marks">'
         f'<p class="verdict">{verdict}</p>'
-        f'<p class="small muted">{escape(usable)}</p>'
+        f'<p class="small muted">{escape(chance_line)}</p>'
         f'<p class="expect">{expect}</p>'
         f'<p class="target">{escape(target)}</p>'
         f'</div>'

@@ -207,6 +207,8 @@ Warm paper neutrals with a cool ink stack; semantic blues / reds / greens carry 
 
 Shell: column flex — header (14px 22px), tab strip (0 22px), then content. Desk grid is `232px` runs pane + main; at `max-width: 820px` it stacks (runs pane max-height ~28vh). Main pane padding `18px 22px 48px`.
 
+Command board (call sheet) columns: `# · Ticker · Price · Today · Decision · Chance · Gaps · Why`. No Bias/Action columns; mosaic cues are not under the ticker cell. Ticker click opens the lean workspace first; **Open full card** is an explicit link (iframe embed is not the default). Chance cells use `usable N%` / `raw N%` on board, workspace, and card metrics.
+
 Workspace first read: ticker → setup → highlighted call-metrics → kill / Invalidated → mosaic and later sections, each separated by a hairline and ~28px section rhythm. Mosaic is `repeat(auto-fill, minmax(148px, 1fr))` with gap `14px 18px`. Card reading column centers at `max-width: 1080px` (story ~46rem); embed mode drops the max-width so the iframe fills the pane. Card two-column blocks collapse at `720px`.
 
 Spacing rhythm observed: 4 / 8 / 14 / 18 / 22 / 28px — prefer these over inventing new steps.
@@ -241,7 +243,7 @@ Quiet controls, loud call. Surfaces are hairline-framed or rule-separated; nothi
 - **Active press:** opacity `.88` (disabled under `prefers-reduced-motion`)
 
 ### Chips / Mosaic cues
-- **Style:** Not filled pills. Workspace mosaic: transparent block, bottom hairline, muted 13px key over 15px value. Board mosaic-under: inline text at 12px, zero padding/border.
+- **Style:** Not filled pills. Workspace mosaic: transparent block, bottom hairline, muted 13px key over 15px value. Board rows stay call-sheet only (no mosaic-under).
 - **Gap state:** `.chip.gap` uses `--gap` color
 - **Lean labels (`.pill` class):** Transparent background, padding `1px 0` — color only via `--up` / `--down` / muted; do not restyle into capsule chrome
 
