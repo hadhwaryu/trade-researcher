@@ -73,4 +73,5 @@ Shared tokens and call-highlight styles live in `desk_css.py` (`TYPE_BASE`), emb
 
 ## History
 
+- 2026-11-28 · Critique follow-up (call sheet): board columns distilled (no Bias/Action; mosaic off board); ticker click opens lean workspace first; chance labels `usable N%` / `raw N%` on board, workspace, and card; keyboard desk-pick + visible Ask label. Plan: `.cursor/plans/archive/desk-call-sheet.md`.
 - 2026-11-27 · desk-design mark **4** (Desk): call-first ticker heading, highlighted mono chance/bias/action, Invalidated-if kill, plain chart caption (Closing price / Story day / Volume), shared tokens; Impeccable finish disposition **ship**. Remaining tell (under two): board mosaic still dense under the ticker on narrow widths. Plan: `.cursor/plans/archive/desk-redesign.md`.

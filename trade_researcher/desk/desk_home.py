@@ -308,6 +308,10 @@ def _ticker_payload(rank: int, result: CatalystResult, *, watchlist: set[str] | 
     headline = (getattr(card, "headline", None) or "").strip()
     gaps = list(result.dossier.gaps()) if result.dossier else []
     usable = dec.usable_text() if hasattr(dec, "usable_text") else dec.chance_text()
+    chance_usable = getattr(dec, "act_up", None)
+    if chance_usable is None:
+        chance_usable = getattr(dec, "p_up", None)
+    chance_raw = getattr(dec, "p_up", None)
     p = result.dossier.m("price") if result.dossier else {}
     massive = _massive_cues(result.dossier, dec)
     strip = _massive_strip(result.dossier, prior_desk, result.ticker, massive)
@@ -321,6 +325,8 @@ def _ticker_payload(rank: int, result: CatalystResult, *, watchlist: set[str] | 
         "today": today,
         "decision": getattr(dec, "display_setup", None) or dec.setup,
         "usable": usable,
+        "chance_usable": chance_usable,
+        "chance_raw": chance_raw,
         "why": headline,
         "verdict": "Go" if getattr(dec, "action", "") == "Setup" else "No",
         "action": getattr(dec, "action", "") or "",
@@ -450,16 +456,13 @@ def _overview_html(desk: dict[str, Any]) -> str:
 
 def render_board(desk: dict[str, Any], *, run_id: str = "",
                  board_path: str = "/dashboard") -> str:
-    """HTML command board: run overview strip + multi-ticker table with Massive mosaic chips."""
+    """HTML command board: call-sheet table (mosaic lives on the ticker workspace)."""
     rows = desk.get("tickers") or []
     if not rows:
         return '<p class="muted">No catalyst cards in this run.</p>'
     body = []
     for row in rows:
-        massive = row.get("massive") or {}
-        available = bool(massive.get("available"))
         gaps_mark = str(row.get("gap_count") or 0) if row.get("has_gaps") else "—"
-        sentiment = f'{row.get("sentiment", 0):+d} {row.get("sentiment_lean", "mixed")}'
         why = (row.get("why") or "").strip()
         why_cell = _escape(why) if why else "—"
         ticker = row.get("ticker") or ""
@@ -473,41 +476,19 @@ def render_board(desk: dict[str, Any], *, run_id: str = "",
         name = _escape(ticker)
         if row.get("watchlist"):
             name = f'{name} <span class="wl">★</span>'
-        rel = row.get("rel_volume") or "—"
-        ret5 = row.get("ret_5d") or "—"
-        ret20 = row.get("ret_20d") or "—"
-        earn = row.get("earnings") or "—"
-        trigger = row.get("trigger") or "—"
         kill = (row.get("invalidation") or "").strip()
         kill_bit = (
             f'<div class="kill-line">{_escape(kill)}</div>' if kill else ""
         )
-        usable = _escape(row.get("usable") or "—")
-        bias = _escape(row.get("bias") or "—")
-        action = _escape(row.get("action") or "—")
-        mosaic = (
-            f'<div class="mosaic-under" data-edge="tape">'
-            f'{_mosaic_chip("Rel vol", rel, gap=rel == "—")}'
-            f'{_mosaic_chip("5D", ret5, gap=ret5 == "—")}'
-            f'{_mosaic_chip("20D", ret20, gap=ret20 == "—")}'
-            f'{_mosaic_chip("Earn", earn, gap=earn == "—")}'
-            f'{_mosaic_chip("Trigger", trigger, gap=trigger == "—")}'
-            f'{_mosaic_cue_chip(massive.get("tone"), label="Tone", gap=not available)}'
-            f'{_mosaic_cue_chip(massive.get("shorts"), label="Shorts", gap=not available)}'
-            f'{_mosaic_cue_chip(massive.get("peers"), label="Peers", gap=not available)}'
-            f'{_mosaic_chip("Sentiment", sentiment)}'
-            f"</div>"
-        )
+        chance = _escape(_chance_cell_text(row))
         body.append(
             f'<tr class="desk-pick" data-ticker="{_escape(ticker)}"{href}>'
             f'<td class="num">{_escape(row.get("rank"))}</td>'
-            f'<td class="t">{name}{mosaic}</td>'
+            f'<td class="t">{name}</td>'
             f'<td class="num">{_escape(row.get("price") or "—")}</td>'
             f'<td class="{_move_class(row.get("today"))}">{_escape(row.get("today") or "—")}</td>'
             f'<td class="setup">{_escape(row.get("decision") or "—")}</td>'
-            f'<td class="usable">{usable}</td>'
-            f'<td class="bias">{bias}</td>'
-            f'<td class="action">{action}</td>'
+            f'<td class="chance">{chance}</td>'
             f'<td class="gaps num">{_escape(gaps_mark)}</td>'
             f'<td class="why">{why_cell}{kill_bit}</td>'
             f"</tr>"
@@ -516,7 +497,7 @@ def render_board(desk: dict[str, Any], *, run_id: str = "",
         '<table class="desk-board"><thead><tr>'
         '<th class="num">#</th><th>Ticker</th>'
         '<th class="num">Price</th><th class="num">Today</th>'
-        '<th>Decision</th><th>Usable</th><th>Bias</th><th>Action</th>'
+        '<th>Decision</th><th>Chance</th>'
         '<th class="num">Gaps</th><th>Why</th>'
         f"</tr></thead><tbody>{''.join(body)}</tbody></table>"
     )
@@ -623,7 +604,46 @@ def _chance_metric(usable: str) -> str:
     return f"{m.group(1)}%" if m else text
 
 
-def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "") -> str:
+def _chance_pair(row: dict[str, Any]) -> tuple[str | None, str | None]:
+    """Usable and raw percents for consistent desk labels (ints as strings)."""
+    usable = row.get("chance_usable")
+    raw = row.get("chance_raw")
+    if usable is None or raw is None:
+        parsed = _chance_metric(str(row.get("usable") or ""))
+        if parsed != "—" and parsed.endswith("%"):
+            n = parsed[:-1]
+            if usable is None:
+                usable = n
+            if raw is None:
+                raw = n
+    def _as_pct(v: object) -> str | None:
+        if v is None or v == "" or v == "—":
+            return None
+        if isinstance(v, int):
+            return str(v)
+        text = str(v).strip()
+        m = re.match(r"(\d+)", text)
+        return m.group(1) if m else None
+
+    u = _as_pct(usable)
+    r = _as_pct(raw)
+    return u, r
+
+
+def _chance_cell_text(row: dict[str, Any]) -> str:
+    """Board Chance cell: usable N% · raw N%."""
+    u, r = _chance_pair(row)
+    if u is None and r is None:
+        return "—"
+    if u is None:
+        return f"raw {r}%"
+    if r is None:
+        return f"usable {u}%"
+    return f"usable {u}% · raw {r}%"
+
+
+def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "",
+                  card_file: str | None = None) -> str:
     """Ticker workspace: Call → Why → Watch/kill → Gaps → Massive → Scenarios (bullets)."""
     row = _ticker_row(desk, ticker)
     if not row:
@@ -710,9 +730,15 @@ def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "") -> str
 
     full_href = ""
     if run_id:
+        if card_file:
+            # Keep `.` in the filename; percent-encode anything else (e.g. `+`).
+            card_href = f'/run/{quote(run_id, safe="")}/{quote(card_file, safe=".")}'
+        else:
+            card_href = (
+                f'/run/{quote(run_id, safe="")}/report.html#{_escape(ticker)}'
+            )
         full_href = (
-            f'<p><a class="full-card" href="/run/{quote(run_id, safe="")}/report.html#'
-            f'{_escape(ticker)}">Open full card</a></p>'
+            f'<p><a class="full-card" href="{card_href}">Open full card</a></p>'
         )
     why = (row.get("why") or "").strip()
     why_text = _escape(why) if why else "—"
@@ -721,7 +747,9 @@ def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "") -> str
     )
     kill = (row.get("invalidation") or "").strip()
     kill_text = _escape(kill) if kill else "—"
-    chance = _escape(_chance_metric(str(row.get("usable") or "")))
+    usable_n, raw_n = _chance_pair(row)
+    usable_m = f"usable {usable_n}%" if usable_n else "usable —"
+    raw_m = f"raw {raw_n}%" if raw_n else "raw —"
     bias = _escape(row.get("bias") or "—")
     action = _escape(row.get("action") or "—")
     setup = _escape(row.get("decision") or "—")
@@ -736,7 +764,8 @@ def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "") -> str
         f'<p class="decision setup">{setup}</p>'
         f'<ul>'
         f'<li class="call-metrics call-highlight">'
-        f'<span class="m">chance {chance}</span>'
+        f'<span class="m">{_escape(usable_m)}</span>'
+        f'<span class="m">{_escape(raw_m)}</span>'
         f'<span class="m">bias {bias}</span>'
         f'<span class="m">action {action}</span></li>'
         f'{kill_line}'
