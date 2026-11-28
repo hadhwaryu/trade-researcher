@@ -93,17 +93,19 @@ def test_workspace_leads_with_call_then_kill():
     assert "Action" in html[call_i:kill] or "action" in html[call_i:kill].lower()
 
     board = desk_home.render_board(desk)
-    # Mosaic sits under the ticker; decision columns stay on the primary row.
+    # Call sheet: no mosaic under ticker; no Bias/Action columns; Chance not Usable.
+    assert "mosaic-under" not in board
+    assert ">Bias</th>" not in board and ">Action</th>" not in board
+    assert 'class="bias"' not in board and 'class="action"' not in board
+    assert ">Chance</th>" in board and ">Usable</th>" not in board
     ticker_i = board.index('class="t"')
-    mosaic_i = board.index("mosaic-under")
     setup_i = board.index('class="setup"')
-    usable_i = board.index('class="usable"')
-    bias_i = board.index('class="bias"')
-    action_i = board.index('class="action"')
+    chance_i = board.index('class="chance"')
+    gaps_i = board.index('class="gaps')
     kill_i = board.index("kill-line")
-    assert ticker_i < mosaic_i < setup_i < usable_i < bias_i < action_i < kill_i
+    assert ticker_i < setup_i < chance_i < gaps_i < kill_i
     assert "close above $72" in board
-    assert ">Bias</th>" in board and ">Action</th>" in board
+    assert ">Decision</th>" in board
 
 
 def test_workspace_call_is_ticker_setup_metrics_kill():
@@ -119,7 +121,7 @@ def test_workspace_call_is_ticker_setup_metrics_kill():
     kill_i = block.index("kill-line")
     assert ticker_i < setup_i < metrics_i < kill_i
     assert 'class="m"' in block
-    assert "chance" in block.lower()
+    assert "usable" in block.lower() and "raw" in block.lower()
     assert "bias" in block.lower()
     assert "action" in block.lower()
     assert "Verdict:" not in block

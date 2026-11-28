@@ -5,6 +5,7 @@ Tags: bug · gap · debt · security · refactor · ops. Priority: P1 (next) →
 
 | Pri | Tag | Item | Where | Notes |
 |---|---|---|---|---|
+| P3 | verify | Legacy desk.json without chance_usable/chance_raw may show usable and raw as the same % from usable text | desk_home._chance_pair | Re-run desk or migrate payloads if old runs matter. |
 | P2 | gap | Telegram auto-send after scan / Actions; inbound bot commands | `desk/telegram.py`, remote-desk | Day-one is on-demand Send from the Telegram tab only. Spec out of scope. |
 | P3 | gap | Full-card scroll-spy only watches Decision, Evidence, Chatter, and Price, so Street and the Massive rail keep the previous chapter lit | `desk/html_report.py` `chapterSpy` | Accepted at ship of report-story-visual. Clicks still jump. |
 | P3 | ops | Cloudflare Worker **board** parked — do not extend UI; do not delete `worker/` or Actions produce unless explicitly asked | `worker/`, `docs/features/remote-desk-board.md` | Local desk is primary. See `docs/features/local-desk-first.md`. |
