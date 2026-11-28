@@ -93,12 +93,13 @@ New environment variables go in `.env.example` with an empty value, and in the s
 
 ## Health and monitoring
 
-No `/health` endpoint and no uptime monitor. The desk is healthy when `trade-researcher --check` says each configured source and model answered, and when `pytest` passes.
+No `/health` endpoint and no uptime monitor. The desk is healthy when `trade-researcher --check` says each configured source and model answered, and when `pytest` passes. That check includes **Street / analyst (Yahoo)** and Reddit (API when keyed, keyless hot RSS otherwise).
 
 Logs are the terminal. The dashboard stays quiet unless `CATALYST_DASHBOARD_VERBOSE` or `DATALISH_VERBOSE` is set. Do not log key values.
 
 ## When it breaks
 
 1. Re-run `trade-researcher --check` and read the ticker error on the result (`ExceptionType: message` in the run).
-2. If a dependency upgrade caused it, reinstall the previous package versions from git history and run `pytest`.
-3. Fix through Plan → Build → /ship with a test that reproduces the failure.
+2. **Reddit:** public `hot.rss` / search RSS is retired (HTTP 404). Keyless Reddit will fail until you set free script-app keys: `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` from [reddit.com/prefs/apps](https://www.reddit.com/prefs/apps). No paid Reddit plan is required.
+3. If a dependency upgrade caused it, reinstall the previous package versions from git history and run `pytest`.
+4. Fix through Plan → Build → /ship with a test that reproduces the failure.

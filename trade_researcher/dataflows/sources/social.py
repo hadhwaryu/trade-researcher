@@ -6,8 +6,8 @@ Three platforms, each optional beyond StockTwits:
   page), and the public trending list. No key.
 * Reddit: with ``REDDIT_CLIENT_ID`` and ``REDDIT_CLIENT_SECRET`` (a free "script"
   app at reddit.com/prefs/apps) the official API, which carries scores, comment
-  counts and the top comments of the busiest threads. Without them the public
-  RSS search, which carries none of that and allows about one request a minute.
+  counts and the top comments of the busiest threads. Public hot RSS is retired
+  (HTTP 404); without keys the Reddit row is a gap pointing at those env names.
 * X: with ``X_BEARER_TOKEN`` (a paid X API plan) the recent-search endpoint.
 
 Each fetch returns a :class:`Feed`: the posts the agents read, the metrics the
@@ -470,14 +470,35 @@ def _reddit_via_api(query: str, as_of: str, subreddits: tuple[str, ...], name: s
     return Feed("Reddit (API)", True, metrics, lines, note=f"searched {label}", timeline=timeline)
 
 
-# Anonymous Reddit search returns next to nothing (a post or two a week even for
-# the most-discussed tickers) and allows about one request a minute per IP. So
-# without API keys the run reads one listing instead: the subreddits' current
-# hot posts, fetched once, cached, and shared by every ticker and by discovery.
+# Without API keys the run used to read one hot.rss listing for discovery. Reddit
+# now answers that URL with HTTP 404 (Atom "Not Found"), so keyless Reddit is a
+# gap pointing at the free script-app keys — not a silent empty board.
 HOT_SUBREDDITS = ("wallstreetbets", "stocks", "investing", "options", "StockMarket", "pennystocks")
 _HOT_RSS = "https://www.reddit.com/r/{subs}/hot.rss?limit=100"
+_REDDIT_RSS_RETIRED_NOTE = (
+    "Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET "
+    "(free script app at reddit.com/prefs/apps) for search and comments"
+)
+_REDDIT_RSS_RATE_NOTE = (
+    "Reddit listing failed or rate-limited (about 1 request a minute); "
+    "set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET for the API"
+)
+_REDDIT_RSS_FAIL_NOTE = (
+    "Reddit listing unreachable; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET "
+    "(free script app at reddit.com/prefs/apps) for search and comments"
+)
 _hot_lock = threading.Lock()
 _hot_cache: tuple[float, list[dict] | None] | None = None
+_hot_rss_gap: str | None = None  # "retired" | "rate-limited" | "failed" | None
+
+
+def reddit_keyless_unavailable_note() -> str:
+    """Gap text when hot posts could not be read without the Reddit API."""
+    if _hot_rss_gap == "retired":
+        return _REDDIT_RSS_RETIRED_NOTE
+    if _hot_rss_gap == "rate-limited":
+        return _REDDIT_RSS_RATE_NOTE
+    return _REDDIT_RSS_FAIL_NOTE
 
 
 def reddit_hot_posts() -> list[dict] | None:
@@ -499,24 +520,38 @@ def reddit_hot_posts() -> list[dict] | None:
                 logger.warning("Reddit API hot listing failed: %s", exc)
         if posts is None:
             posts = _hot_via_rss()
-        _hot_cache = (time.time(), posts)
+        # Cache successes and permanent RSS retirement; do not pin transient failures
+        # for 15 minutes under a stale rate-limit note.
+        if posts is not None or _hot_rss_gap == "retired":
+            _hot_cache = (time.time(), posts)
         return posts
 
 
 def _hot_via_rss(retry: bool = True) -> list[dict] | None:
+    global _hot_rss_gap
     url = _HOT_RSS.format(subs="+".join(HOT_SUBREDDITS))
     try:
         response = requests.get(url, headers={"User-Agent": UA}, timeout=_TIMEOUT)
+        if response.status_code == 404:
+            _hot_rss_gap = "retired"
+            logger.warning("Reddit hot RSS returned 404 (public RSS retired); not retrying")
+            return None
         if response.status_code == 429 and retry:
             wait = min(float(response.headers.get("Retry-After") or 60), 60)
             logger.warning("Reddit hot RSS rate-limited; waiting %.0fs once", wait)
             time.sleep(wait)
             return _hot_via_rss(retry=False)
+        if response.status_code == 429:
+            _hot_rss_gap = "rate-limited"
+            logger.warning("Reddit hot RSS still rate-limited after one retry")
+            return None
         response.raise_for_status()
         root = ET.fromstring(response.content[:5_000_000])
     except (requests.RequestException, ET.ParseError, ValueError) as exc:
+        _hot_rss_gap = "failed"
         logger.warning("Reddit hot RSS failed: %s", exc)
         return None
+    _hot_rss_gap = None
     ns = {"atom": "http://www.w3.org/2005/Atom"}
     posts = []
     for entry in root.findall("atom:entry", ns):
@@ -549,7 +584,7 @@ def _reddit_via_rss(query: str, as_of: str, subreddits: tuple[str, ...], name: s
     posts = reddit_hot_posts()
     label = "Reddit (hot posts)"
     if posts is None:
-        return Feed(label, False, note="Reddit listing failed or rate-limited")
+        return Feed(label, False, note=reddit_keyless_unavailable_note())
     note = (f"today's {len(posts)} hot posts across {', '.join('r/' + s for s in HOT_SUBREDDITS)}, "
             "not a week of search; no comments")
     if not reddit_api_configured():

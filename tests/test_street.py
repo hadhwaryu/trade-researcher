@@ -42,8 +42,16 @@ def test_street_fetch_from_yahoo_info(monkeypatch):
             index=pd.to_datetime(["2026-09-15"]),
         )
 
+    used = []
+
+    def wrap(fn, **_kwargs):
+        used.append(True)
+        return fn()
+
+    monkeypatch.setattr(street, "yf_retry", wrap)
     monkeypatch.setattr(street.yf, "Ticker", lambda t: FakeTicker())
     out = street.fetch("NVDA", price=100.0)
+    assert used, "street.fetch must go through yf_retry"
     assert out["available"] and out["label"] == "Bullish"
     assert out["target"] == 200.0 and out["upside"] == 100.0
     assert out["n_analysts"] == 40
@@ -56,6 +64,27 @@ def test_street_fetch_from_yahoo_info(monkeypatch):
     assert act["pt_action"] == "Raises"
     # Prefer lean + upgrades together, not upgrades-only.
     assert "Street" in out["pill"] and "upgrade" in out["pill"]
+
+
+def test_street_yahoo_unavailable_is_a_gap_not_a_raise(monkeypatch):
+    from trade_researcher.dataflows.errors import VendorUnavailableError
+
+    def boom(_fn, **_kwargs):
+        raise VendorUnavailableError("Yahoo Finance request failed: Boom")
+
+    monkeypatch.setattr(street, "yf_retry", boom)
+    out = street.fetch("NVDA", price=100.0)
+    assert out["available"] is False
+    assert out["actions"] == []
+    assert "Yahoo" in out["note"]
+    assert "Boom" in out["note"]
+
+
+def test_street_empty_yahoo_answer_is_unavailable(monkeypatch):
+    monkeypatch.setattr(street, "yf_retry", lambda _fn, **_k: None)
+    out = street.fetch("AAPL")
+    assert out["available"] is False
+    assert "unavailable" in out["note"].lower() or "Yahoo" in out["note"]
 
 
 def test_chance_recipe_shows_prior_board_judge():

@@ -61,11 +61,11 @@ flowchart LR
 | DeepSeek (default models) | Analysts, debate, judge | `DEEPSEEK_API_KEY` |
 | Other LLM providers | Same roles when `CATALYST_LLM_PROVIDER` is set | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `AZURE_OPENAI_API_KEY`, `XAI_API_KEY`, `DASHSCOPE_API_KEY`, `ZHIPU_API_KEY`, `MINIMAX_API_KEY`, `OPENROUTER_API_KEY`, `MISTRAL_API_KEY`, `MOONSHOT_API_KEY`, `GROQ_API_KEY`, `NVIDIA_API_KEY`, `OPENAI_COMPATIBLE_API_KEY`; Bedrock uses the AWS credential chain (`AWS_BEARER_TOKEN_BEDROCK`, `AWS_REGION`) |
 | Massive (formerly Polygon) | Profile, news sentiment, peers, short interest/volume, wire rail, earnings calendar | `MASSIVE_API_KEY` or `POLYGON_API_KEY`, `MASSIVE_CALLS_PER_MINUTE` |
-| Reddit API | Week of search, scores, comment threads | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` |
+| Reddit API | Week of search, scores, comment threads (required for Reddit; public RSS is retired) | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` |
 | YouTube Data API | New videos in the last 7 days | `YOUTUBE_API_KEY` |
 | X | Recent cashtag posts and followed accounts | `X_BEARER_TOKEN` |
 | SEC EDGAR | Filings, revenue; client identification | `SEC_EDGAR_USER_AGENT` |
-| StockTwits, Yahoo, Wikipedia, Wikidata, App Store, Polymarket, ApeWisdom, Truth Social archive | Keyless sources | none |
+| StockTwits, Yahoo (prices/news/Street via yfinance), Wikipedia, Wikidata, App Store, Polymarket, ApeWisdom, Truth Social archive | Keyless sources | none |
 | Local paths | Reports, cache, brand-page overrides | `CATALYST_RESULTS_DIR`, `CATALYST_CACHE_DIR`, `CATALYST_BRANDS_FILE` |
 
 Model choice and timeouts are `CATALYST_LLM_PROVIDER`, `CATALYST_QUICK_THINK_LLM`, `CATALYST_DEEP_THINK_LLM`, `CATALYST_LLM_TIMEOUT`, and the other `CATALYST_*` keys in `default_config.py`.
