@@ -13,6 +13,7 @@ import json
 import re
 from datetime import datetime
 from html import escape
+from urllib.parse import urlparse
 
 from trade_researcher.dataflows.symbols import safe_ticker_component
 
@@ -545,7 +546,14 @@ _HYPE_CLASS = {
 
 
 def _link(url: str, text: str) -> str:
+    """Anchor only for http(s). Other schemes (javascript:, data:, …) render as text."""
     if not url:
+        return escape(text)
+    try:
+        scheme = (urlparse(url.strip()).scheme or "").lower()
+    except ValueError:
+        return escape(text)
+    if scheme not in ("http", "https"):
         return escape(text)
     return f'<a href="{escape(url)}" target="_blank" rel="noopener">{escape(text)}</a>'
 

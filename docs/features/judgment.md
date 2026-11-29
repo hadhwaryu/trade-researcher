@@ -27,8 +27,6 @@ The go or no answer is already computed, and it is buried under the rest of the 
 - Recomputing chance, bias, or action, or adding a score.
 - Showing the ~2 month or ~6 month targets on the judgment screen. They stay on the full card.
 - Orders, a theme change, or removing Street, chatter, evidence, the timeline, or the price chart.
-- Allowlisting link schemes (`javascript:` stays on the backlog).
-
 ## Experience
 
 Open the dashboard. The newest run still opens on the seven-column list. Click a row. The judgment screen says Go or No, the usable chance, the three gates when they exist, the headline, and the about-two-week target. A control on that screen opens the full card. Board, Previous, and Next still move between tickers. A Flat name says No and lists no gates.
