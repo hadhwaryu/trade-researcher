@@ -26,7 +26,6 @@ The dashboard is a run list plus the report. The report opens on a 12-column boa
 - A dark theme, editing a call in the browser, a public host, or a login.
 - Recomputing chance, bias, or action, or adding a score, a source, or new prose. The why is the existing headline.
 - Dropping Street, the Massive rail, statements, why and against, the timeline, the chart, paths, the track record, or the screened appendix.
-- Allowlisting link schemes (`javascript:` stays on the backlog).
 - Splitting `html_report.py`.
 
 ## Experience

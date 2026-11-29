@@ -2,8 +2,6 @@
 
 import io
 
-import pytest
-
 from trade_researcher.desk import dashboard, health
 from trade_researcher.desk.html_report import _link
 from trade_researcher.desk.schemas import derive
@@ -131,10 +129,31 @@ def test_markup_in_a_link_label_is_escaped():
     assert "&lt;script&gt;" in html
 
 
-@pytest.mark.xfail(strict=True, reason="SEC-1: report links do not reject javascript: URLs (backlog P2)")
 def test_report_links_reject_non_http_schemes():
-    html = _link("javascript:alert(1)", "click")
-    assert "javascript:" not in html
+    """Category 5: only http(s) hrefs; javascript:/data: fall back to escaped text."""
+    bad = _link("javascript:alert(1)", "click")
+    assert "javascript:" not in bad.lower()
+    assert "<a " not in bad
+    assert "click" in bad
+
+    data = _link("data:text/html,<script>alert(1)</script>", "go")
+    assert "data:" not in data.lower()
+    assert "<a " not in data
+
+    mixed = _link("JavaScript:alert(1)", "x")
+    assert "javascript:" not in mixed.lower()
+    assert "<a " not in mixed
+
+    ok = _link("https://example.com/a", "ok")
+    assert 'href="https://example.com/a"' in ok
+    assert ">ok</a>" in ok
+
+    http_ok = _link("http://example.com/b", "plain")
+    assert 'href="http://example.com/b"' in http_ok
+
+    relative = _link("//evil.example/x", "rel")
+    assert "<a " not in relative
+    assert "rel" in relative
 
 
 def test_instructions_hidden_in_text_do_not_set_the_chance():

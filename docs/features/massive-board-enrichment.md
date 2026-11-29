@@ -27,7 +27,7 @@ The signal board already shows Massive tone, shorts, and peers, but the desk sti
 - Options / IV snapshot board columns.
 - Live WebSockets, streaming quotes, recomputing chance/bias/action in the browser.
 - Hosted access, accounts, login, or binding beyond loopback.
-- Splitting `html_report.py` (backlog refactor) and allowlisting `javascript:` links (backlog).
+- Splitting `html_report.py` (backlog refactor).
 
 ## Experience
 
