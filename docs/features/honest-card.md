@@ -26,8 +26,6 @@ A Trade Researcher card already shows a call, chance, and evidence, but a reader
 - Changing chance, bias, action, usable-chance haircuts, or board weights.
 - Thesis-review / pre-mortem agent, settlement lessons into the next judge, social relevance filter, mode playbooks, checkpoints, Macro/Quant specialists, Tauric data, or a TypeScript rewrite (PR2 / later).
 - Numbered citations on the command board or ticker workspace (full card + ticker Markdown only).
-- Allowlisting `javascript:` link schemes (stays on the backlog).
-
 ## Experience
 
 After a run, open the full card. Near the top: as-of, models, vendors, version. Scenario rows name drivers and triggers. Blanks say not read / unavailable / empty clearly. A Sources list at the end maps `[sN]` to what was fetched. Chance · bias · action look the same as before for the same dossier and judge call.

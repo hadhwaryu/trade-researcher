@@ -30,8 +30,6 @@ The localhost dashboard is a run list plus an iframe of a long report page. You 
 - A React/SPA framework, a public host, accounts, or login.
 - Editing a call in the browser; recomputing chance, bias, or action; adding a new score or source.
 - A dark theme as a product goal; splitting `html_report.py` (separate refactor on the backlog).
-- Allowlisting link schemes (`javascript:` stays on the backlog).
-
 ## Experience
 
 Open `trade-researcher --dashboard` on this Mac. The left run list is unchanged. The main pane opens on the signal board for the newest (or selected) run: many tickers visible at once with decision, chance, Massive cues, sentiment, and gap marks. Click a row → detail pane for that name. From there, open the full card when you want the deep read. Empty results folder still says to run `trade-researcher` and refresh. After a new CLI run, refresh to see it. The desk is only available while this machine is on.
