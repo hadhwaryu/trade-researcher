@@ -54,17 +54,19 @@ No new input from the network. The schedule is a local clock. Threat: a missed-s
 
 ## How it works
 
-`trade-researcher --install-schedule` writes a LaunchAgent whose working directory is the folder you ran it from, so the existing `.env` load still finds the keys. It also deletes `com.catalystdesk.scan.plist` from that LaunchAgents folder when the file is present. The plist is not given the key values. At 7:00, 9:00, and 14:15 America/Denver, Monday through Friday, it runs `trade-researcher --slot`. `run_due` scans when the clock is at most 20 minutes after that slot. Later than that, it appends `missed` to `<results_dir>/schedule/slots.jsonl` and does not scan. A scan that raises appends `failed`. The next fire is a new process, so a failure does not block it. The dashboard groups report folders by date and lists that day's times. A missed or failed slot is a label, not an iframe.
+`trade-researcher --install-schedule` writes a LaunchAgent whose working directory is the folder you ran it from, so the existing `.env` load still finds the keys. It also deletes `com.catalystdesk.scan.plist` from that LaunchAgents folder when the file is present. The plist is not given the key values. At 7:00, 9:00, and 14:15 America/Denver, Monday through Friday, it runs `trade-researcher --slot`. `run_due` scans when the clock is at most 20 minutes after that slot. Later than that, it appends `missed` to `<results_dir>/schedule/slots.jsonl` and does not scan. A scan that raises appends `failed`. If that date+slot already has a `ran` / `missed` / `failed` row, a later `--slot` returns that status and does not scan or append again (last row wins, same as the dashboard strip). The next fire is a new process, so a failure does not block the next slot. The dashboard groups report folders by date and lists that day's times. A missed or failed slot is a label, not an iframe.
 
 ## Tests
 
 - R1 → `tests/test_schedule.py::test_weekday_slots_are_three_scan_times`
 - R2 → `tests/test_schedule.py::test_a_late_start_is_missed_and_does_not_scan`
-- R3 → `tests/test_schedule.py::test_a_failed_scan_is_recorded_and_the_next_slot_still_runs`
+- R3 → `tests/test_schedule.py::test_a_failed_scan_is_recorded_and_the_next_slot_still_runs`, `test_already_failed_slot_is_not_retried_in_the_same_slot`
 - R4, R5, R6 → `tests/test_dashboard.py::test_dashboard_page_embeds_latest_and_lists_others`
 - R7 → `tests/test_dashboard.py::test_a_missed_slot_says_missed_and_has_no_report`
 - R8 → `tests/test_dashboard.py::test_home_url`
+- Slot already settled → `test_already_recorded_slot_is_not_rerun_or_remarked_missed`, `test_already_missed_slot_is_not_rescanned`, `test_an_on_time_wake_scans_and_records_ran`
 
 ## History
 
+- 2026-11-29 · `fix/schedule-slot-idempotent` · `run_due` is idempotent for an already-recorded date+slot
 - 2026-10-09 · `.cursor/plans/archive/scheduled-scans.md` · scheduled-scans
