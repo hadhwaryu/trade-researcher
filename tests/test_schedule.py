@@ -80,6 +80,34 @@ def test_already_recorded_slot_is_not_rerun_or_remarked_missed(tmp_path):
     assert strip[0] == {"slot": "07:00", "status": "ran"}
 
 
+def test_already_missed_slot_is_not_rescanned(tmp_path):
+    from trade_researcher.desk.schedule import load_slots, run_due
+
+    calls = []
+    late = datetime(2026, 10, 9, 7, 21, tzinfo=MT)
+    assert run_due(late, lambda: calls.append("scan"), str(tmp_path)) == "missed"
+    assert run_due(datetime(2026, 10, 9, 7, 40, tzinfo=MT),
+                   lambda: calls.append("scan"), str(tmp_path)) == "missed"
+    assert calls == []
+    assert load_slots(str(tmp_path)) == [{"date": "2026-10-09", "slot": "07:00", "status": "missed"}]
+
+
+def test_already_failed_slot_is_not_retried_in_the_same_slot(tmp_path):
+    """Same date+slot stays failed; recovery is the next scheduled slot, not a re-fire."""
+    from trade_researcher.desk.schedule import load_slots, run_due
+
+    def boom():
+        raise RuntimeError("vendor down")
+
+    morning = datetime(2026, 10, 9, 7, 1, tzinfo=MT)
+    assert run_due(morning, boom, str(tmp_path)) == "failed"
+    calls = []
+    still_grace = datetime(2026, 10, 9, 7, 10, tzinfo=MT)
+    assert run_due(still_grace, lambda: calls.append("scan"), str(tmp_path)) == "failed"
+    assert calls == []
+    assert load_slots(str(tmp_path)) == [{"date": "2026-10-09", "slot": "07:00", "status": "failed"}]
+
+
 def test_install_deletes_the_previous_launch_agent(tmp_path):
     """The old weekday plist must leave disk, or login starts both jobs."""
     from trade_researcher.desk.schedule import LABEL, install_schedule
