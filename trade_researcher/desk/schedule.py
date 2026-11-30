@@ -60,7 +60,14 @@ def run_due(now: datetime, scan, results_dir: str) -> str:
     slot = due[-1]
     late = local - slot
     label = slot.strftime("%H:%M")
-    row = {"date": slot.date().isoformat(), "slot": label}
+    day = slot.date().isoformat()
+    prior = None
+    for existing in load_slots(results_dir):
+        if existing["date"] == day and existing["slot"] == label:
+            prior = existing["status"]
+    if prior is not None:
+        return prior
+    row = {"date": day, "slot": label}
     if late > GRACE:
         row["status"] = "missed"
         _append(results_dir, row)
