@@ -83,4 +83,4 @@ None.
 
 - 2026-11-21 · plan `.cursor/plans/archive/readme.md` · [PR #13](https://github.com/hadhwaryu/catalyst-desk/pull/13)
 - 2026-11-27 · portfolio front door (R8–R14): audience, why-design Mermaid, artifacts + sanitized screenshot, sources table, security stance, badges · plan `.cursor/plans/archive/readme-portfolio.md` · [PR #54](https://github.com/hadhwaryu/trade-researcher/pull/54)
-- 2026-11-29 · call-first Impeccable pass (R15, single Mermaid, primary path, compact keys) · plan `.cursor/plans/archive/readme-call-first.md` · PR pending
+- 2026-11-29 · call-first Impeccable pass (R15, single Mermaid, primary path, compact keys) · plan `.cursor/plans/archive/readme-call-first.md` · [PR #58](https://github.com/hadhwaryu/trade-researcher/pull/58)
