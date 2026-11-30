@@ -43,9 +43,41 @@ def test_a_late_start_is_missed_and_does_not_scan(tmp_path):
     assert calls == []
     assert load_slots(str(tmp_path)) == [{"date": "2026-10-09", "slot": "07:00", "status": "missed"}]
 
+
+def test_an_on_time_wake_scans_and_records_ran(tmp_path):
+    from trade_researcher.desk.schedule import load_slots, run_due
+
+    calls = []
     on_time = datetime(2026, 10, 9, 7, 20, tzinfo=MT)
     assert run_due(on_time, lambda: calls.append("scan"), str(tmp_path)) == "ran"
     assert calls == ["scan"]
+    assert load_slots(str(tmp_path)) == [{"date": "2026-10-09", "slot": "07:00", "status": "ran"}]
+
+
+def test_already_recorded_slot_is_not_rerun_or_remarked_missed(tmp_path):
+    """A second --slot for the same date+slot must not scan again or flip ran→missed."""
+    from trade_researcher.desk.dashboard import today_slot_statuses
+    from trade_researcher.desk.schedule import load_slots, run_due
+
+    calls = []
+
+    def scan():
+        calls.append("scan")
+
+    first = datetime(2026, 10, 9, 7, 1, tzinfo=MT)
+    assert run_due(first, scan, str(tmp_path)) == "ran"
+    assert calls == ["scan"]
+
+    still_grace = datetime(2026, 10, 9, 7, 5, tzinfo=MT)
+    assert run_due(still_grace, scan, str(tmp_path)) == "ran"
+    assert calls == ["scan"]
+
+    after_grace = datetime(2026, 10, 9, 7, 25, tzinfo=MT)
+    assert run_due(after_grace, scan, str(tmp_path)) == "ran"
+    assert calls == ["scan"]
+    assert load_slots(str(tmp_path)) == [{"date": "2026-10-09", "slot": "07:00", "status": "ran"}]
+    strip = today_slot_statuses(load_slots(str(tmp_path)), today="2026-10-09")
+    assert strip[0] == {"slot": "07:00", "status": "ran"}
 
 
 def test_install_deletes_the_previous_launch_agent(tmp_path):

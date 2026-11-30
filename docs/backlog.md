@@ -17,6 +17,7 @@ Tags: bug · gap · debt · security · refactor · ops. Priority: P1 (next) →
 | P3 | refactor | Fetch Reddit RSS with `requests` instead of `urlopen` | `dataflows/vendors/reddit.py` | URL stays `https://www.reddit.com`. Tests patch `urlopen` today. |
 | P3 | debt | `docs/architecture.md` still has the older step 5 paragraph above the current one | `docs/architecture.md` | Left in place when the package was renamed. Delete the older paragraph in a docs cleanup. |
 | P2 | security | pip-audit: upgrade `certifi`, `filelock`, `soupsieve` (known CVEs in current resolve) | deps | Separate dependency PR; do not mix into feature ships. |
+| P3 | gap | Overlapping `--slot` while a long scan is still running can append `missed` before `ran` (no file lock) | `desk/schedule.py` `run_due` | Idempotency only after a row exists. Atomic check+scan or prefer-`ran` if that race shows up in practice. |
 
 ## Tool notes
 How the AI tools behaved (surprised, failed, impressed). /ship asks once per change. Becomes rules, habits, and product opinions.
