@@ -18,7 +18,8 @@ The root README is the product front door for operators and for someone discover
 - R6. When the offline suite runs, a test shall fail if `README.md` lacks the required portfolio headings (who it's for, why this design, how a run works, quick start, what you get, sources and keys, security and privacy, docs, license), a Mermaid `flowchart` fence, the research-signal disclaimer, or the commands named in R4.
 - R7. When the license section is present, `README.md` shall keep Apache 2.0 attribution and the TradingAgents / `NOTICE` pointer.
 - R8. When someone opens `README.md`, a "Who it's for" section shall state the intended audience and what it is not for (not a broker, not financial advice, not multi-tenant SaaS).
-- R9. When someone opens `README.md`, a "Why this design" section shall include a second Mermaid diagram that separates agent narrative (analysts / debate / judge scenarios) from code-computed chance, bias, and action.
+- R9. When someone opens `README.md`, a "Why this design" section shall include a Mermaid diagram that separates agent narrative (analysts / debate / judge scenarios) from code-computed chance, bias, and action (may be the same fence as R2 when the run path is shown in one diagram).
+- R15. When someone opens `README.md`, the sanitized desk screenshot (`docs/images/desk-board.png`) shall appear before the Quick start section so the call leads the page.
 - R10. When someone opens `README.md`, a "What you get" section shall name `report.html`, `desk.json`, and the localhost dashboard at `http://127.0.0.1:8787/dashboard` (never `0.0.0.0`).
 - R11. When someone opens `README.md`, a "Sources and keys" section shall include a compact required-vs-optional table of env var *names* only (at least `DEEPSEEK_API_KEY` and Massive/Polygon), with no secret values.
 - R12. When someone opens `README.md`, a "Security and privacy" section shall give a short local-desk stance (secrets from `.env`, reports on disk, dashboard on loopback) and link to `docs/security.md`.
@@ -34,7 +35,7 @@ The root README is the product front door for operators and for someone discover
 
 ## Experience
 
-Top of file: badges (≤3) + product name + short pitch (R1). Then who it's for (R8), why this design with decision Mermaid (R9), how a run works with pipeline Mermaid (R2), quick start and commands (R3–R4), what you get plus screenshot (R10, R14), sources and keys (R11), security and privacy (R12), curated docs (R5/R13), license (R7). Tone stays plain and operator-facing; portfolio-readable without hype.
+Top of file: badges (≤3) + product name + short pitch (R1). Then who it's for (R8), what you get with screenshot call-first (R10, R14, R15), why this design with one Mermaid covering agents→code and the run path (R2, R9), how a run works as a short numbered list, quick start with one primary path then Also (R3–R4), compact sources (R11), security (R12), curated docs (R5/R13), license (R7). Tone: plain desk voice, portfolio-bold hierarchy — not hype.
 
 ## Data and interfaces
 
@@ -46,8 +47,8 @@ Documentation and static assets only. No new inputs, secrets, or external writes
 
 ## Verification
 
-- Unit: `tests/test_readme.py` covers R1–R14 (headings, Mermaid fences, disclaimer, commands, docs links including security, badges, screenshot path + file exists, license/NOTICE).
-- Manual: open `README.md` on GitHub (or local preview); both Mermaid diagrams and the image render; first screen answers what / who / why / how to run.
+- Unit: `tests/test_readme.py` covers R1–R15 (headings, Mermaid fence, disclaimer, commands, docs links including security, badges, screenshot path + call-before-quick-start, license/NOTICE).
+- Manual: open `README.md` on GitHub (or local preview); Mermaid and image render; first screen answers what / who / the call / how to run.
 
 ## Open questions
 
@@ -58,7 +59,7 @@ None.
 
 ## How it works
 
-`README.md` is the portfolio front door: pitch and code-owns-decision disclaimer, audience, why-design Mermaid, run flowchart, quick start/commands, artifacts + screenshot, compact sources table, security stance, curated docs, and license. `tests/test_readme.py` asserts required headings, Mermaid content, commands, doc links (including security), badges, and the screenshot asset.
+`README.md` is the portfolio front door: pitch, audience, call-first screenshot, one Mermaid (agents→code + run path), short how-it-works list, primary-path quick start, compact sources, security stance, curated docs, license. `tests/test_readme.py` asserts headings, Mermaid cues, commands, doc links, badges, screenshot, and call-before-quick-start.
 
 ## Tests
 
@@ -75,9 +76,11 @@ None.
 - R11 → `tests/test_readme.py::test_sources_and_keys`
 - R12 → `tests/test_readme.py::test_security_stance`
 - R14 → `tests/test_readme.py::test_screenshot_asset`
+- R15 → `tests/test_readme.py::test_call_before_quick_start`
 - Badges → `tests/test_readme.py::test_badges`
 
 ## History
 
 - 2026-11-21 · plan `.cursor/plans/archive/readme.md` · [PR #13](https://github.com/hadhwaryu/catalyst-desk/pull/13)
 - 2026-11-27 · portfolio front door (R8–R14): audience, why-design Mermaid, artifacts + sanitized screenshot, sources table, security stance, badges · plan `.cursor/plans/archive/readme-portfolio.md` · [PR #54](https://github.com/hadhwaryu/trade-researcher/pull/54)
+- 2026-11-29 · call-first Impeccable pass (R15, single Mermaid, primary path, compact keys) · plan `.cursor/plans/archive/readme-call-first.md` · PR pending
