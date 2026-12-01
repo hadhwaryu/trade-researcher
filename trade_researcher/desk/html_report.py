@@ -40,7 +40,9 @@ text-decoration:none;color:inherit}.row b{font-size:16px}
 #board-view{margin:16px 0 8px}#detail-view{display:none}
 #desk-foot{margin:28px 0 8px}#desk-foot h2{margin-top:18px}
 body.show-detail #desk-foot{opacity:.92}
-table.callboard{width:100%;table-layout:fixed;border-collapse:collapse;background:transparent;border:0;
+.callboard-scroll{overflow:auto}
+.callboard-scroll:focus-visible{outline:2px solid var(--up);outline-offset:-2px}
+table.callboard{min-width:760px;width:100%;table-layout:fixed;border-collapse:collapse;background:transparent;border:0;
 font-size:15px;line-height:1.45}
 table.callboard th,table.callboard td{padding:12px 12px;border-bottom:1px solid var(--line);text-align:left;
 vertical-align:baseline}table.callboard th{font-size:13px;text-transform:none;letter-spacing:0;color:var(--ink-muted);
@@ -210,6 +212,15 @@ def apply_embed_layout(html: str) -> str:
 
 
 _CHAPTER_NAV_JS = """
+    function jumpToChapter(button, name){
+      var card=button.closest('.card');
+      var target=card&&document.getElementById(card.id+'-'+name);
+      if(!target) return;
+      var nav=button.closest('.card-nav');
+      target.style.scrollMarginTop=(nav.offsetHeight+8)+'px';
+      markChapter(card, name);
+      target.scrollIntoView({block:'start'});
+    }
     function markChapter(card, nav){
       if(!card) return;
       card.querySelectorAll('.card-nav [data-nav]').forEach(function(btn){
@@ -262,7 +273,7 @@ _JS = _CHART_JS + """
   function showBoard(){
     document.body.classList.remove('show-detail');
     document.querySelectorAll('.card').forEach(function(c){c.classList.remove('is-open')});
-    i=-1; if(history.replaceState) history.replaceState(null,'',location.pathname+location.search);
+    i=-1;
     window.scrollTo(0,0);
   }
   function showAt(idx){
@@ -279,8 +290,12 @@ _JS = _CHART_JS + """
     });
     document.querySelectorAll('.card-nav [data-nav=prev]').forEach(function(b){b.disabled=list.length<2});
     document.querySelectorAll('.card-nav [data-nav=next]').forEach(function(b){b.disabled=list.length<2});
-    if(history.replaceState) history.replaceState(null,'','#'+t);
     window.scrollTo(0,0);
+  }
+  function navigate(idx){
+    var hash=idx<0 ? '' : '#'+order[idx];
+    if(location.hash!==hash) history.pushState(null,'',hash || location.pathname+location.search);
+    fromHash();
   }
   function fromHash(){
     var h=(location.hash||'').replace(/^#/, '');
@@ -293,21 +308,19 @@ _JS = _CHART_JS + """
     order=Array.prototype.map.call(document.querySelectorAll('.card[id]'), function(c){return c.id});
     document.querySelectorAll('tr.pick[data-ticker]').forEach(function(tr){
       tr.addEventListener('click', function(e){
-        if(e.target.closest('a')) return;
-        var idx=order.indexOf(tr.getAttribute('data-ticker')); if(idx>=0) showAt(idx);
+        if(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || window.getSelection().toString()) return;
+        var idx=order.indexOf(tr.getAttribute('data-ticker'));
+        if(idx>=0){e.preventDefault();navigate(idx);}
       });
     });
     document.body.addEventListener('click', function(e){
       var b=e.target.closest('[data-nav]'); if(!b) return;
       var nav=b.getAttribute('data-nav');
-      if(nav==='board') showBoard();
-      else if(nav==='prev') showAt(i<=0?order.length-1:i-1);
-      else if(nav==='next') showAt(i<0?0:i+1);
+      if(nav==='board') navigate(-1);
+      else if(nav==='prev') navigate((i+order.length-1)%order.length);
+      else if(nav==='next') navigate((i+1)%order.length);
       else if(nav==='decision'||nav==='evidence'||nav==='chatter'||nav==='price'){
-        var card=b.closest('.card');
-        var target=card&&document.getElementById(card.id+'-'+nav);
-        markChapter(card, nav);
-        if(target) target.scrollIntoView({block:'start'});
+        jumpToChapter(b, nav);
       }
     });
     chapterSpy();
@@ -1640,11 +1653,8 @@ document.addEventListener('DOMContentLoaded', function(){
       if(isEmbed()){ parentDesk(tickerFromHref(document.body.dataset.next)); return; }
       location.href=document.body.dataset.next; return;
     }
-    var card=b.closest('.card');
     if(nav==='decision'||nav==='evidence'||nav==='chatter'||nav==='price'){
-      var target=card&&document.getElementById(card.id+'-'+nav);
-      markChapter(card, nav);
-      if(target) target.scrollIntoView({block:'start'});
+      jumpToChapter(b, nav);
     }
   });
   chapterSpy();
@@ -1737,10 +1747,11 @@ def _board_table_html(rows_data: list[tuple]) -> str:
     if not body:
         return '<p class="muted">No catalyst cards in this run.</p>'
     return (
+        '<div class="callboard-scroll" tabindex="0" role="region" aria-label="Ticker comparisons">'
         '<table class="callboard"><thead><tr>'
         '<th class="num">#</th><th>Ticker</th><th class="num">Price</th><th class="num">Today</th>'
         '<th>Decision</th><th class="num">Usable</th><th>Why</th></tr></thead>'
-        f'<tbody>{"".join(body)}</tbody></table>')
+        f'<tbody>{"".join(body)}</tbody></table></div>')
 
 
 def render(results, as_of: str, screened: list[tuple[str, str, str]] | None = None, record: str = "",
