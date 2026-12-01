@@ -332,13 +332,11 @@ def _main_pane(root: Path | None, chosen: str | None, ticker: str | None) -> str
         return f'<div class="desk-main">{back}{detail}{ask}</div>'
     board = desk_home.render_board(desk, run_id=chosen, board_path=DASHBOARD_PATH)
     script = (
-        "<script>(function(){document.querySelectorAll('tr.desk-pick[data-href]').forEach("
-        "function(row){row.style.cursor='pointer';row.setAttribute('tabindex','0');"
-        "row.setAttribute('role','link');"
-        "function go(){location.href=row.getAttribute('data-href');}"
-        "row.addEventListener('click',go);"
-        "row.addEventListener('keydown',function(ev){"
-        "if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();go();}});});})();</script>"
+        "<script>document.querySelectorAll('tr.desk-pick').forEach(function(row){"
+        "const link=row.querySelector('a');if(!link)return;"
+        "row.addEventListener('click',function(ev){"
+        "if(!ev.target.closest('a')&&!ev.metaKey&&!ev.ctrlKey&&!ev.shiftKey&&!ev.altKey"
+        "&&!window.getSelection().toString())link.click();});});</script>"
     )
     return f'<div class="desk-main">{board}{script}</div>'
 
@@ -692,7 +690,7 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
       {"".join(rows) if rows else '<p class="empty" style="padding:12px 8px">No saved reports yet.</p>'}
     </div>
   </aside>
-  <div class="frame">{iframe}</div>
+  <main class="frame">{iframe}</main>
 </div>"""
     return f"""<!doctype html>
 <html lang="en">
@@ -720,7 +718,8 @@ header .brand span {{ color: var(--brand); }}
 header .meta {{ color: var(--ink-muted); font-size: 1rem; }}
 .shell-tabs {{
   flex: 0 0 auto; display: flex; gap: 4px 18px; padding: 0 22px;
-  border-bottom: 1px solid var(--line); background: var(--bg);
+  border-bottom: 1px solid var(--line); background: var(--card);
+  overflow-x: auto; white-space: nowrap;
 }}
 .shell-tabs .tab {{
   display: inline-block; padding: 10px 2px 12px; text-decoration: none;
@@ -831,7 +830,7 @@ header .meta {{ color: var(--ink-muted); font-size: 1rem; }}
 .schedule-strip .s {{ color: var(--ink-muted); }}
 .desk {{
   flex: 1; min-height: 0; height: 100%;
-  display: grid; grid-template-columns: 232px 1fr;
+  display: grid; grid-template-columns: clamp(180px, 20vw, 232px) minmax(0, 1fr);
 }}
 aside.runs-pane {{
   border-right: 1px solid var(--line); overflow: auto; background: var(--chip);
@@ -853,7 +852,7 @@ a.run {{
   border-left: 2px solid transparent; border-radius: 0;
 }}
 a.run:hover {{ background: var(--card); }}
-a.run.active {{ border-left-color: var(--ink); background: var(--card); }}
+a.run.active {{ border-left-color: var(--up); background: var(--card); }}
 a.run .when {{ font-variant-numeric: tabular-nums; font-weight: 650; font-size: 14px; }}
 a.run .mix {{ font-size: 13px; color: var(--ink-muted); line-height: 1.4; }}
 a.run .meta {{ font-size: 12px; color: var(--ink-muted); }}
@@ -889,17 +888,19 @@ iframe {{
   font-family: var(--font-num); font-size: 1.35rem; font-weight: 650; margin-left: 6px;
 }}
 .desk-overview .ov-massive {{ font-size: 14px; color: var(--ink-muted); margin-left: auto; }}
+.board-scroll {{ overflow: auto; }}
 .desk-board {{
+  min-width: 780px;
   width: 100%; border-collapse: collapse; border-spacing: 0;
-  font-size: 15px; line-height: 1.45; table-layout: fixed;
+  font-size: 15px; line-height: 1.45;
 }}
 .desk-board th, .desk-board td {{
   border-bottom: 1px solid var(--line); padding: 10px 8px; text-align: left;
-  vertical-align: top; background: var(--bg); font-variant-numeric: tabular-nums;
+  vertical-align: top; background: var(--card); font-variant-numeric: tabular-nums;
 }}
 .desk-board th {{
   font-size: 13px; font-weight: 650; text-transform: none; letter-spacing: 0;
-  color: var(--ink-muted); position: sticky; top: 0; z-index: 2;
+  color: var(--ink-muted); background: var(--chip);
 }}
 .desk-board th.num, .desk-board td.num {{ text-align: right; }}
 .desk-board td.up {{ color: var(--up); }}
@@ -922,12 +923,11 @@ iframe {{
   color: var(--ink-muted); font-size: 13px; line-height: 1.35; margin-top: 6px;
   overflow-wrap: anywhere;
 }}
-.desk-board tr.desk-pick:hover td {{ background: var(--accent-soft); }}
-@media (max-width: 820px) {{
-  .desk-board th:nth-child(n+6), .desk-board td:nth-child(n+6) {{ display: none; }}
-  .desk-board th:nth-child(2), .desk-board td:nth-child(2),
-  .desk-board th:nth-child(5), .desk-board td:nth-child(5) {{ display: table-cell; }}
-}}
+.desk-board .t a {{ color: var(--up); text-underline-offset: 3px; }}
+.desk-board td.num, .desk-board td.chance {{ font-family: var(--font-num); }}
+.desk-board tr.desk-pick:hover td,
+.desk-board tr.desk-pick:focus-within td {{ background: var(--accent-soft); }}
+:focus-visible {{ outline: 2px solid var(--up); outline-offset: -2px; }}
 .desk-detail .chip.gap {{ color: var(--gap); }}
 .desk-detail .workspace-judgment .ticker-call {{
   font-family: var(--font-call); font-size: 2.15rem; font-weight: 650;
@@ -1056,6 +1056,9 @@ iframe {{
     border-right: 0; border-bottom: 1px solid var(--line);
     max-height: 28vh; padding-bottom: 12px;
   }}
+  header, .shell-tabs {{ padding-inline: 14px; }}
+  .desk-main, .files-pane, .track-pane, .telegram-pane {{ padding-inline: 14px; }}
+  .schedule-strip {{ margin-left: 0; }}
   .frame {{ min-height: 62vh; }}
   iframe {{ min-height: 62vh; }}
 }}
