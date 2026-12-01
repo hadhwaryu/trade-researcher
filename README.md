@@ -4,56 +4,65 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/license-Apache%202.0-green.svg)](LICENSE)
 
-A local research desk for one person, one stock at a time. It reads consumer attention, social chatter, filings, and the market's reaction, then writes what is going on, what is being missed, and what it thinks happens next.
+A local research desk for one person, one stock at a time. Consumer attention, social chatter, filings, and the tape — then a short call: what is going on, what is being missed, what happens next.
 
-The judge proposes scenarios. The desk computes the **chance**, **bias**, and **action** in code from those scenarios, the sentiment board, and the stock's own history — not chosen by the model. It is a research signal, not advice.
+The judge proposes scenarios. The desk computes **chance**, **bias**, and **action** in code — not chosen by the model. A research signal, not advice.
 
 ```
-$ trade-researcher NVDA,PLTR
+$ trade-researcher NVDA
 ```
 
 ## Who it's for
 
-**For** a solo researcher or trader who wants a reproducible desk: scan what is in play, collect sources, read a short call, and keep a track record on their own machine.
+**For** a solo researcher who wants a reproducible desk on their own machine: scan what is in play, read the call, keep a track record.
 
-**Not for** brokerage, order routing, or financial advice. Not a multi-tenant SaaS. Not a model that invents the headline percent.
+**Not for** brokerage, order routing, or financial advice. Not multi-tenant SaaS. Not a model that invents the headline percent.
+
+## What you get
+
+The call first — chance · bias · action on a localhost board. Synthetic DEMO below (not a live run).
+
+![Trade Researcher desk board (synthetic DEMO run)](docs/images/desk-board.png)
+
+Each run writes under `~/.trade-researcher/reports/`:
+
+- `report.html` / `{TICKER}.html` — the research card
+- `desk.json` — command-board overview
+- `summary.md` and per-ticker markdown
+- Call log for later `--review`
+
+Open the desk at [http://127.0.0.1:8787/dashboard](http://127.0.0.1:8787/dashboard) (`trade-researcher --dashboard`). Loopback only.
 
 ## Why this design
 
-Agents write the narrative. Code owns the number someone might act on.
-
-```mermaid
-flowchart LR
-  subgraph agents [Model]
-    A[Analysts]
-    B[Bull / bear debate]
-    J[Judge scenarios]
-    A --> B --> J
-  end
-  subgraph code [Code]
-    D[Decision math]
-    Out[Chance · bias · action]
-    D --> Out
-  end
-  J --> D
-```
-
-The model cannot set chance, bias, or action. Those come from `desk/decision.py` using the judge's scenarios, the sentiment board, and the stock's own history. Details: [decision feature](docs/features/decision.md).
-
-## How a run works
-
-Named tickers go straight to the desk. No tickers means a scan first; the best names get the full run.
+Agents write the story. Code owns the number.
 
 ```mermaid
 flowchart LR
   CLI[trade-researcher CLI] --> Collect[collect and score]
   CLI --> Scan[scan detect and verify]
   Scan --> Collect
-  Collect --> Graph[LangGraph analysts debate judge]
-  Graph --> Math[decision math in code]
-  Math --> Out[report.html desk.json]
-  Out --> Dash[localhost dashboard]
+  Collect --> Graph
+  subgraph agents [Model]
+    Graph[LangGraph analysts debate]
+    J[Judge scenarios]
+    Graph --> J
+  end
+  subgraph code [Code]
+    D[decision math]
+    Out[Chance · bias · action]
+    D --> Out
+  end
+  J --> D
+  Out --> Report[report.html desk.json]
+  Report --> Dash[localhost dashboard]
 ```
+
+Chance, bias, and action come from `desk/decision.py` — judge scenarios, sentiment board, the stock's own history. Details: [decision feature](docs/features/decision.md).
+
+## How a run works
+
+Named tickers go straight to the desk. No tickers means a scan first; the best names get the full run.
 
 1. **Collect and score** in code — parallel sources into a dossier; gaps stay gaps.
 2. **Agents** — five analysts, bull/bear, then the judge (LangGraph).
@@ -62,7 +71,7 @@ flowchart LR
 
 ## Quick start
 
-Python 3.11+. Only `DEEPSEEK_API_KEY` is required. Other keys add sources; names are in `.env.example`.
+Python 3.11+. Only `DEEPSEEK_API_KEY` is required; other keys are optional (see **Sources and keys** / `.env.example`).
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
@@ -71,69 +80,47 @@ cp .env.example .env    # names only; fill in what you use
 trade-researcher --check
 ```
 
-| Command | What it does |
-|---|---|
-| `trade-researcher NVDA,PLTR` | Full desk on those tickers |
-| `trade-researcher` | Scan what is in play, then analyse the best |
-| `trade-researcher --watch` | Keep scanning until stopped |
-| `trade-researcher --dashboard` | Open http://127.0.0.1:8787/dashboard |
-| `trade-researcher --review` | Score saved calls against later prices |
-| `pip install -e ".[dev]" && pytest` | Offline test suite |
+**First run** — one ticker, then the board:
 
 ```bash
-trade-researcher NVDA,PLTR
+trade-researcher NVDA
+trade-researcher --dashboard
+```
+
+**Also** (scan, watch, review, tests):
+
+```bash
 trade-researcher
 trade-researcher --watch
-trade-researcher --dashboard
 trade-researcher --review
 pip install -e ".[dev]" && pytest
 ```
 
-## What you get
-
-Each run writes under `~/.trade-researcher/reports/` (override with `TRADE_RESEARCHER_RESULTS_DIR`):
-
-- `report.html` / `{TICKER}.html` — the research card
-- `desk.json` — command-board overview for the dashboard
-- `summary.md` and per-ticker markdown
-- Call log for later `--review`
-
-```bash
-trade-researcher --dashboard
-```
-
-Opens the local desk at [http://127.0.0.1:8787/dashboard](http://127.0.0.1:8787/dashboard) — signal board, ticker workspace, track record. Bound to loopback only.
-
-![Trade Researcher desk board (synthetic DEMO run)](docs/images/desk-board.png)
+Bare `trade-researcher` scans what is in play, then analyses the best. Full command map: [operations](docs/operations.md).
 
 ## Sources and keys
 
 | Role | Env var (name only) | Required? |
 |---|---|---|
 | Default LLM (analysts + judge) | `DEEPSEEK_API_KEY` | Required |
-| Market / news (Massive, formerly Polygon) | `MASSIVE_API_KEY` or `POLYGON_API_KEY` | Optional |
-| Reddit | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` | Optional |
-| YouTube | `YOUTUBE_API_KEY` | Optional |
-| X | `X_BEARER_TOKEN` | Optional |
-| SEC EDGAR identity | `SEC_EDGAR_USER_AGENT` | Optional |
-| Keyless sources | Yahoo, StockTwits, Wikipedia, Polymarket, … | None |
+| Market / news (Massive) | `MASSIVE_API_KEY` or `POLYGON_API_KEY` | Optional |
 
-Missing sources are recorded as gaps on the dossier, never treated as silence. Full list: `.env.example`.
+Other optional sources (Reddit, YouTube, X, SEC identity) and keyless feeds (Yahoo, StockTwits, Wikipedia, …) are named in `.env.example`. Missing sources are gaps on the dossier — never silence.
 
 ## Security and privacy
 
-- Secrets come from the environment / local `.env` only — never committed, logged, or printed.
-- Reports and caches stay on your machine under `~/.trade-researcher/`.
-- The dashboard listens on `127.0.0.1` only — loopback, not a public bind.
-- Vendor and model text is escaped before it goes into HTML.
-- Threat model and test categories: [docs/security.md](docs/security.md).
+- Secrets from the environment / local `.env` only — never committed, logged, or printed.
+- Reports stay on your machine under `~/.trade-researcher/`.
+- Dashboard on `127.0.0.1` only — loopback, not a public bind.
+- Vendor and model text escaped before HTML.
+- Threat model: [docs/security.md](docs/security.md).
 
 ## Docs
 
-- [Architecture](docs/architecture.md) — modules, how a run works in depth, decisions
-- [Operations](docs/operations.md) — local run book, paths, schedule, Temporal
+- [Architecture](docs/architecture.md) — modules, depth, decisions
+- [Operations](docs/operations.md) — run book, paths, schedule
 - [Security](docs/security.md) — threat model and test categories
-- [Features](docs/features/) — living specs (decision math, scan, dashboard, …)
+- [Features](docs/features/) — living specs
 
 ## License
 

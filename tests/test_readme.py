@@ -133,10 +133,21 @@ def test_why_design_and_decision_mermaid(readme_text: str) -> None:
     """R9: why-this-design section and a Mermaid that separates agents from code math."""
     assert "## Why this design" in readme_text
     fences = _mermaid_bodies(readme_text)
-    assert len(fences) >= 2, "expected at least two Mermaid diagrams"
+    assert fences, "expected a Mermaid diagram"
     body = "\n".join(fences).lower()
+    assert "agents" in body or "model" in body
+    assert "code" in body
     assert "judge" in body or "scenario" in body or "analyst" in body
-    assert "chance" in body or "bias" in body or "decision" in body or "code" in body
+    assert "chance" in body or "bias" in body or "decision" in body
+
+
+@pytest.mark.unit
+def test_call_before_quick_start(readme_text: str) -> None:
+    """R15: Call artifact (screenshot) appears before Quick start — call-first hierarchy."""
+    shot = readme_text.lower().find("docs/images/desk-board.png")
+    quick = readme_text.find("## Quick start")
+    assert shot != -1 and quick != -1
+    assert shot < quick, "desk screenshot should appear before Quick start"
 
 
 @pytest.mark.unit
