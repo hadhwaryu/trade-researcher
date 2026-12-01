@@ -578,7 +578,8 @@ def test_runs_tab_keeps_board_and_workspace_flow(tmp_path):
         host="127.0.0.1", port=8787, root=root, tab="runs")
     assert 'class="desk-board"' in board
     assert "runs-pane" in board
-    assert "tabindex" in board and "Enter" in board  # keyboard activate desk-pick rows
+    assert '<a href="/dashboard?run=2026-10-07_174511&amp;ticker=NVDA">NVDA</a>' in board
+    assert 'role="region" aria-label="Ticker comparisons"' in board
     workspace = dashboard._shell(
         dashboard.list_runs(root), "2026-10-07_174511",
         host="127.0.0.1", port=8787, root=root, ticker="NVDA", tab="runs")
