@@ -470,19 +470,21 @@ def render_board(desk: dict[str, Any], *, run_id: str = "",
         if run_id and ticker:
             # Percent-encode ticker so "+" is not read as a space by parse_qs.
             href = (
-                f' data-href="{_escape(board_path)}?run={quote(run_id, safe="")}'
-                f'&ticker={quote(ticker, safe="")}"'
+                f'{_escape(board_path)}?run={quote(run_id, safe="")}'
+                f'&amp;ticker={quote(ticker, safe="")}'
             )
         name = _escape(ticker)
         if row.get("watchlist"):
             name = f'{name} <span class="wl">★</span>'
+        if href:
+            name = f'<a href="{href}">{name}</a>'
         kill = (row.get("invalidation") or "").strip()
         kill_bit = (
             f'<div class="kill-line">{_escape(kill)}</div>' if kill else ""
         )
         chance = _escape(_chance_cell_text(row))
         body.append(
-            f'<tr class="desk-pick" data-ticker="{_escape(ticker)}"{href}>'
+            f'<tr class="desk-pick" data-ticker="{_escape(ticker)}">'
             f'<td class="num">{_escape(row.get("rank"))}</td>'
             f'<td class="t">{name}</td>'
             f'<td class="num">{_escape(row.get("price") or "—")}</td>'
@@ -501,7 +503,11 @@ def render_board(desk: dict[str, Any], *, run_id: str = "",
         '<th class="num">Gaps</th><th>Why</th>'
         f"</tr></thead><tbody>{''.join(body)}</tbody></table>"
     )
-    return _overview_html(desk) + table
+    return (
+        _overview_html(desk)
+        + '<div class="board-scroll" tabindex="0" role="region" aria-label="Ticker comparisons">'
+        + table + "</div>"
+    )
 
 
 def _ticker_row(desk: dict[str, Any], ticker: str) -> dict[str, Any] | None:
