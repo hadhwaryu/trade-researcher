@@ -1,0 +1,1671 @@
+{
+  "as_of": "2026-12-02",
+  "tickers": [
+    {
+      "rank": 1,
+      "ticker": "KO",
+      "price": "$95.33",
+      "today": "+1.4%",
+      "decision": "Up / Setup (3/3)",
+      "usable": "64% usable up",
+      "chance_usable": 64,
+      "chance_raw": 64,
+      "why": "KO grinds into a Feb 9 earnings that has beaten 8 straight — the Buffett/Burry chatter is noise",
+      "verdict": "Go",
+      "action": "Setup",
+      "bias": "Up",
+      "target": "$95.81",
+      "gates": [
+        {
+          "name": "Chance",
+          "mark": "✓",
+          "detail": "64% ≥ 60",
+          "passed": true
+        },
+        {
+          "name": "Evidence",
+          "mark": "✓",
+          "detail": "77/100 ≥ 50",
+          "passed": true
+        },
+        {
+          "name": "Sources",
+          "mark": "✓",
+          "detail": "3 agreeing",
+          "passed": true
+        }
+      ],
+      "sentiment": 18,
+      "sentiment_lean": "leans up",
+      "board": [
+        {
+          "source": "News",
+          "arrow": "↑",
+          "detail": "5 of 50 articles name the company, tone +0.60 (mostly positive)",
+          "has_data": true
+        },
+        {
+          "source": "StockTwits",
+          "arrow": "→",
+          "detail": "13.6 messages a day, 54% bullish (+8 pts lately)",
+          "has_data": true
+        },
+        {
+          "source": "ApeWisdom",
+          "arrow": "→",
+          "detail": "28 Reddit/4chan mentions, 4.0× its usual (WSB 21, stocks 2, investing 1, StockMarket 2)",
+          "has_data": true
+        },
+        {
+          "source": "Reddit",
+          "arrow": "→",
+          "detail": "0 posts (how loud, not which way)",
+          "has_data": false
+        },
+        {
+          "source": "Street",
+          "arrow": "→",
+          "detail": "Buy · 25 analysts; Neutral: mean target $99.84 (+4.7%); 7 upgrades / 0 cuts",
+          "has_data": true
+        },
+        {
+          "source": "Option bets",
+          "arrow": "↑",
+          "detail": "$132.6M in big new bets, 100% on a rise (calls)",
+          "has_data": true
+        },
+        {
+          "source": "Insiders",
+          "arrow": "↓",
+          "detail": "6 sales ($25.6M), no buys, 2026-11-02 to 2026-11-27 at $94.84–$100.14",
+          "has_data": true
+        },
+        {
+          "source": "Short sellers",
+          "arrow": "↓",
+          "detail": "short interest +21% vs the month before, 1.4% of float",
+          "has_data": true
+        },
+        {
+          "source": "Price trend",
+          "arrow": "↑",
+          "detail": "+1.1% over 20 sessions, above its 50-day average",
+          "has_data": true
+        },
+        {
+          "source": "Consumers",
+          "arrow": "→",
+          "detail": "no consumer pickup (score 0/100)",
+          "has_data": true
+        }
+      ],
+      "gaps": [
+        "[s2] Reddit (hot posts): unavailable — Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (free script app at reddit.com/prefs/apps) for search and comments",
+        "[s3] X: unavailable — not configured (set X_BEARER_TOKEN; needs a paid X API plan)",
+        "[s5] YouTube: unavailable — set YOUTUBE_API_KEY (free YouTube Data API v3 key)",
+        "[s7] App Store US top 100 free: empty — no saved chart from about a week ago yet, so no rank change; it builds up as the desk runs daily",
+        "[s8] Reddit outside investing subs (\"Fanta\"): unavailable — needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET",
+        "[s22] Massive earnings calendar: unavailable — Massive: forbidden (403): the key's plan lacks this endpoint or operator"
+      ],
+      "gap_count": 6,
+      "has_gaps": true,
+      "massive": {
+        "available": true,
+        "tone": {
+          "kind": "support",
+          "head": "leans up",
+          "sub": "36 pos, 14 neu, 0 neg, coverage skew matches the call"
+        },
+        "shorts": {
+          "kind": "fight",
+          "head": "1.4% of float",
+          "sub": "3.05 days to cover, SI rising +27% — more crowded short"
+        },
+        "peers": {
+          "kind": "fight",
+          "head": "-5.7 pts (5d)",
+          "sub": "you -1.8%, peers +3.9%, lagging (not a sector lift)"
+        },
+        "stories": [
+          {
+            "title": "Celsius vs. Monster Beverage: Which Energy Drink Stock Is a Better Buy for 2027?",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-02",
+            "kind": "media",
+            "url": "https://www.fool.com/coverage/better-buy/2026/12/02/celsius-vs-monster-beverage-which-energy-drink-stock-is-a-better-buy-for-2027/?source=iedfolrf0000001",
+            "tags": []
+          },
+          {
+            "title": "Fools on Why Buffett's Lessons Keep Compounding",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-02",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/12/02/fools-on-why-buffett-s-lessons-keep-compounding/?source=iedfolrf0000001",
+            "tags": [
+              "Contract"
+            ]
+          },
+          {
+            "title": "It's Too Late to Buy Coca-Cola for Its Dec. 15 Dividend Payment, but You Can Still Collect $1,000 in Yearly Dividends. Here's How Many Shares You Would Need.",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-02",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/12/02/it-s-too-late-to-buy-coca-cola-for-its-dec-15-dividend-but-you-can-still-collect-usd1-000-in-yearly-dividends-here-s-how-many-shares-you-need/?source=iedfolrf0000001",
+            "tags": []
+          },
+          {
+            "title": "My Favorite Lessons from Warren Buffett -- In Investing and Life",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-02",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/12/01/my-favorite-lessons-from-warren-buffett-in-investing-and-life/?source=iedfolrf0000001",
+            "tags": []
+          },
+          {
+            "title": "Wall Street Loses an Investing Legend: Berkshire Hathaway's Warren Buffett Dies at 96",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-02",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/12/01/wall-street-loses-an-investing-legend-berkshire-hathaway-warren-buffett-dies-at-96/?source=iedfolrf0000001",
+            "tags": []
+          }
+        ],
+        "deals": [
+          {
+            "title": "Fools on Why Buffett's Lessons Keep Compounding",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-02",
+            "tags": [
+              "Contract"
+            ],
+            "url": "https://www.fool.com/investing/2026/12/02/fools-on-why-buffett-s-lessons-keep-compounding/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Can PepsiCo's Cost-Cutting Drive Revive Stalled Profit Growth?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-01",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3038062/can-pepsico-s-cost-cutting-drive-revive-stalled-profit-growth?cid=CS-ZC-FT-analyst_blog|quick_take-3038062"
+          },
+          {
+            "title": "Is AI Frenzy Pushing Investors Toward Consumer Staples? See Via ETF Lens",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-30",
+            "tags": [
+              "Offering"
+            ],
+            "url": "https://www.zacks.com/stock/news/3037304/is-ai-frenzy-pushing-investors-toward-consumer-staples-see-via-etf-lens?cid=CS-ZC-FT-etf_news_and_commentary-3037304"
+          },
+          {
+            "title": "Functional Beverage Market Outlook 2026–2032: USD 255.3 Billion as Demand for Healthier Drinks Accelerates, Says Mordor Intelligence",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-11-26",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.globenewswire.com/news-release/2026/11/26/3411040/0/en/functional-beverage-market-outlook-2026-2032-usd-255-3-billion-as-demand-for-healthier-drinks-accelerates-says-mordor-intelligence.html"
+          },
+          {
+            "title": "Coca-Cola (KO) Up 6.4% Since Last Earnings Report: Can It Continue?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-26",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3035990/coca-cola-ko-up-6-4-since-last-earnings-report-can-it-continue?cid=CS-ZC-FT-realtime_blog-3035990"
+          },
+          {
+            "title": "2 Bargain Stocks to Buy With $1,000 in November",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-25",
+            "tags": [
+              "Offering",
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/25/2-bargain-stocks-to-buy-with-usd1-000-in-november/?source=iedfolrf0000001"
+          }
+        ]
+      },
+      "rel_volume": "0.3x",
+      "ret_5d": "-1.8%",
+      "ret_20d": "+1.1%",
+      "earnings": "—",
+      "trigger": "—",
+      "watchlist": false,
+      "massive_strip": {
+        "session_range": "$94.44 – $95.61",
+        "peers": [
+          {
+            "ticker": "PEP",
+            "ret_5d_pct": 0.2,
+            "ret_20d_pct": 4.2
+          },
+          {
+            "ticker": "BRK.B",
+            "ret_5d_pct": null,
+            "ret_20d_pct": null
+          },
+          {
+            "ticker": "PG",
+            "ret_5d_pct": 0.7,
+            "ret_20d_pct": 7.2
+          },
+          {
+            "ticker": "BRK.A",
+            "ret_5d_pct": null,
+            "ret_20d_pct": null
+          },
+          {
+            "ticker": "AXP",
+            "ret_5d_pct": 4.1,
+            "ret_20d_pct": -1.3
+          },
+          {
+            "ticker": "CVX",
+            "ret_5d_pct": 3.9,
+            "ret_20d_pct": -3.0
+          }
+        ],
+        "deals": [
+          {
+            "title": "Fools on Why Buffett's Lessons Keep Compounding",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-02",
+            "tags": [
+              "Contract"
+            ],
+            "url": "https://www.fool.com/investing/2026/12/02/fools-on-why-buffett-s-lessons-keep-compounding/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Can PepsiCo's Cost-Cutting Drive Revive Stalled Profit Growth?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-01",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3038062/can-pepsico-s-cost-cutting-drive-revive-stalled-profit-growth?cid=CS-ZC-FT-analyst_blog|quick_take-3038062"
+          },
+          {
+            "title": "Is AI Frenzy Pushing Investors Toward Consumer Staples? See Via ETF Lens",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-30",
+            "tags": [
+              "Offering"
+            ],
+            "url": "https://www.zacks.com/stock/news/3037304/is-ai-frenzy-pushing-investors-toward-consumer-staples-see-via-etf-lens?cid=CS-ZC-FT-etf_news_and_commentary-3037304"
+          },
+          {
+            "title": "Functional Beverage Market Outlook 2026–2032: USD 255.3 Billion as Demand for Healthier Drinks Accelerates, Says Mordor Intelligence",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-11-26",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.globenewswire.com/news-release/2026/11/26/3411040/0/en/functional-beverage-market-outlook-2026-2032-usd-255-3-billion-as-demand-for-healthier-drinks-accelerates-says-mordor-intelligence.html"
+          },
+          {
+            "title": "Coca-Cola (KO) Up 6.4% Since Last Earnings Report: Can It Continue?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-26",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3035990/coca-cola-ko-up-6-4-since-last-earnings-report-can-it-continue?cid=CS-ZC-FT-realtime_blog-3035990"
+          },
+          {
+            "title": "2 Bargain Stocks to Buy With $1,000 in November",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-25",
+            "tags": [
+              "Offering",
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/25/2-bargain-stocks-to-buy-with-usd1-000-in-november/?source=iedfolrf0000001"
+          }
+        ],
+        "news_since_last_run": 0,
+        "news_since_last_run_label": "no prior run"
+      },
+      "scenarios": [
+        {
+          "name": "9th straight beat extends grind higher",
+          "direction": "up",
+          "move_pct": 4.0,
+          "probability_pct": 45,
+          "trigger": "Feb 9 EPS above $0.61 with a surprise near the 4.2% average and 2027 guidance reaffirmed; stock gaps up on the print"
+        },
+        {
+          "name": "Beat priced in, stock drifts flat",
+          "direction": "flat",
+          "move_pct": 0.5,
+          "probability_pct": 30,
+          "trigger": "Price holds 93-98 through Feb 9 and the report moves the stock under ±2%"
+        },
+        {
+          "name": "High bar and fading demand hit",
+          "direction": "down",
+          "move_pct": -5.0,
+          "probability_pct": 25,
+          "trigger": "Feb 9 EPS miss or 2027 guidance below consensus; stock gaps down"
+        }
+      ],
+      "invalidation": "A close below ~93 on above-average volume, a confirmed bearish filing (Berkshire selling or Burry's short verified), or a Q4 volume/guidance miss on Feb 9 would break the modest upside call.",
+      "suggestions": [
+        {
+          "kind": "kill",
+          "text": "A close below ~93 on above-average volume, a confirmed bearish filing (Berkshire selling or Burry's short verified), or a Q4 volume/guidance miss on Feb 9 would break the modest upside call."
+        },
+        {
+          "kind": "gaps",
+          "text": "6 gap(s): [s2] Reddit (hot posts): unavailable — Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (free script app at reddit.com/prefs/apps) for search and comments; [s3] X: unavailable — not configured (set X_BEARER_TOKEN; needs a paid X API plan); [s5] YouTube: unavailable — set YOUTUBE_API_KEY (free YouTube Data API v3 key); [s7] App Store US top 100 free: empty — no saved chart from about a week ago yet, so no rank change; it builds up as the desk runs daily; [s8] Reddit outside investing subs (\"Fanta\"): unavailable — needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET"
+        },
+        {
+          "kind": "news",
+          "text": "no prior run"
+        }
+      ]
+    },
+    {
+      "rank": 2,
+      "ticker": "CRDO",
+      "price": "$108.21",
+      "today": "-7.5%",
+      "decision": "Down / Setup (3/3)",
+      "usable": "39% usable up",
+      "chance_usable": 39,
+      "chance_raw": 39,
+      "why": "CRDO's 102% revenue beat is being traded as an optical/ZeroFlap margin warning; the next real catalyst is FQ3 on 2027-03-03",
+      "verdict": "Go",
+      "action": "Setup",
+      "bias": "Down",
+      "target": "$108.10",
+      "gates": [
+        {
+          "name": "Chance",
+          "mark": "✓",
+          "detail": "39% ≤ 40",
+          "passed": true
+        },
+        {
+          "name": "Evidence",
+          "mark": "✓",
+          "detail": "70/100 ≥ 50",
+          "passed": true
+        },
+        {
+          "name": "Sources",
+          "mark": "✓",
+          "detail": "3 agreeing",
+          "passed": true
+        }
+      ],
+      "sentiment": -36,
+      "sentiment_lean": "leans down",
+      "board": [
+        {
+          "source": "News",
+          "arrow": "→",
+          "detail": "7 articles this week, none match the move",
+          "has_data": true
+        },
+        {
+          "source": "StockTwits",
+          "arrow": "↑",
+          "detail": "851.3 messages a day, 79% bullish (-11 pts lately), #8 trending",
+          "has_data": true
+        },
+        {
+          "source": "ApeWisdom",
+          "arrow": "→",
+          "detail": "53 Reddit/4chan mentions, 53.0× its usual (WSB 52, stocks 1, investing 1)",
+          "has_data": true
+        },
+        {
+          "source": "Reddit",
+          "arrow": "→",
+          "detail": "0 posts (how loud, not which way)",
+          "has_data": false
+        },
+        {
+          "source": "Street",
+          "arrow": "↑",
+          "detail": "Strong Buy · 19 analysts; Bullish: mean target $256.68 (+137.2%); 2 upgrades / 0 cuts",
+          "has_data": true
+        },
+        {
+          "source": "Option bets",
+          "arrow": "↓",
+          "detail": "$8.2M in big new bets, 1% on a rise (calls)",
+          "has_data": true
+        },
+        {
+          "source": "Insiders",
+          "arrow": "↓",
+          "detail": "15 sales ($66.4M), no buys, 2026-09-04 to 2026-10-27 at $150.39–$226.18",
+          "has_data": true
+        },
+        {
+          "source": "Short sellers",
+          "arrow": "→",
+          "detail": "short interest -9% vs the month before, 5.3% of float",
+          "has_data": true
+        },
+        {
+          "source": "Price trend",
+          "arrow": "↓",
+          "detail": "-28.3% over 20 sessions, below its 50-day average",
+          "has_data": true
+        },
+        {
+          "source": "Consumers",
+          "arrow": "→",
+          "detail": "no consumer pickup (score 0/100)",
+          "has_data": true
+        }
+      ],
+      "gaps": [
+        "[s2] Reddit (hot posts): unavailable — Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (free script app at reddit.com/prefs/apps) for search and comments",
+        "[s3] X: unavailable — not configured (set X_BEARER_TOKEN; needs a paid X API plan)",
+        "[s5] YouTube: unavailable — set YOUTUBE_API_KEY (free YouTube Data API v3 key)",
+        "[s6] Wikipedia pageviews (consumer attention): empty — no articles to read (no Wikipedia article found by name); list them in the brands file",
+        "[s7] App Store US top 100 free: empty — no saved chart from about a week ago yet, so no rank change; it builds up as the desk runs daily",
+        "[s8] Reddit outside investing subs (\"Credo\"): unavailable — needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET",
+        "[s22] Massive earnings calendar: unavailable — Massive: forbidden (403): the key's plan lacks this endpoint or operator"
+      ],
+      "gap_count": 7,
+      "has_gaps": true,
+      "massive": {
+        "available": true,
+        "tone": {
+          "kind": "fight",
+          "head": "leans up",
+          "sub": "4 pos, 3 neu, 0 neg, coverage skew fights the call"
+        },
+        "shorts": {
+          "kind": "fight",
+          "head": "5.3% of float",
+          "sub": "1.03 days to cover, SI falling -10% — shorts covering, fresh shorting pressure"
+        },
+        "peers": {
+          "kind": "support",
+          "head": "-12.6 pts (5d)",
+          "sub": "you +1.6%, peers +14.2%, lagging supports a bearish lean"
+        },
+        "stories": [
+          {
+            "title": "Credo Technology Group Holding Ltd. (CRDO) Tops Q2 Earnings and Revenue Estimates",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-01",
+            "kind": "media",
+            "url": "https://www.zacks.com/stock/news/3038252/credo-technology-group-holding-ltd-crdo-tops-q2-earnings-and-revenue-estimates?cid=CS-ZC-FT-fundamental_analysis|yseop_template_4-3038252",
+            "tags": []
+          },
+          {
+            "title": "Instead of Rushing to Buy Nvidia, Here Are 3 Artificial Intelligence (AI) Stocks Down More Than 50% to Buy Instead",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-29",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/11/29/rush-buy-nvidia-artificial-intelligence-ai-stocks-down-to-buy-nvts-crdo-cls/?source=iedfolrf0000001",
+            "tags": [
+              "Guidance"
+            ]
+          },
+          {
+            "title": "Credo Technology Ahead of Q2 Earnings: How to Approach the Stock Now?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-26",
+            "kind": "media",
+            "url": "https://www.zacks.com/stock/news/3035918/credo-technology-ahead-of-q2-earnings-how-to-approach-the-stock-now?cid=CS-ZC-FT-analyst_blog|most_popular_stocks-3035918",
+            "tags": []
+          },
+          {
+            "title": "MaxLinear Stock Drops 24% in a Month: Should You Buy it on the Dip?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-24",
+            "kind": "media",
+            "url": "https://www.zacks.com/stock/news/3034286/maxlinear-stock-drops-24-in-a-month-should-you-buy-it-on-the-dip?cid=CS-ZC-FT-analyst_blog|most_popular_stocks-3034286",
+            "tags": []
+          },
+          {
+            "title": "Credo's Optical Expansion: Can It Gain Ground Against Rivals?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-24",
+            "kind": "media",
+            "url": "https://www.zacks.com/stock/news/3034270/credo-s-optical-expansion-can-it-gain-ground-against-rivals?cid=CS-ZC-FT-analyst_blog|quick_take-3034270",
+            "tags": []
+          }
+        ],
+        "deals": [
+          {
+            "title": "Instead of Rushing to Buy Nvidia, Here Are 3 Artificial Intelligence (AI) Stocks Down More Than 50% to Buy Instead",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-29",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/29/rush-buy-nvidia-artificial-intelligence-ai-stocks-down-to-buy-nvts-crdo-cls/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Arm vs. Marvell Technology: Which Artificial Intelligence Stock Is a Better Buy for 2027?",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-22",
+            "tags": [
+              "M&A"
+            ],
+            "url": "https://www.fool.com/coverage/better-buy/2026/11/22/arm-vs-marvell-technology-which-artificial-intelligence-stock-is-a-better-buy-for-2027/?source=iedfolrf0000001"
+          },
+          {
+            "title": "CRDO vs. MRVL: Which AI Connectivity Stock Is the Better Pick?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-20",
+            "tags": [
+              "M&A"
+            ],
+            "url": "https://www.zacks.com/stock/news/3033174/crdo-vs-mrvl-which-ai-connectivity-stock-is-the-better-pick?cid=CS-ZC-FT-analyst_blog|most_popular_stocks-3033174"
+          }
+        ]
+      },
+      "rel_volume": "0.5x",
+      "ret_5d": "+1.6%",
+      "ret_20d": "-28.3%",
+      "earnings": "—",
+      "trigger": "—",
+      "watchlist": false,
+      "massive_strip": {
+        "session_range": "$105.13 – $113.30",
+        "peers": [
+          {
+            "ticker": "MRVL",
+            "ret_5d_pct": 14.2,
+            "ret_20d_pct": -12.6
+          },
+          {
+            "ticker": "ALAB",
+            "ret_5d_pct": 2.7,
+            "ret_20d_pct": -15.9
+          },
+          {
+            "ticker": "CLS",
+            "ret_5d_pct": 14.4,
+            "ret_20d_pct": -13.4
+          },
+          {
+            "ticker": "MTSI",
+            "ret_5d_pct": 13.7,
+            "ret_20d_pct": -3.3
+          }
+        ],
+        "deals": [
+          {
+            "title": "Instead of Rushing to Buy Nvidia, Here Are 3 Artificial Intelligence (AI) Stocks Down More Than 50% to Buy Instead",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-29",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/29/rush-buy-nvidia-artificial-intelligence-ai-stocks-down-to-buy-nvts-crdo-cls/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Arm vs. Marvell Technology: Which Artificial Intelligence Stock Is a Better Buy for 2027?",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-22",
+            "tags": [
+              "M&A"
+            ],
+            "url": "https://www.fool.com/coverage/better-buy/2026/11/22/arm-vs-marvell-technology-which-artificial-intelligence-stock-is-a-better-buy-for-2027/?source=iedfolrf0000001"
+          },
+          {
+            "title": "CRDO vs. MRVL: Which AI Connectivity Stock Is the Better Pick?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-20",
+            "tags": [
+              "M&A"
+            ],
+            "url": "https://www.zacks.com/stock/news/3033174/crdo-vs-mrvl-which-ai-connectivity-stock-is-the-better-pick?cid=CS-ZC-FT-analyst_blog|most_popular_stocks-3033174"
+          }
+        ],
+        "news_since_last_run": 0,
+        "news_since_last_run_label": "no prior run"
+      },
+      "scenarios": [
+        {
+          "name": "Margin fears fade; beat streak reprices",
+          "direction": "up",
+          "move_pct": 35.0,
+          "probability_pct": 20,
+          "trigger": "FQ3 (2027-03-03) beats with a stable or improved gross-margin guide, or earlier positive optical/ZeroFlap margin datapoints and analyst upgrades."
+        },
+        {
+          "name": "Oversold bounce, modest recovery",
+          "direction": "up",
+          "move_pct": 8.0,
+          "probability_pct": 25,
+          "trigger": "Holds the $108.63/$109.51 support zone and closes back above the $117.02 pre-FQ2 close."
+        },
+        {
+          "name": "Margin overhang grinds lower",
+          "direction": "down",
+          "move_pct": -15.0,
+          "probability_pct": 30,
+          "trigger": "Close below the $108.63/$109.51 support zone; more analyst target cuts or weak optical-margin datapoints."
+        },
+        {
+          "name": "Execution fears break the range",
+          "direction": "down",
+          "move_pct": -30.0,
+          "probability_pct": 25,
+          "trigger": "Break below the 52-week low on volume, or evidence the optical margin issue is sector-wide."
+        }
+      ],
+      "invalidation": "A sustained close back above $117.02 (the pre-FQ2 close) on volume would break the near-term down lean; a credible positive gross-margin or optical-demand datapoint would shift the longer-horizon skew up.",
+      "suggestions": [
+        {
+          "kind": "kill",
+          "text": "A sustained close back above $117.02 (the pre-FQ2 close) on volume would break the near-term down lean; a credible positive gross-margin or optical-demand datapoint would shift the longer-horizon skew up."
+        },
+        {
+          "kind": "gaps",
+          "text": "7 gap(s): [s2] Reddit (hot posts): unavailable — Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (free script app at reddit.com/prefs/apps) for search and comments; [s3] X: unavailable — not configured (set X_BEARER_TOKEN; needs a paid X API plan); [s5] YouTube: unavailable — set YOUTUBE_API_KEY (free YouTube Data API v3 key); [s6] Wikipedia pageviews (consumer attention): empty — no articles to read (no Wikipedia article found by name); list them in the brands file; [s7] App Store US top 100 free: empty — no saved chart from about a week ago yet, so no rank change; it builds up as the desk runs daily"
+        },
+        {
+          "kind": "news",
+          "text": "no prior run"
+        }
+      ]
+    },
+    {
+      "rank": 3,
+      "ticker": "ORCL",
+      "price": "$106.64",
+      "today": "-2.4%",
+      "decision": "Up / Wait (2/3)",
+      "usable": "65% usable up",
+      "chance_usable": 65,
+      "chance_raw": 48,
+      "why": "Oracle's Dec 14 FQ2 print hits a stock down 57% from its high with $43M in puts and five offering filings behind it",
+      "verdict": "No",
+      "action": "Wait",
+      "bias": "Up",
+      "target": "$106.53",
+      "gates": [
+        {
+          "name": "Chance",
+          "mark": "✗",
+          "detail": "48% (need ≥60)",
+          "passed": false
+        },
+        {
+          "name": "Evidence",
+          "mark": "✓",
+          "detail": "60/100 ≥ 50",
+          "passed": true
+        },
+        {
+          "name": "Sources",
+          "mark": "✓",
+          "detail": "4 agreeing",
+          "passed": true
+        }
+      ],
+      "sentiment": 2,
+      "sentiment_lean": "mixed",
+      "board": [
+        {
+          "source": "News",
+          "arrow": "↑",
+          "detail": "2 of 50 articles match the move, tone +1.00 (mostly positive)",
+          "has_data": true
+        },
+        {
+          "source": "StockTwits",
+          "arrow": "↑",
+          "detail": "574.1 messages a day, 90% bullish (+20 pts lately)",
+          "has_data": true
+        },
+        {
+          "source": "ApeWisdom",
+          "arrow": "→",
+          "detail": "17 Reddit/4chan mentions, 3.4× its usual (WSB 17, stocks 1, investing 1, StockMarket 1)",
+          "has_data": true
+        },
+        {
+          "source": "Reddit",
+          "arrow": "→",
+          "detail": "0 posts (how loud, not which way)",
+          "has_data": false
+        },
+        {
+          "source": "Street",
+          "arrow": "↑",
+          "detail": "Strong Buy · 40 analysts; Bullish: mean target $236.18 (+121.5%); 8 upgrades / 0 cuts",
+          "has_data": true
+        },
+        {
+          "source": "Option bets",
+          "arrow": "↓",
+          "detail": "$43.0M in big new bets, 0% on a rise (calls)",
+          "has_data": true
+        },
+        {
+          "source": "Insiders",
+          "arrow": "↑",
+          "detail": "1 open-market buys ($3.5M), 3 sales",
+          "has_data": true
+        },
+        {
+          "source": "Short sellers",
+          "arrow": "→",
+          "detail": "short interest +10% vs the month before, 2.7% of float",
+          "has_data": true
+        },
+        {
+          "source": "Price trend",
+          "arrow": "↓",
+          "detail": "-15.5% over 20 sessions, below its 50-day average",
+          "has_data": true
+        },
+        {
+          "source": "Consumers",
+          "arrow": "→",
+          "detail": "no consumer pickup (score 0/100)",
+          "has_data": true
+        }
+      ],
+      "gaps": [
+        "[s2] Reddit (hot posts): unavailable — Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (free script app at reddit.com/prefs/apps) for search and comments",
+        "[s3] X: unavailable — not configured (set X_BEARER_TOKEN; needs a paid X API plan)",
+        "[s5] YouTube: unavailable — set YOUTUBE_API_KEY (free YouTube Data API v3 key)",
+        "[s7] App Store US top 100 free: empty — no saved chart from about a week ago yet, so no rank change; it builds up as the desk runs daily",
+        "[s8] Reddit outside investing subs (\"JavaScript\"): unavailable — needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET",
+        "[s22] Massive earnings calendar: unavailable — Massive: forbidden (403): the key's plan lacks this endpoint or operator"
+      ],
+      "gap_count": 6,
+      "has_gaps": true,
+      "massive": {
+        "available": true,
+        "tone": {
+          "kind": "mixed",
+          "head": "mixed",
+          "sub": "8 pos, 31 neu, 11 neg, coverage bias unclear (not a buy/sell)"
+        },
+        "shorts": {
+          "kind": "fight",
+          "head": "2.7% of float",
+          "sub": "1.06 days to cover, SI rising +13% — more crowded short"
+        },
+        "peers": {
+          "kind": "fight",
+          "head": "-7.1 pts (5d)",
+          "sub": "you -2.6%, peers +4.5%, lagging (not a sector lift)"
+        },
+        "stories": [
+          {
+            "title": "Nvidia, Alphabet, Oracle, and Meta Platforms Are Rattling Wall Street With This $20 Billion Warning",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-02",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/12/02/nvidia-alphabet-oracle-and-meta-platforms-rattle-wall-street-with-20-billion-warning/?source=iedfolrf0000001",
+            "tags": []
+          },
+          {
+            "title": "Manufacturing Execution System (MES) Market to Reach US$ 44.67 Billion by 2034 at 13.3% CAGR as Smart Factory Investments Drive Manufacturing Digitalization | E…",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-12-02",
+            "kind": "wire",
+            "url": "https://www.globenewswire.com/news-release/2026/12/02/3413671/0/en/manufacturing-execution-system-mes-market-to-reach-us-44-67-billion-by-2034-at-13-3-cagr-as-smart-factory-investments-drive-manufacturing-digitalization-exclusive-report-by-the-ins.html",
+            "tags": []
+          },
+          {
+            "title": "Oracle (ORCL) Stock Dips While Market Gains: Key Facts",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-01",
+            "kind": "media",
+            "url": "https://www.zacks.com/stock/news/3038258/oracle-orcl-stock-dips-while-market-gains-key-facts?cid=CS-ZC-FT-fundamental_analysis|yseop_template_6-3038258",
+            "tags": []
+          },
+          {
+            "title": "SpaceX's AI Plans Could Be Worth Nearly 7 Times Bloom Energy's 2025 Revenue",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-01",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/12/01/spacex-s-ai-plans-could-be-worth-nearly-7-times-bloom-energy-s-2025-revenue/?source=iedfolrf0000001",
+            "tags": []
+          },
+          {
+            "title": "SpaceX Just Sent Bloom Energy Stock Price Soaring, but You May Not Be Too Late for Liftoff",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-01",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/12/01/spacex-just-sent-bloom-energy-stock-price-soaring-but-you-may-not-be-too-late-for-liftoff/?source=iedfolrf0000001",
+            "tags": []
+          }
+        ],
+        "deals": [
+          {
+            "title": "Is Oracle Stock a Buy Before Its December Earnings Report?",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-01",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/12/01/is-oracle-stock-a-buy-before-its-december-earnings-report/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Breakfast News: Summit’s Shot in the Arm",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-01",
+            "tags": [
+              "FDA"
+            ],
+            "url": "https://www.fool.com/investing/breakfast-news/2026/12/01/breakfast-news/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Is Nvidia a Bargain Buy for Less Than $150? Here's My Honest Take.",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-30",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/30/is-nvidia-a-bargain-buy-for-less-than-usd150-here-s-my-honest-take/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Why Is Fortinet (FTNT) Down 3% Since Last Earnings Report?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-27",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3036677/why-is-fortinet-ftnt-down-3-since-last-earnings-report?cid=CS-ZC-FT-realtime_blog-3036677"
+          },
+          {
+            "title": "How Will Oracle's Heavy AI Spending Shape the Stock's Cash Flow Trend?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-26",
+            "tags": [
+              "Offering"
+            ],
+            "url": "https://www.zacks.com/stock/news/3035809/how-will-oracle-s-heavy-ai-spending-shape-the-stock-s-cash-flow-trend?cid=CS-ZC-FT-analyst_blog|quick_take-3035809"
+          },
+          {
+            "title": "Why SpaceX Stock Is Down Today",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-25",
+            "tags": [
+              "M&A"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/25/why-spacex-stock-is-down-today/?source=iedfolrf0000001"
+          }
+        ]
+      },
+      "rel_volume": "0.4x",
+      "ret_5d": "-2.6%",
+      "ret_20d": "-15.5%",
+      "earnings": "—",
+      "trigger": "—",
+      "watchlist": false,
+      "massive_strip": {
+        "session_range": "$104.28 – $108.59",
+        "peers": [
+          {
+            "ticker": "GOOGL",
+            "ret_5d_pct": 4.8,
+            "ret_20d_pct": 4.5
+          },
+          {
+            "ticker": "MSFT",
+            "ret_5d_pct": -5.1,
+            "ret_20d_pct": -9.5
+          },
+          {
+            "ticker": "NVDA",
+            "ret_5d_pct": -2.8,
+            "ret_20d_pct": -26.9
+          },
+          {
+            "ticker": "AMZN",
+            "ret_5d_pct": 3.8,
+            "ret_20d_pct": 4.5
+          },
+          {
+            "ticker": "GOOG",
+            "ret_5d_pct": 4.5,
+            "ret_20d_pct": 3.9
+          },
+          {
+            "ticker": "META",
+            "ret_5d_pct": 8.8,
+            "ret_20d_pct": 3.3
+          }
+        ],
+        "deals": [
+          {
+            "title": "Is Oracle Stock a Buy Before Its December Earnings Report?",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-01",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/12/01/is-oracle-stock-a-buy-before-its-december-earnings-report/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Breakfast News: Summit’s Shot in the Arm",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-01",
+            "tags": [
+              "FDA"
+            ],
+            "url": "https://www.fool.com/investing/breakfast-news/2026/12/01/breakfast-news/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Is Nvidia a Bargain Buy for Less Than $150? Here's My Honest Take.",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-30",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/30/is-nvidia-a-bargain-buy-for-less-than-usd150-here-s-my-honest-take/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Why Is Fortinet (FTNT) Down 3% Since Last Earnings Report?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-27",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3036677/why-is-fortinet-ftnt-down-3-since-last-earnings-report?cid=CS-ZC-FT-realtime_blog-3036677"
+          },
+          {
+            "title": "How Will Oracle's Heavy AI Spending Shape the Stock's Cash Flow Trend?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-26",
+            "tags": [
+              "Offering"
+            ],
+            "url": "https://www.zacks.com/stock/news/3035809/how-will-oracle-s-heavy-ai-spending-shape-the-stock-s-cash-flow-trend?cid=CS-ZC-FT-analyst_blog|quick_take-3035809"
+          },
+          {
+            "title": "Why SpaceX Stock Is Down Today",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-25",
+            "tags": [
+              "M&A"
+            ],
+            "url": "https://www.fool.com/investing/2026/11/25/why-spacex-stock-is-down-today/?source=iedfolrf0000001"
+          }
+        ],
+        "news_since_last_run": 0,
+        "news_since_last_run_label": "no prior run"
+      },
+      "scenarios": [
+        {
+          "name": "Beat re-rates the peer gap",
+          "direction": "up",
+          "move_pct": 14.0,
+          "probability_pct": 15,
+          "trigger": "Dec 14 EPS beats $1.89 and ORCL closes above $114 on Dec 15 on strong volume"
+        },
+        {
+          "name": "Beat but supply overhang caps it",
+          "direction": "up",
+          "move_pct": 6.0,
+          "probability_pct": 30,
+          "trigger": "EPS meets or beats $1.89 but the stock fails to hold above $114, or a new offering/8-K item keeps supply in view"
+        },
+        {
+          "name": "Miss or soft guidance breaks support",
+          "direction": "down",
+          "move_pct": -8.0,
+          "probability_pct": 30,
+          "trigger": "EPS below $1.89 or FY capex/FCF guidance worse than expected; ORCL loses the $104.77/$105 support"
+        },
+        {
+          "name": "Capitulation: dilution or downgrade hits",
+          "direction": "down",
+          "move_pct": -14.0,
+          "probability_pct": 25,
+          "trigger": "ORCL breaks $100, or a real drawdown from the offering filings / downgrade signal arrives into Dec 18"
+        }
+      ],
+      "invalidation": "A Dec 14 beat with raised FY guidance and no new offering drawdown that closes ORCL above $114 would break the lower skew; so would a sharp reversal in put flow or evidence the dilution/downgrade fear was already fully priced at $106.64.",
+      "suggestions": [
+        {
+          "kind": "kill",
+          "text": "A Dec 14 beat with raised FY guidance and no new offering drawdown that closes ORCL above $114 would break the lower skew; so would a sharp reversal in put flow or evidence the dilution/downgrade fear was already fully priced at $106.64."
+        },
+        {
+          "kind": "gate",
+          "text": "Chance ✗ 48% (need ≥60)"
+        },
+        {
+          "kind": "gaps",
+          "text": "6 gap(s): [s2] Reddit (hot posts): unavailable — Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (free script app at reddit.com/prefs/apps) for search and comments; [s3] X: unavailable — not configured (set X_BEARER_TOKEN; needs a paid X API plan); [s5] YouTube: unavailable — set YOUTUBE_API_KEY (free YouTube Data API v3 key); [s7] App Store US top 100 free: empty — no saved chart from about a week ago yet, so no rank change; it builds up as the desk runs daily; [s8] Reddit outside investing subs (\"JavaScript\"): unavailable — needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET"
+        },
+        {
+          "kind": "news",
+          "text": "no prior run"
+        }
+      ]
+    },
+    {
+      "rank": 4,
+      "ticker": "MRVL",
+      "price": "$150.29",
+      "today": "-2.2%",
+      "decision": "Flat / No edge",
+      "usable": "45% usable up",
+      "chance_usable": 45,
+      "chance_raw": 53,
+      "why": "MRVL fades the Q3 beat: Lumentum dilution and a $3M 12/04 150P cap the rebound",
+      "verdict": "No",
+      "action": "No edge",
+      "bias": "Flat",
+      "target": "$152.54",
+      "gates": [],
+      "sentiment": -5,
+      "sentiment_lean": "mixed",
+      "board": [
+        {
+          "source": "News",
+          "arrow": "↑",
+          "detail": "1 of 36 articles match the move, tone +1.00 (mostly positive)",
+          "has_data": true
+        },
+        {
+          "source": "StockTwits",
+          "arrow": "↑",
+          "detail": "1,583.7 messages a day, 77% bullish (-34 pts lately), #26 trending",
+          "has_data": true
+        },
+        {
+          "source": "ApeWisdom",
+          "arrow": "→",
+          "detail": "176 Reddit/4chan mentions, 12.57× its usual (WSB 170, stocks 2, investing 1, Daytrading 1)",
+          "has_data": true
+        },
+        {
+          "source": "Reddit",
+          "arrow": "→",
+          "detail": "0 posts (how loud, not which way)",
+          "has_data": false
+        },
+        {
+          "source": "Street",
+          "arrow": "↑",
+          "detail": "Strong Buy · 39 analysts; Bullish: mean target $281.20 (+87.1%); 5 upgrades / 0 cuts",
+          "has_data": true
+        },
+        {
+          "source": "Option bets",
+          "arrow": "↓",
+          "detail": "$5.9M in big new bets, 33% on a rise (calls)",
+          "has_data": true
+        },
+        {
+          "source": "Insiders",
+          "arrow": "→",
+          "detail": "3 sales ($4.6M), no buys, 2026-09-15 to 2026-11-16 at $146.54–$223.39",
+          "has_data": true
+        },
+        {
+          "source": "Short sellers",
+          "arrow": "↓",
+          "detail": "short interest +33% vs the month before, 4.4% of float",
+          "has_data": true
+        },
+        {
+          "source": "Price trend",
+          "arrow": "↓",
+          "detail": "-12.6% over 20 sessions, below its 50-day average",
+          "has_data": true
+        },
+        {
+          "source": "Consumers",
+          "arrow": "→",
+          "detail": "no consumer pickup (score 12/100)",
+          "has_data": true
+        }
+      ],
+      "gaps": [
+        "[s2] Reddit (hot posts): unavailable — Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (free script app at reddit.com/prefs/apps) for search and comments",
+        "[s3] X: unavailable — not configured (set X_BEARER_TOKEN; needs a paid X API plan)",
+        "[s5] YouTube: unavailable — set YOUTUBE_API_KEY (free YouTube Data API v3 key)",
+        "[s7] App Store US top 100 free: empty — no saved chart from about a week ago yet, so no rank change; it builds up as the desk runs daily",
+        "[s8] Reddit outside investing subs (\"Marvell\"): unavailable — needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET",
+        "[s22] Massive earnings calendar: unavailable — Massive: forbidden (403): the key's plan lacks this endpoint or operator"
+      ],
+      "gap_count": 6,
+      "has_gaps": true,
+      "massive": {
+        "available": true,
+        "tone": {
+          "kind": "mixed",
+          "head": "leans up",
+          "sub": "17 pos, 17 neu, 2 neg, no clear setup to compare against"
+        },
+        "shorts": {
+          "kind": "mixed",
+          "head": "4.4% of float",
+          "sub": "1.0 days to cover, SI rising +26% — more crowded short"
+        },
+        "peers": {
+          "kind": "mixed",
+          "head": "+9.4 pts (5d)",
+          "sub": "you +14.2%, peers +4.8%, leading the group"
+        },
+        "stories": [
+          {
+            "title": "Why Marvell Stock Is Falling After a Record Quarter, and Is the Stock a Buy?",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-01",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/12/01/why-marvell-stock-is-falling-after-a-record-quarter-and-is-the-stock-a-buy/?source=iedfolrf0000001",
+            "tags": [
+              "M&A",
+              "Offering",
+              "Guidance"
+            ]
+          },
+          {
+            "title": "Stock Market Today, Dec. 1: Marvell Technology Surges 6% Ahead of Earnings on AI Infrastructure Demand",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-01",
+            "kind": "media",
+            "url": "https://www.fool.com/coverage/stock-market-today/2026/12/01/stock-market-today-dec-1-marvell-technology-surges-6-ahead-of-earnings-on-ai-infrastructure-demand/?source=iedfolrf0000001",
+            "tags": [
+              "M&A",
+              "Offering",
+              "Rating"
+            ]
+          },
+          {
+            "title": "Marvell Technology (MRVL) Q3 Earnings Beat Estimates",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-01",
+            "kind": "media",
+            "url": "https://www.zacks.com/stock/news/3038249/marvell-technology-mrvl-q3-earnings-beat-estimates?cid=CS-ZC-FT-fundamental_analysis|yseop_template_4-3038249",
+            "tags": []
+          },
+          {
+            "title": "Markets Await Manufacturing Data",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-01",
+            "kind": "media",
+            "url": "https://www.zacks.com/stock/news/3038097/markets-await-manufacturing-data?cid=CS-ZC-FT-economic_highlights-3038097",
+            "tags": [
+              "Guidance"
+            ]
+          },
+          {
+            "title": "Jensen, JOLTS, Manufacturing & Marvell Today",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-01",
+            "kind": "media",
+            "url": "https://www.zacks.com/stock/news/3038069/jensen-jolts-manufacturing-marvell-today?cid=CS-ZC-FT-ahead_of_wall_street-3038069",
+            "tags": [
+              "Guidance"
+            ]
+          }
+        ],
+        "deals": [
+          {
+            "title": "Why Marvell Stock Is Falling After a Record Quarter, and Is the Stock a Buy?",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-01",
+            "tags": [
+              "M&A",
+              "Offering",
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/12/01/why-marvell-stock-is-falling-after-a-record-quarter-and-is-the-stock-a-buy/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Markets Await Manufacturing Data",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-01",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3038097/markets-await-manufacturing-data?cid=CS-ZC-FT-economic_highlights-3038097"
+          },
+          {
+            "title": "Jensen, JOLTS, Manufacturing & Marvell Today",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-01",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3038069/jensen-jolts-manufacturing-marvell-today?cid=CS-ZC-FT-ahead_of_wall_street-3038069"
+          },
+          {
+            "title": "Breakfast News: Summit’s Shot in the Arm",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-01",
+            "tags": [
+              "FDA"
+            ],
+            "url": "https://www.fool.com/investing/breakfast-news/2026/12/01/breakfast-news/?source=iedfolrf0000001"
+          }
+        ]
+      },
+      "rel_volume": "0.4x",
+      "ret_5d": "+14.2%",
+      "ret_20d": "-12.6%",
+      "earnings": "—",
+      "trigger": "—",
+      "watchlist": false,
+      "massive_strip": {
+        "session_range": "$144.00 – $154.88",
+        "peers": [
+          {
+            "ticker": "NVDA",
+            "ret_5d_pct": -2.8,
+            "ret_20d_pct": -26.9
+          },
+          {
+            "ticker": "AVGO",
+            "ret_5d_pct": 12.2,
+            "ret_20d_pct": 1.7
+          },
+          {
+            "ticker": "AMD",
+            "ret_5d_pct": 10.7,
+            "ret_20d_pct": -5.5
+          },
+          {
+            "ticker": "GOOGL",
+            "ret_5d_pct": 4.8,
+            "ret_20d_pct": 4.5
+          },
+          {
+            "ticker": "GOOG",
+            "ret_5d_pct": 4.5,
+            "ret_20d_pct": 3.9
+          },
+          {
+            "ticker": "MSFT",
+            "ret_5d_pct": -5.1,
+            "ret_20d_pct": -9.5
+          }
+        ],
+        "deals": [
+          {
+            "title": "Why Marvell Stock Is Falling After a Record Quarter, and Is the Stock a Buy?",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-01",
+            "tags": [
+              "M&A",
+              "Offering",
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/12/01/why-marvell-stock-is-falling-after-a-record-quarter-and-is-the-stock-a-buy/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Markets Await Manufacturing Data",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-01",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3038097/markets-await-manufacturing-data?cid=CS-ZC-FT-economic_highlights-3038097"
+          },
+          {
+            "title": "Jensen, JOLTS, Manufacturing & Marvell Today",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-01",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3038069/jensen-jolts-manufacturing-marvell-today?cid=CS-ZC-FT-ahead_of_wall_street-3038069"
+          },
+          {
+            "title": "Breakfast News: Summit’s Shot in the Arm",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-01",
+            "tags": [
+              "FDA"
+            ],
+            "url": "https://www.fool.com/investing/breakfast-news/2026/12/01/breakfast-news/?source=iedfolrf0000001"
+          }
+        ],
+        "news_since_last_run": 0,
+        "news_since_last_run_label": "no prior run"
+      },
+      "scenarios": [
+        {
+          "name": "Drift lower on deal overhang",
+          "direction": "down",
+          "move_pct": -9.0,
+          "probability_pct": 45,
+          "trigger": "Close below ~$143 (the 12/02 gap-low zone) on volume, or a fresh negative Lumentum 425/S-4 detail or downgrade"
+        },
+        {
+          "name": "Rebound resumes / short squeeze",
+          "direction": "up",
+          "move_pct": 8.0,
+          "probability_pct": 35,
+          "trigger": "Close back above $155–$160, or positive deal update / analyst upgrade"
+        },
+        {
+          "name": "Chops sideways",
+          "direction": "flat",
+          "move_pct": 0.0,
+          "probability_pct": 20,
+          "trigger": "Holds $146–$158 on sub-1x average volume into 12/18"
+        }
+      ],
+      "invalidation": "A close above $160 on above-average volume, a clearly positive Lumentum deal update, or a bullish analyst reversal breaks the downside lean; the 21-session base rate (65% up, median +5.7%) is the main risk to the call.",
+      "suggestions": [
+        {
+          "kind": "kill",
+          "text": "A close above $160 on above-average volume, a clearly positive Lumentum deal update, or a bullish analyst reversal breaks the downside lean; the 21-session base rate (65% up, median +5.7%) is the main risk to the call."
+        },
+        {
+          "kind": "gaps",
+          "text": "6 gap(s): [s2] Reddit (hot posts): unavailable — Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (free script app at reddit.com/prefs/apps) for search and comments; [s3] X: unavailable — not configured (set X_BEARER_TOKEN; needs a paid X API plan); [s5] YouTube: unavailable — set YOUTUBE_API_KEY (free YouTube Data API v3 key); [s7] App Store US top 100 free: empty — no saved chart from about a week ago yet, so no rank change; it builds up as the desk runs daily; [s8] Reddit outside investing subs (\"Marvell\"): unavailable — needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET"
+        },
+        {
+          "kind": "news",
+          "text": "no prior run"
+        }
+      ]
+    },
+    {
+      "rank": 5,
+      "ticker": "MCD",
+      "price": "$276.08",
+      "today": "+1.6%",
+      "decision": "Flat / No edge",
+      "usable": "46% usable up",
+      "chance_usable": 46,
+      "chance_raw": 54,
+      "why": "McDonald's: call-heavy but no catalyst until Feb 11 earnings—near-term tape leans lower",
+      "verdict": "No",
+      "action": "No edge",
+      "bias": "Flat",
+      "target": "$275.25",
+      "gates": [],
+      "sentiment": 38,
+      "sentiment_lean": "leans up",
+      "board": [
+        {
+          "source": "News",
+          "arrow": "↑",
+          "detail": "3 of 19 articles name the company, tone +0.67 (mostly positive)",
+          "has_data": true
+        },
+        {
+          "source": "StockTwits",
+          "arrow": "↑",
+          "detail": "15.0 messages a day, 76% bullish (-22 pts lately)",
+          "has_data": true
+        },
+        {
+          "source": "ApeWisdom",
+          "arrow": "→",
+          "detail": "11 Reddit/4chan mentions, 11.0× its usual (WSB 11, Daytrading 1, 4chan 1)",
+          "has_data": true
+        },
+        {
+          "source": "Reddit",
+          "arrow": "→",
+          "detail": "0 posts (how loud, not which way)",
+          "has_data": false
+        },
+        {
+          "source": "Street",
+          "arrow": "→",
+          "detail": "Buy · 29 analysts; Neutral: mean target $299.00 (+8.3%); 5 upgrades / 0 cuts",
+          "has_data": true
+        },
+        {
+          "source": "Option bets",
+          "arrow": "↑",
+          "detail": "$27.6M in big new bets, 100% on a rise (calls)",
+          "has_data": true
+        },
+        {
+          "source": "Insiders",
+          "arrow": "→",
+          "detail": "2 sales ($417K), no buys, 2026-11-11 to 2026-11-13 at $277.24–$279.00",
+          "has_data": true
+        },
+        {
+          "source": "Short sellers",
+          "arrow": "→",
+          "detail": "short interest -11% vs the month before, 1.9% of float",
+          "has_data": true
+        },
+        {
+          "source": "Price trend",
+          "arrow": "↑",
+          "detail": "+5.7% over 20 sessions, above its 50-day average",
+          "has_data": true
+        },
+        {
+          "source": "Consumers",
+          "arrow": "→",
+          "detail": "no consumer pickup (score 12/100)",
+          "has_data": true
+        }
+      ],
+      "gaps": [
+        "[s2] Reddit (hot posts): unavailable — Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (free script app at reddit.com/prefs/apps) for search and comments",
+        "[s3] X: unavailable — not configured (set X_BEARER_TOKEN; needs a paid X API plan)",
+        "[s5] YouTube: unavailable — set YOUTUBE_API_KEY (free YouTube Data API v3 key)",
+        "[s8] Reddit outside investing subs (\"Hamburger University\"): unavailable — needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET",
+        "[s22] Massive earnings calendar: unavailable — Massive: forbidden (403): the key's plan lacks this endpoint or operator"
+      ],
+      "gap_count": 5,
+      "has_gaps": true,
+      "massive": {
+        "available": true,
+        "tone": {
+          "kind": "mixed",
+          "head": "leans up",
+          "sub": "11 pos, 7 neu, 1 neg, no clear setup to compare against"
+        },
+        "shorts": {
+          "kind": "mixed",
+          "head": "1.9% of float",
+          "sub": "1.93 days to cover, SI +3% vs prior"
+        },
+        "peers": {
+          "kind": "mixed",
+          "head": "-4.6 pts (5d)",
+          "sub": "you -1.0%, peers +3.6%, lagging the group (company-specific)"
+        },
+        "stories": [
+          {
+            "title": "Chipotle Mexican Grill vs. McDonald's: Which Stock Is a Better Buy?",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-02",
+            "kind": "media",
+            "url": "https://www.fool.com/coverage/better-buy/2026/12/02/chipotle-mexican-grill-vs-mcdonald-s-which-stock-is-a-better-buy/?source=iedfolrf0000001",
+            "tags": []
+          },
+          {
+            "title": "McDonald’s Is Now a Dividend King. Buy the Stock Now to Start Collecting Dividends in March",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-02",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/12/02/mcdonald-s-is-now-a-dividend-king-buy-the-stock-now-to-start-collecting-dividends-in-march/?source=iedfolrf0000001",
+            "tags": []
+          },
+          {
+            "title": "My Favorite Lessons from Warren Buffett -- In Investing and Life",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-02",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/12/01/my-favorite-lessons-from-warren-buffett-in-investing-and-life/?source=iedfolrf0000001",
+            "tags": []
+          },
+          {
+            "title": "SHAK's Rapid Expansion: Can New Restaurants Deliver Expected Returns?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-30",
+            "kind": "media",
+            "url": "https://www.zacks.com/stock/news/3037380/shak-s-rapid-expansion-can-new-restaurants-deliver-expected-returns?cid=CS-ZC-FT-analyst_blog|quick_take-3037380",
+            "tags": []
+          },
+          {
+            "title": "Can BROS' 100-Basis-Point SG&A Leverage Support 2026 Earnings Growth?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-27",
+            "kind": "media",
+            "url": "https://www.zacks.com/stock/news/3036309/can-bros-100-basis-point-sg-a-leverage-support-2026-earnings-growth?cid=CS-ZC-FT-analyst_blog|quick_take-3036309",
+            "tags": []
+          }
+        ],
+        "deals": [
+          {
+            "title": "2 offering-related filing(s) in window",
+            "publisher": "SEC",
+            "date": "",
+            "tags": [
+              "Offering"
+            ],
+            "url": ""
+          },
+          {
+            "title": "MCD's Entry-Level Value Push: A Key Catalyst for Its 2027 Outlook?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-26",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3035922/mcd-s-entry-level-value-push-a-key-catalyst-for-its-2027-outlook?cid=CS-ZC-FT-analyst_blog|quick_take-3035922"
+          },
+          {
+            "title": "Foodservice Market in Malaysia 2026–2032: USD 34.24 Billion Forecast as Digital Ordering and Urbanization Accelerate Growth, Reports Mordor Intelligence",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-11-23",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.globenewswire.com/news-release/2026/11/23/3407992/0/en/foodservice-market-in-malaysia-2026-2032-usd-34-24-billion-forecast-as-digital-ordering-and-urbanization-accelerate-growth-reports-mordor-intelligence.html"
+          }
+        ]
+      },
+      "rel_volume": "0.2x",
+      "ret_5d": "-1.0%",
+      "ret_20d": "+5.7%",
+      "earnings": "—",
+      "trigger": "—",
+      "watchlist": false,
+      "massive_strip": {
+        "session_range": "$272.27 – $276.32",
+        "peers": [
+          {
+            "ticker": "CMG",
+            "ret_5d_pct": 3.6,
+            "ret_20d_pct": 15.4
+          },
+          {
+            "ticker": "YUM",
+            "ret_5d_pct": 0.0,
+            "ret_20d_pct": 6.0
+          },
+          {
+            "ticker": "SBUX",
+            "ret_5d_pct": 5.1,
+            "ret_20d_pct": 7.3
+          },
+          {
+            "ticker": "WEN",
+            "ret_5d_pct": 10.7,
+            "ret_20d_pct": 30.6
+          },
+          {
+            "ticker": "QSR",
+            "ret_5d_pct": 3.1,
+            "ret_20d_pct": 4.8
+          },
+          {
+            "ticker": "YUMC",
+            "ret_5d_pct": 0.9,
+            "ret_20d_pct": 9.1
+          }
+        ],
+        "deals": [
+          {
+            "title": "2 offering-related filing(s) in window",
+            "publisher": "SEC",
+            "date": "",
+            "tags": [
+              "Offering"
+            ],
+            "url": ""
+          },
+          {
+            "title": "MCD's Entry-Level Value Push: A Key Catalyst for Its 2027 Outlook?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-26",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3035922/mcd-s-entry-level-value-push-a-key-catalyst-for-its-2027-outlook?cid=CS-ZC-FT-analyst_blog|quick_take-3035922"
+          },
+          {
+            "title": "Foodservice Market in Malaysia 2026–2032: USD 34.24 Billion Forecast as Digital Ordering and Urbanization Accelerate Growth, Reports Mordor Intelligence",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-11-23",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.globenewswire.com/news-release/2026/11/23/3407992/0/en/foodservice-market-in-malaysia-2026-2032-usd-34-24-billion-forecast-as-digital-ordering-and-urbanization-accelerate-growth-reports-mordor-intelligence.html"
+          }
+        ],
+        "news_since_last_run": 0,
+        "news_since_last_run_label": "no prior run"
+      },
+      "scenarios": [
+        {
+          "name": "Earnings beat extends uptrend",
+          "direction": "up",
+          "move_pct": 4.0,
+          "probability_pct": 35,
+          "trigger": "2027-02-11 report: EPS beats 3.17 and comparable sales/guidance come in positive"
+        },
+        {
+          "name": "Range-bound into the report",
+          "direction": "flat",
+          "move_pct": 0.0,
+          "probability_pct": 40,
+          "trigger": "MCD stays inside the ±2.7% to ±3.4% implied ranges through the December expiries and no 8-K/offering repricing hits"
+        },
+        {
+          "name": "Dilution or weak report breaks support",
+          "direction": "down",
+          "move_pct": -4.0,
+          "probability_pct": 25,
+          "trigger": "8-K Item 8.01/424B2 terms prove dilutive, or Q4 EPS misses 3.17 / guidance disappoints"
+        }
+      ],
+      "invalidation": "A confirmed positive/non-dilutive 8-K or a decisive close above roughly 281 (beyond the 12/18 ±3.4% implied move) would break the near-term lower lean; a revenue-material consumer surge would shift the Feb setup.",
+      "suggestions": [
+        {
+          "kind": "kill",
+          "text": "A confirmed positive/non-dilutive 8-K or a decisive close above roughly 281 (beyond the 12/18 ±3.4% implied move) would break the near-term lower lean; a revenue-material consumer surge would shift the Feb setup."
+        },
+        {
+          "kind": "gaps",
+          "text": "5 gap(s): [s2] Reddit (hot posts): unavailable — Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (free script app at reddit.com/prefs/apps) for search and comments; [s3] X: unavailable — not configured (set X_BEARER_TOKEN; needs a paid X API plan); [s5] YouTube: unavailable — set YOUTUBE_API_KEY (free YouTube Data API v3 key); [s8] Reddit outside investing subs (\"Hamburger University\"): unavailable — needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET; [s22] Massive earnings calendar: unavailable — Massive: forbidden (403): the key's plan lacks this endpoint or operator"
+        },
+        {
+          "kind": "news",
+          "text": "no prior run"
+        }
+      ]
+    }
+  ],
+  "overview": {
+    "go": 2,
+    "no": 3,
+    "massive": {
+      "with_cues": 5,
+      "gap": 0
+    }
+  }
+}
