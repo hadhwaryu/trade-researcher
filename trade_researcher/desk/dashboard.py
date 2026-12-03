@@ -27,7 +27,7 @@ from urllib.parse import parse_qs, quote, unquote, urlparse
 from zoneinfo import ZoneInfo
 
 from trade_researcher.default_config import build_default_config, setting
-from trade_researcher.desk.desk_css import SHARED_ROOT, TYPE_BASE
+from trade_researcher.desk.desk_css import REFERENCE_LAYOUT, SHARED_ROOT, TYPE_BASE
 from trade_researcher.desk.report import iter_saved_runs, parse_run_stamp
 from trade_researcher.desk.schedule import MT as _SCHEDULE_MT, SLOTS as _SCHEDULE_SLOTS
 
@@ -684,13 +684,13 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
         body_main = _telegram_pane_html(root=root, chosen=chosen, notice=notice)
     else:
         body_main = f"""<div class="desk">
-  <aside class="runs-pane">
+  <aside class="runs-pane paper-panel">
     <h2>Runs</h2>
     <div class="runs">
       {"".join(rows) if rows else '<p class="empty" style="padding:12px 8px">No saved reports yet.</p>'}
     </div>
   </aside>
-  <main class="frame">{iframe}</main>
+  <main class="frame paper-panel">{iframe}</main>
 </div>"""
     return f"""<!doctype html>
 <html lang="en">
@@ -702,23 +702,17 @@ def _shell(runs: list[dict], selected: str | None, *, host: str, port: int,
 <style>
 {SHARED_ROOT}
 {TYPE_BASE}
+{REFERENCE_LAYOUT}
 html, body {{ height: 100%; overflow-x: clip; }}
 body {{
   display: flex; flex-direction: column; overflow-x: clip; overflow-y: hidden;
 }}
-header {{
-  flex: 0 0 auto; padding: 14px 22px; display: flex; flex-wrap: wrap; gap: 8px 18px;
-  align-items: baseline; border-bottom: 1px solid var(--line);
-  background: var(--bg);
+header.desk-masthead {{
+  flex: 0 0 auto; margin: 22px 26px 0; background: var(--bg);
 }}
-header .brand {{
-  font-size: 1.05rem; font-weight: 650; letter-spacing: 0; margin: 0; color: var(--brand);
-}}
-header .brand span {{ color: var(--brand); }}
-header .meta {{ color: var(--ink-muted); font-size: 1rem; }}
 .shell-tabs {{
-  flex: 0 0 auto; display: flex; gap: 4px 18px; padding: 0 22px;
-  border-bottom: 1px solid var(--line); background: var(--card);
+  flex: 0 0 auto; display: flex; gap: 4px 18px; padding: 0 26px;
+  border-bottom: 1px solid var(--line); background: var(--bg);
   overflow-x: auto; white-space: nowrap;
 }}
 .shell-tabs .tab {{
@@ -830,11 +824,11 @@ header .meta {{ color: var(--ink-muted); font-size: 1rem; }}
 .schedule-strip .s {{ color: var(--ink-muted); }}
 .desk {{
   flex: 1; min-height: 0; height: 100%;
-  display: grid; grid-template-columns: clamp(180px, 20vw, 232px) minmax(0, 1fr);
+  display: grid; grid-template-columns: clamp(180px, 22vw, 250px) minmax(0, 1fr);
+  gap: 18px; padding: 18px 26px 24px;
 }}
 aside.runs-pane {{
-  border-right: 1px solid var(--line); overflow: auto; background: var(--chip);
-  padding: 14px 10px 24px;
+  overflow: auto; padding: 18px 12px 24px;
 }}
 aside.runs-pane h2 {{
   font-size: 14px; letter-spacing: 0; text-transform: none;
@@ -851,14 +845,14 @@ a.run {{
   padding: 8px 10px; background: transparent; border: 0;
   border-left: 2px solid transparent; border-radius: 0;
 }}
-a.run:hover {{ background: var(--card); }}
-a.run.active {{ border-left-color: var(--up); background: var(--card); }}
+a.run:hover {{ background: var(--accent-soft); }}
+a.run.active {{ border-left-color: var(--up); background: var(--accent-soft); }}
 a.run .when {{ font-variant-numeric: tabular-nums; font-weight: 650; font-size: 14px; }}
 a.run .mix {{ font-size: 13px; color: var(--ink-muted); line-height: 1.4; }}
 a.run .meta {{ font-size: 12px; color: var(--ink-muted); }}
 .frame {{
   min-width: 0; min-height: 0; height: 100%;
-  background: var(--bg); display: flex; flex-direction: column;
+  display: flex; flex-direction: column;
 }}
 /* Fill the pane. Bare iframe default height is 150px — that clips Chrome embeds. */
 iframe {{
@@ -866,7 +860,7 @@ iframe {{
   border: 0; display: block; background: var(--bg);
 }}
 .desk-main {{
-  flex: 1; min-height: 0; overflow: auto; padding: 18px 22px 48px; background: var(--bg);
+  flex: 1; min-height: 0; overflow: auto; padding: clamp(16px, 3vw, 32px);
 }}
 .desk-main.desk-embed {{
   display: flex; flex-direction: column; overflow: hidden;
@@ -936,21 +930,6 @@ iframe {{
 .desk-detail .workspace-judgment .verdict {{
   font-size: 14px; font-weight: 650; margin: 12px 0 0; color: var(--ink-muted);
 }}
-.desk-detail .workspace-judgment .decision.setup,
-.desk-detail .workspace-judgment p.decision.setup {{
-  font-family: var(--font-call); font-size: 1.45rem; line-height: 1.3;
-  margin: 8px 0 12px; max-width: 40rem; color: var(--ink); list-style: none;
-}}
-.desk-detail .workspace-judgment .call-metrics {{
-  font-family: var(--font-num); font-variant-numeric: tabular-nums;
-  font-size: 1rem; margin: 0 0 8px; color: var(--ink); list-style: none;
-}}
-.desk-detail .workspace-judgment .call-metrics .m {{ margin-right: 14px; }}
-.desk-detail .workspace-judgment .kill-line {{
-  font-size: 15px; line-height: 1.45; margin: 0 0 12px; color: var(--down); font-weight: 600;
-  max-width: 42rem; list-style: none;
-}}
-.desk-detail .workspace-judgment .kill-line.muted {{ color: var(--gap); font-weight: 400; }}
 .desk-detail .expect {{ font-size: 17px; line-height: 1.5; max-width: 42rem; margin: 12px 0 4px; }}
 .desk-detail h2 {{
   font-size: 16px; font-weight: 650; letter-spacing: 0; text-transform: none;
@@ -995,15 +974,6 @@ iframe {{
   display: block; color: var(--ink-muted); font-size: 13px; font-weight: 650;
   text-transform: none; letter-spacing: 0; margin-bottom: 2px;
 }}
-.desk-detail .scenario-path {{ margin: 0 0 14px; max-width: 36rem; }}
-.desk-detail .scenario-label {{ font-size: 15px; margin: 0 0 6px; }}
-.desk-detail .scenario-bar {{
-  height: 4px; max-width: 100%; background: var(--ink3); border-radius: 0;
-}}
-.desk-detail .scenario-bar.up {{ background: var(--up); }}
-.desk-detail .scenario-bar.down {{ background: var(--down); }}
-.desk-detail .scenario-bar.flat {{ background: var(--ink3); }}
-.desk-detail .scenario-gates {{ display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 12px; }}
 .desk-detail .gate-mark {{
   font-size: 14px; padding: 0; border: 0; border-radius: 0; color: var(--ink);
 }}
@@ -1051,12 +1021,15 @@ iframe {{
 .empty code {{ background: var(--chip); padding: 2px 6px; border-radius: var(--radius); }}
 @media (max-width: 820px) {{
   body {{ overflow: auto; }}
-  .desk {{ grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: auto; min-height: calc(100vh - 52px); }}
-  aside.runs-pane {{
-    border-right: 0; border-bottom: 1px solid var(--line);
-    max-height: 28vh; padding-bottom: 12px;
+  .desk {{
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr;
+    height: auto; min-height: calc(100vh - 52px); gap: 12px; padding: 12px 14px 20px;
   }}
-  header, .shell-tabs {{ padding-inline: 14px; }}
+  aside.runs-pane {{
+    max-height: 24vh; padding-bottom: 12px;
+  }}
+  header.desk-masthead {{ margin: 14px 14px 0; }}
+  .shell-tabs {{ padding-inline: 14px; }}
   .desk-main, .files-pane, .track-pane, .telegram-pane {{ padding-inline: 14px; }}
   .schedule-strip {{ margin-left: 0; }}
   .frame {{ min-height: 62vh; }}
@@ -1065,7 +1038,7 @@ iframe {{
 </style>
 </head>
 <body>
-<header>
+<header class="desk-masthead">
   <h1 class="brand">Trade <span>Researcher</span></h1>
   <div class="meta">{header_meta}</div>
   {schedule_strip}
