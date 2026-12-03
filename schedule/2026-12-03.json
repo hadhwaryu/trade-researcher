@@ -5,6 +5,11 @@
       "slot": "07:00",
       "status": "missed",
       "run_id": null
+    },
+    {
+      "slot": "09:00",
+      "status": "missed",
+      "run_id": null
     }
   ],
   "latest_run_id": null
