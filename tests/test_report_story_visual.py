@@ -219,3 +219,10 @@ def test_full_card_polish_readable_measure_no_horizontal_clip():
     ):
         assert needle in full
     assert "bias" in full.lower() and "action" in full.lower()
+
+
+def test_batch_intro_keeps_a_readable_measure_inside_the_panel():
+    page = render([_result()], "2026-10-06")
+    assert '<div class="report-intro">' in page
+    rule = _rule_body(html_report._CSS, ".report-intro > p")
+    assert "max-width:42rem" in rule.replace(" ", "")
