@@ -69,6 +69,7 @@ table.callboard td.num{white-space:nowrap}
 table.callboard td.setup{font-size:17px;line-height:1.3}
 table.callboard td.why{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-ui)}
 main>p.muted{max-width:42rem;line-height:1.5}
+.report-intro > p{max-width:42rem;line-height:1.5}
 td.up{color:var(--up)}td.down{color:var(--down)}
 .jump{scroll-margin-top:64px}
 .card-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px;padding:8px 0;
