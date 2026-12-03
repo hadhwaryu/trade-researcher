@@ -567,7 +567,7 @@ def test_workspace_has_judgment_mosaic_scenarios():
 
 
 def test_workspace_uses_bullet_researcher_sections():
-    """desk-researcher-ux R5: Call → Why → Watch/kill → Gaps → Massive → Scenarios as bullets."""
+    """desk-researcher-ux R5: Call → Scenarios → Why → Watch/kill → Gaps → Massive."""
     import re
 
     from trade_researcher.desk import desk_home
@@ -579,11 +579,11 @@ def test_workspace_uses_bullet_researcher_sections():
     html = desk_home.render_detail(desk, "PCVX")
     order = [
         ("workspace-call", "PCVX"),  # ticker is the call heading (no "Call" eyebrow)
+        ("workspace-scenarios", "Scenarios"),
         ("workspace-why", "Why"),
         ("workspace-watch", "Watch"),
         ("workspace-gaps", "Gaps"),
         ("workspace-mosaic", "Massive"),
-        ("workspace-scenarios", "Scenarios"),
     ]
     positions = []
     for cls, label in order:
