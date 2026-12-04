@@ -3,8 +3,8 @@
   "slots": [
     {
       "slot": "14:15",
-      "status": "ran",
-      "run_id": "December 4, 2026 SNDK ORCL OXY ARR CC 2.58.35 PM"
+      "status": "missed",
+      "run_id": null
     }
   ],
   "latest_run_id": "December 4, 2026 SNDK ORCL OXY ARR CC 2.58.35 PM"
