@@ -1,0 +1,1627 @@
+{
+  "as_of": "2026-12-04",
+  "tickers": [
+    {
+      "rank": 1,
+      "ticker": "SNDK",
+      "price": "$102.46",
+      "today": "+1.3%",
+      "decision": "Up / Setup (3/3)",
+      "usable": "68% usable up",
+      "chance_usable": 68,
+      "chance_raw": 70,
+      "why": "After a +12.3% Goldman/Micron pop, SNDK's next two weeks ride AI-memory headlines with no company news until Feb 10 earnings",
+      "verdict": "Go",
+      "action": "Setup",
+      "bias": "Up",
+      "target": "$111.37",
+      "gates": [
+        {
+          "name": "Chance",
+          "mark": "✓",
+          "detail": "70% ≥ 60",
+          "passed": true
+        },
+        {
+          "name": "Evidence",
+          "mark": "✓",
+          "detail": "93/100 ≥ 50",
+          "passed": true
+        },
+        {
+          "name": "Sources",
+          "mark": "✓",
+          "detail": "3 agreeing",
+          "passed": true
+        }
+      ],
+      "sentiment": -5,
+      "sentiment_lean": "mixed",
+      "board": [
+        {
+          "source": "News",
+          "arrow": "↑",
+          "detail": "4 of 41 articles match the move, tone +1.00 (mostly positive)",
+          "has_data": true
+        },
+        {
+          "source": "StockTwits",
+          "arrow": "↑",
+          "detail": "1,687.2 messages a day, 90% bullish (+13 pts lately)",
+          "has_data": true
+        },
+        {
+          "source": "ApeWisdom",
+          "arrow": "→",
+          "detail": "138 Reddit/4chan mentions, 2.26× its usual (WSB 130, stocks 7, investing 1, StockMarket 1)",
+          "has_data": true
+        },
+        {
+          "source": "Reddit",
+          "arrow": "→",
+          "detail": "0 posts (how loud, not which way)",
+          "has_data": false
+        },
+        {
+          "source": "Street",
+          "arrow": "↑",
+          "detail": "Strong Buy · 24 analysts; Bullish: mean target $236.00 (+130.3%); 4 upgrades / 0 cuts",
+          "has_data": true
+        },
+        {
+          "source": "Option bets",
+          "arrow": "↓",
+          "detail": "$452.8M in big new bets, 11% on a rise (calls)",
+          "has_data": true
+        },
+        {
+          "source": "Insiders",
+          "arrow": "↓",
+          "detail": "8 sales ($114.1M), no buys, 2026-09-08 to 2026-11-27 at $78.01–$1,767.33",
+          "has_data": true
+        },
+        {
+          "source": "Short sellers",
+          "arrow": "→",
+          "detail": "short interest +13% vs the month before, 3.8% of float",
+          "has_data": true
+        },
+        {
+          "source": "Price trend",
+          "arrow": "→",
+          "detail": "+1.6% over 20 sessions, below its 50-day average",
+          "has_data": true
+        },
+        {
+          "source": "Consumers",
+          "arrow": "→",
+          "detail": "no consumer pickup (score 27/100)",
+          "has_data": true
+        }
+      ],
+      "gaps": [
+        "[s2] Reddit (hot posts): unavailable — Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (free script app at reddit.com/prefs/apps) for search and comments",
+        "[s3] X: unavailable — not configured (set X_BEARER_TOKEN; needs a paid X API plan)",
+        "[s5] YouTube: unavailable — set YOUTUBE_API_KEY (free YouTube Data API v3 key)",
+        "[s7] App Store US top 100 free: empty — no saved chart from about a week ago yet, so no rank change; it builds up as the desk runs daily",
+        "[s8] Reddit outside investing subs (\"Sandisk\"): unavailable — needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET",
+        "[s22] Massive earnings calendar: unavailable — Massive: forbidden (403): the key's plan lacks this endpoint or operator"
+      ],
+      "gap_count": 6,
+      "has_gaps": true,
+      "massive": {
+        "available": true,
+        "tone": {
+          "kind": "support",
+          "head": "leans up",
+          "sub": "22 pos, 13 neu, 6 neg, coverage skew matches the call"
+        },
+        "shorts": {
+          "kind": "fight",
+          "head": "3.8% of float",
+          "sub": "1.0 days to cover, SI +8% vs prior, fresh shorting pressure"
+        },
+        "peers": {
+          "kind": "support",
+          "head": "+13.4 pts (5d)",
+          "sub": "you +20.0%, peers +6.6%, idiosyncratic strength"
+        },
+        "stories": [
+          {
+            "title": "This Is the Year's Top Stock -- and It's Not Even Close",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-04",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/12/04/this-is-the-year-s-top-stock-and-it-s-not-even-close/?source=iedfolrf0000001",
+            "tags": [
+              "FDA"
+            ]
+          },
+          {
+            "title": "Micron vs. Sandisk: The AI Memory Boom Is Big Enough for Both. Here's the Better Buy.",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-03",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/12/03/micron-vs-sandisk-the-ai-memory-boom-is-big-enough-for-both-heres-the-better-buy/?source=iedfolrf0000001",
+            "tags": [
+              "Guidance",
+              "Rating"
+            ]
+          },
+          {
+            "title": "The Zacks Analyst Blog Highlights Micron, Sandisk, Seagate and Western Digital",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-03",
+            "kind": "media",
+            "url": "https://www.zacks.com/stock/news/3039355/the-zacks-analyst-blog-highlights-micron-sandisk-seagate-and-western-digital?cid=CS-ZC-FT-press_releases-3039355",
+            "tags": [
+              "Guidance"
+            ]
+          },
+          {
+            "title": "Why Sandisk Stock Is Down Today",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-02",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/12/02/why-sandisk-stock-is-down-today/?source=iedfolrf0000001",
+            "tags": []
+          },
+          {
+            "title": "Not Micron. Not Sandisk. This Artificial Intelligence (AI) Chip Stock Will Be the Biggest Winner of the Memory Boom in 2027",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-02",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/12/02/not-micron-not-sandisk-this-artificial-intelligence-ai-chip-stock-will-be-the-biggest-winner-of-the-memory-boom-in-2027/?source=iedfolrf0000001",
+            "tags": [
+              "Rating"
+            ]
+          }
+        ],
+        "deals": [
+          {
+            "title": "This Is the Year's Top Stock -- and It's Not Even Close",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-04",
+            "tags": [
+              "FDA"
+            ],
+            "url": "https://www.fool.com/investing/2026/12/04/this-is-the-year-s-top-stock-and-it-s-not-even-close/?source=iedfolrf0000001"
+          },
+          {
+            "title": "The Zacks Analyst Blog Highlights Micron, Sandisk, Seagate and Western Digital",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-03",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3039355/the-zacks-analyst-blog-highlights-micron-sandisk-seagate-and-western-digital?cid=CS-ZC-FT-press_releases-3039355"
+          },
+          {
+            "title": "Micron Falls 24% in Three Months: Why Investors Should Hold MU Stock",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-02",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3038664/micron-falls-24-in-three-months-why-investors-should-hold-mu-stock?cid=CS-ZC-FT-analyst_blog|most_popular_stocks-3038664"
+          },
+          {
+            "title": "Micron CEO: Memory Supply Shortage to Last Into 2028",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-02",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/12/02/micron-ceo-memory-supply-shortage-to-last-into-2028/?source=iedfolrf0000001"
+          }
+        ]
+      },
+      "rel_volume": "1.0x",
+      "ret_5d": "+20.0%",
+      "ret_20d": "+1.6%",
+      "earnings": "—",
+      "trigger": "—",
+      "watchlist": false,
+      "massive_strip": {
+        "session_range": "$96.45 – $106.48",
+        "peers": [
+          {
+            "ticker": "WDC",
+            "ret_5d_pct": 8.1,
+            "ret_20d_pct": 17.9
+          },
+          {
+            "ticker": "MU",
+            "ret_5d_pct": 12.4,
+            "ret_20d_pct": 10.8
+          },
+          {
+            "ticker": "NVDA",
+            "ret_5d_pct": -7.6,
+            "ret_20d_pct": -23.4
+          },
+          {
+            "ticker": "STX",
+            "ret_5d_pct": 6.6,
+            "ret_20d_pct": 16.4
+          },
+          {
+            "ticker": "GOOGL",
+            "ret_5d_pct": 3.8,
+            "ret_20d_pct": 1.0
+          },
+          {
+            "ticker": "GOOG",
+            "ret_5d_pct": 3.4,
+            "ret_20d_pct": 0.0
+          }
+        ],
+        "deals": [
+          {
+            "title": "This Is the Year's Top Stock -- and It's Not Even Close",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-04",
+            "tags": [
+              "FDA"
+            ],
+            "url": "https://www.fool.com/investing/2026/12/04/this-is-the-year-s-top-stock-and-it-s-not-even-close/?source=iedfolrf0000001"
+          },
+          {
+            "title": "The Zacks Analyst Blog Highlights Micron, Sandisk, Seagate and Western Digital",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-03",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3039355/the-zacks-analyst-blog-highlights-micron-sandisk-seagate-and-western-digital?cid=CS-ZC-FT-press_releases-3039355"
+          },
+          {
+            "title": "Micron Falls 24% in Three Months: Why Investors Should Hold MU Stock",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-02",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3038664/micron-falls-24-in-three-months-why-investors-should-hold-mu-stock?cid=CS-ZC-FT-analyst_blog|most_popular_stocks-3038664"
+          },
+          {
+            "title": "Micron CEO: Memory Supply Shortage to Last Into 2028",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-02",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/12/02/micron-ceo-memory-supply-shortage-to-last-into-2028/?source=iedfolrf0000001"
+          }
+        ],
+        "news_since_last_run": 0,
+        "news_since_last_run_label": "no prior run"
+      },
+      "scenarios": [
+        {
+          "name": "Sector spillover extends the breakout",
+          "direction": "up",
+          "move_pct": 13.0,
+          "probability_pct": 35,
+          "trigger": "SNDK closes above ~110 and MU/WDC hold gains into the Dec 11 / Dec 18 expiries"
+        },
+        {
+          "name": "Choppy base-rate grind higher",
+          "direction": "up",
+          "move_pct": 4.0,
+          "probability_pct": 30,
+          "trigger": "Stock holds 100-106 on lower volume without a new catalyst"
+        },
+        {
+          "name": "Crowded pullback",
+          "direction": "down",
+          "move_pct": -10.0,
+          "probability_pct": 25,
+          "trigger": "A close below ~100 and then ~96 on above-average volume, or another AI-capex scare"
+        },
+        {
+          "name": "AI/memory sector shock",
+          "direction": "down",
+          "move_pct": -17.0,
+          "probability_pct": 10,
+          "trigger": "NVDA-led AI-capex selloff or a memory downgrade breaks SNDK below ~90 on volume"
+        }
+      ],
+      "invalidation": "A close below ~96 on above-average volume, new insider selling after 2026-11-27, or an NVDA-led AI-capex shock taking SNDK below ~90 within two weeks breaks the base-rate/sector-spillover lean-up.",
+      "suggestions": [
+        {
+          "kind": "kill",
+          "text": "A close below ~96 on above-average volume, new insider selling after 2026-11-27, or an NVDA-led AI-capex shock taking SNDK below ~90 within two weeks breaks the base-rate/sector-spillover lean-up."
+        },
+        {
+          "kind": "gaps",
+          "text": "6 gap(s): [s2] Reddit (hot posts): unavailable — Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (free script app at reddit.com/prefs/apps) for search and comments; [s3] X: unavailable — not configured (set X_BEARER_TOKEN; needs a paid X API plan); [s5] YouTube: unavailable — set YOUTUBE_API_KEY (free YouTube Data API v3 key); [s7] App Store US top 100 free: empty — no saved chart from about a week ago yet, so no rank change; it builds up as the desk runs daily; [s8] Reddit outside investing subs (\"Sandisk\"): unavailable — needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET"
+        },
+        {
+          "kind": "news",
+          "text": "no prior run"
+        }
+      ]
+    },
+    {
+      "rank": 2,
+      "ticker": "ORCL",
+      "price": "$97.52",
+      "today": "-9.4%",
+      "decision": "Down / Wait (2/3)",
+      "usable": "45% usable up",
+      "chance_usable": 45,
+      "chance_raw": 41,
+      "why": "ORCL's Dec 14 earnings is the make-or-break after the OpenAI-debt 7.98% slide to its 52-week low",
+      "verdict": "No",
+      "action": "Wait",
+      "bias": "Down",
+      "target": "$95.67",
+      "gates": [
+        {
+          "name": "Chance",
+          "mark": "✗",
+          "detail": "41% (need ≤40)",
+          "passed": false
+        },
+        {
+          "name": "Evidence",
+          "mark": "✓",
+          "detail": "70/100 ≥ 50",
+          "passed": true
+        },
+        {
+          "name": "Sources",
+          "mark": "✓",
+          "detail": "2 agreeing",
+          "passed": true
+        }
+      ],
+      "sentiment": 4,
+      "sentiment_lean": "mixed",
+      "board": [
+        {
+          "source": "News",
+          "arrow": "↓",
+          "detail": "2 of 50 articles match the move, tone -1.00 (mostly negative)",
+          "has_data": true
+        },
+        {
+          "source": "StockTwits",
+          "arrow": "→",
+          "detail": "1,231.6 messages a day, 61% bullish (-23 pts lately), #2 trending",
+          "has_data": true
+        },
+        {
+          "source": "ApeWisdom",
+          "arrow": "→",
+          "detail": "55 Reddit/4chan mentions, 11.0× its usual (WSB 53, stocks 1, investing 1, StockMarket 1)",
+          "has_data": true
+        },
+        {
+          "source": "Reddit",
+          "arrow": "→",
+          "detail": "0 posts (how loud, not which way)",
+          "has_data": false
+        },
+        {
+          "source": "Street",
+          "arrow": "↑",
+          "detail": "Strong Buy · 40 analysts; Bullish: mean target $236.18 (+142.2%); 8 upgrades / 0 cuts",
+          "has_data": true
+        },
+        {
+          "source": "Option bets",
+          "arrow": "→",
+          "detail": "$26.0M in big new bets, 47% on a rise (calls)",
+          "has_data": true
+        },
+        {
+          "source": "Insiders",
+          "arrow": "↑",
+          "detail": "1 open-market buys ($3.5M), 3 sales",
+          "has_data": true
+        },
+        {
+          "source": "Short sellers",
+          "arrow": "→",
+          "detail": "short interest +10% vs the month before, 2.7% of float",
+          "has_data": true
+        },
+        {
+          "source": "Price trend",
+          "arrow": "↓",
+          "detail": "-15.3% over 20 sessions, below its 50-day average",
+          "has_data": true
+        },
+        {
+          "source": "Consumers",
+          "arrow": "→",
+          "detail": "no consumer pickup (score 2/100)",
+          "has_data": true
+        }
+      ],
+      "gaps": [
+        "[s2] Reddit (hot posts): unavailable — Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (free script app at reddit.com/prefs/apps) for search and comments",
+        "[s3] X: unavailable — not configured (set X_BEARER_TOKEN; needs a paid X API plan)",
+        "[s5] YouTube: unavailable — set YOUTUBE_API_KEY (free YouTube Data API v3 key)",
+        "[s7] App Store US top 100 free: empty — no saved chart from about a week ago yet, so no rank change; it builds up as the desk runs daily",
+        "[s8] Reddit outside investing subs (\"JavaScript\"): unavailable — needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET",
+        "[s22] Massive earnings calendar: unavailable — Massive: forbidden (403): the key's plan lacks this endpoint or operator"
+      ],
+      "gap_count": 6,
+      "has_gaps": true,
+      "massive": {
+        "available": true,
+        "tone": {
+          "kind": "mixed",
+          "head": "mixed",
+          "sub": "11 pos, 28 neu, 11 neg, coverage bias unclear (not a buy/sell)"
+        },
+        "shorts": {
+          "kind": "support",
+          "head": "2.7% of float",
+          "sub": "1.06 days to cover, SI rising +13% — more crowded short, fresh shorting pressure"
+        },
+        "peers": {
+          "kind": "support",
+          "head": "-9.2 pts (5d)",
+          "sub": "you -9.0%, peers +0.2%, lagging supports a bearish lean"
+        },
+        "stories": [
+          {
+            "title": "Bloom Energy Has the Demand. Can It Build Fast Enough to Take Advantage?",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-04",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/12/04/bloom-energy-has-the-demand-can-it-build-fast-enough-spacex/?source=iedfolrf0000001",
+            "tags": [
+              "Contract",
+              "Guidance"
+            ]
+          },
+          {
+            "title": "Why Nvidia, Oracle, Micron, Intel, AMD, and Broadcom All Getting Clobbered Today (And What It Means for Investors)",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-04",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/12/04/why-nvidia-oracle-micron-intel-amd-and-broadcom-all-getting-clobbered-today-and-what-it-means-for-investors/?source=iedfolrf0000001",
+            "tags": [
+              "Contract"
+            ]
+          },
+          {
+            "title": "Elon Musk Just Delivered Some Very Good News for SpaceX Stock. But There's a Catch.",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-04",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/12/04/elon-musk-just-delivered-some-very-good-news-for-spacex-stock-but-there-s-a-catch/?source=iedfolrf0000001",
+            "tags": [
+              "Offering"
+            ]
+          },
+          {
+            "title": "With the World's Biggest Tech Stocks Down as Much as 57%, Here's What the Most Popular Market Indicators Are Signaling",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-04",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/12/03/with-the-world-s-biggest-tech-stocks-down-as-much-as-57-here-s-what-the-most-popular-market-indicators-are-signaling/?source=iedfolrf0000001",
+            "tags": []
+          },
+          {
+            "title": "Thrive Security Advisory: Emerging Threats to Cryptographic Security",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-12-03",
+            "kind": "wire",
+            "url": "https://www.globenewswire.com/news-release/2026/12/03/3415165/0/en/thrive-security-advisory-emerging-threats-to-cryptographic-security.html",
+            "tags": [
+              "Guidance"
+            ]
+          }
+        ],
+        "deals": [
+          {
+            "title": "Bloom Energy Has the Demand. Can It Build Fast Enough to Take Advantage?",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-04",
+            "tags": [
+              "Contract",
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/12/04/bloom-energy-has-the-demand-can-it-build-fast-enough-spacex/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Why Nvidia, Oracle, Micron, Intel, AMD, and Broadcom All Getting Clobbered Today (And What It Means for Investors)",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-04",
+            "tags": [
+              "Contract"
+            ],
+            "url": "https://www.fool.com/investing/2026/12/04/why-nvidia-oracle-micron-intel-amd-and-broadcom-all-getting-clobbered-today-and-what-it-means-for-investors/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Elon Musk Just Delivered Some Very Good News for SpaceX Stock. But There's a Catch.",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-04",
+            "tags": [
+              "Offering"
+            ],
+            "url": "https://www.fool.com/investing/2026/12/04/elon-musk-just-delivered-some-very-good-news-for-spacex-stock-but-there-s-a-catch/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Thrive Security Advisory: Emerging Threats to Cryptographic Security",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-12-03",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.globenewswire.com/news-release/2026/12/03/3415165/0/en/thrive-security-advisory-emerging-threats-to-cryptographic-security.html"
+          },
+          {
+            "title": "Snowflake Q3 Earnings Call Details Higher Outlook and AI Costs",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-03",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3039416/snowflake-q3-earnings-call-details-higher-outlook-and-ai-costs?cid=CS-ZC-FT-analyst_blog_plus|earnings_call_takeaways-3039416"
+          },
+          {
+            "title": "Google Just Said It Expects More Partners to Sell Its AI Chips. Here's What I Think of Alphabet Stock Now.",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-03",
+            "tags": [
+              "Contract"
+            ],
+            "url": "https://www.fool.com/investing/2026/12/03/google-just-said-it-expects-more-partners-to-sell-its-ai-chips-here-s-what-i-think-of-alphabet-stock-now/?source=iedfolrf0000001"
+          }
+        ]
+      },
+      "rel_volume": "2.1x",
+      "ret_5d": "-9.0%",
+      "ret_20d": "-15.3%",
+      "earnings": "—",
+      "trigger": "—",
+      "watchlist": false,
+      "massive_strip": {
+        "session_range": "$96.66 – $102.50",
+        "peers": [
+          {
+            "ticker": "GOOGL",
+            "ret_5d_pct": 3.8,
+            "ret_20d_pct": 1.0
+          },
+          {
+            "ticker": "MSFT",
+            "ret_5d_pct": -8.7,
+            "ret_20d_pct": -15.9
+          },
+          {
+            "ticker": "NVDA",
+            "ret_5d_pct": -7.6,
+            "ret_20d_pct": -23.4
+          },
+          {
+            "ticker": "AMZN",
+            "ret_5d_pct": 0.2,
+            "ret_20d_pct": -2.2
+          },
+          {
+            "ticker": "GOOG",
+            "ret_5d_pct": 3.4,
+            "ret_20d_pct": 0.0
+          },
+          {
+            "ticker": "META",
+            "ret_5d_pct": -0.5,
+            "ret_20d_pct": 3.4
+          }
+        ],
+        "deals": [
+          {
+            "title": "Bloom Energy Has the Demand. Can It Build Fast Enough to Take Advantage?",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-04",
+            "tags": [
+              "Contract",
+              "Guidance"
+            ],
+            "url": "https://www.fool.com/investing/2026/12/04/bloom-energy-has-the-demand-can-it-build-fast-enough-spacex/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Why Nvidia, Oracle, Micron, Intel, AMD, and Broadcom All Getting Clobbered Today (And What It Means for Investors)",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-04",
+            "tags": [
+              "Contract"
+            ],
+            "url": "https://www.fool.com/investing/2026/12/04/why-nvidia-oracle-micron-intel-amd-and-broadcom-all-getting-clobbered-today-and-what-it-means-for-investors/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Elon Musk Just Delivered Some Very Good News for SpaceX Stock. But There's a Catch.",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-04",
+            "tags": [
+              "Offering"
+            ],
+            "url": "https://www.fool.com/investing/2026/12/04/elon-musk-just-delivered-some-very-good-news-for-spacex-stock-but-there-s-a-catch/?source=iedfolrf0000001"
+          },
+          {
+            "title": "Thrive Security Advisory: Emerging Threats to Cryptographic Security",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-12-03",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.globenewswire.com/news-release/2026/12/03/3415165/0/en/thrive-security-advisory-emerging-threats-to-cryptographic-security.html"
+          },
+          {
+            "title": "Snowflake Q3 Earnings Call Details Higher Outlook and AI Costs",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-03",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3039416/snowflake-q3-earnings-call-details-higher-outlook-and-ai-costs?cid=CS-ZC-FT-analyst_blog_plus|earnings_call_takeaways-3039416"
+          },
+          {
+            "title": "Google Just Said It Expects More Partners to Sell Its AI Chips. Here's What I Think of Alphabet Stock Now.",
+            "publisher": "The Motley Fool",
+            "date": "2026-12-03",
+            "tags": [
+              "Contract"
+            ],
+            "url": "https://www.fool.com/investing/2026/12/03/google-just-said-it-expects-more-partners-to-sell-its-ai-chips-here-s-what-i-think-of-alphabet-stock-now/?source=iedfolrf0000001"
+          }
+        ],
+        "news_since_last_run": 0,
+        "news_since_last_run_label": "no prior run"
+      },
+      "scenarios": [
+        {
+          "name": "Earnings relief squeeze",
+          "direction": "up",
+          "move_pct": 13.0,
+          "probability_pct": 35,
+          "trigger": "EPS at/above $1.89 with reaffirmed or better guidance and no new OpenAI/debt disclosure; stock reclaims and closes above ~$105 through the 12/11 100P wall post-print."
+        },
+        {
+          "name": "Muddle-through flat",
+          "direction": "flat",
+          "move_pct": 2.0,
+          "probability_pct": 15,
+          "trigger": "In-line EPS, mixed guidance, no new disclosure; stock stays roughly $93-$103 through 12/18."
+        },
+        {
+          "name": "Guidance/debt confirm",
+          "direction": "down",
+          "move_pct": -14.0,
+          "probability_pct": 30,
+          "trigger": "EPS miss or guidance cut and/or management flags debt/OpenAI concentration; stock breaks below $90 and loses the 52-week-low floor."
+        },
+        {
+          "name": "Credit/dilution tail",
+          "direction": "down",
+          "move_pct": -22.0,
+          "probability_pct": 20,
+          "trigger": "Actual rating action/downgrade watch or a new dilutive offering alongside a weak print; stock breaks decisively below $85."
+        }
+      ],
+      "invalidation": "A 12/14 beat with raised guidance and no new OpenAI/debt or dilution disclosure that closes ORCL above ~$110 through 12/18 breaks the downside lean; likewise a signed replacement tenant for OpenAI capacity or an actual rating affirmation defuses the credit tail.",
+      "suggestions": [
+        {
+          "kind": "kill",
+          "text": "A 12/14 beat with raised guidance and no new OpenAI/debt or dilution disclosure that closes ORCL above ~$110 through 12/18 breaks the downside lean; likewise a signed replacement tenant for OpenAI capacity or an actual rating affirmation defuses the credit tail."
+        },
+        {
+          "kind": "gate",
+          "text": "Chance ✗ 41% (need ≤40)"
+        },
+        {
+          "kind": "gaps",
+          "text": "6 gap(s): [s2] Reddit (hot posts): unavailable — Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (free script app at reddit.com/prefs/apps) for search and comments; [s3] X: unavailable — not configured (set X_BEARER_TOKEN; needs a paid X API plan); [s5] YouTube: unavailable — set YOUTUBE_API_KEY (free YouTube Data API v3 key); [s7] App Store US top 100 free: empty — no saved chart from about a week ago yet, so no rank change; it builds up as the desk runs daily; [s8] Reddit outside investing subs (\"JavaScript\"): unavailable — needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET"
+        },
+        {
+          "kind": "news",
+          "text": "no prior run"
+        }
+      ]
+    },
+    {
+      "rank": 3,
+      "ticker": "OXY",
+      "price": "$54.56",
+      "today": "-0.8%",
+      "decision": "Up / Wait (2/3)",
+      "usable": "53% usable up",
+      "chance_usable": 53,
+      "chance_raw": 57,
+      "why": "OXY's 12-04 8-K has two weeks to prove it's not routine — otherwise the soft tape and 31/0 bullish crowd take it lower",
+      "verdict": "No",
+      "action": "Wait",
+      "bias": "Up",
+      "target": "$54.67",
+      "gates": [
+        {
+          "name": "Chance",
+          "mark": "✗",
+          "detail": "57% (need ≥60)",
+          "passed": false
+        },
+        {
+          "name": "Evidence",
+          "mark": "✓",
+          "detail": "73/100 ≥ 50",
+          "passed": true
+        },
+        {
+          "name": "Sources",
+          "mark": "✓",
+          "detail": "4 agreeing",
+          "passed": true
+        }
+      ],
+      "sentiment": 27,
+      "sentiment_lean": "leans up",
+      "board": [
+        {
+          "source": "News",
+          "arrow": "↑",
+          "detail": "6 of 15 articles name the company, tone +1.00 (mostly positive)",
+          "has_data": true
+        },
+        {
+          "source": "StockTwits",
+          "arrow": "↑",
+          "detail": "4.8 messages a day, 100% bullish",
+          "has_data": true
+        },
+        {
+          "source": "ApeWisdom",
+          "arrow": "→",
+          "detail": "not on the mention board",
+          "has_data": true
+        },
+        {
+          "source": "Reddit",
+          "arrow": "→",
+          "detail": "0 posts (how loud, not which way)",
+          "has_data": false
+        },
+        {
+          "source": "Street",
+          "arrow": "↑",
+          "detail": "Buy · 27 analysts; Bullish: mean target $71.33 (+30.7%); 4 upgrades / 0 cuts",
+          "has_data": true
+        },
+        {
+          "source": "Option bets",
+          "arrow": "↑",
+          "detail": "$1.0M in big new bets, 91% on a rise (calls)",
+          "has_data": true
+        },
+        {
+          "source": "Insiders",
+          "arrow": "→",
+          "detail": "no insider trades",
+          "has_data": true
+        },
+        {
+          "source": "Short sellers",
+          "arrow": "↑",
+          "detail": "short interest -17% vs the month before",
+          "has_data": true
+        },
+        {
+          "source": "Price trend",
+          "arrow": "↓",
+          "detail": "-3.2% over 20 sessions, below its 50-day average",
+          "has_data": true
+        },
+        {
+          "source": "Consumers",
+          "arrow": "→",
+          "detail": "no consumer pickup (score 6/100)",
+          "has_data": true
+        }
+      ],
+      "gaps": [
+        "[s2] Reddit (hot posts): unavailable — Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (free script app at reddit.com/prefs/apps) for search and comments",
+        "[s3] X: unavailable — not configured (set X_BEARER_TOKEN; needs a paid X API plan)",
+        "[s5] YouTube: unavailable — set YOUTUBE_API_KEY (free YouTube Data API v3 key)",
+        "[s7] App Store US top 100 free: empty — no saved chart from about a week ago yet, so no rank change; it builds up as the desk runs daily",
+        "[s8] Reddit outside investing subs (\"Occidental\"): unavailable — needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET",
+        "[s15] Insider transactions, last 90 days: empty",
+        "[s22] Massive earnings calendar: unavailable — Massive: forbidden (403): the key's plan lacks this endpoint or operator"
+      ],
+      "gap_count": 7,
+      "has_gaps": true,
+      "massive": {
+        "available": true,
+        "tone": {
+          "kind": "support",
+          "head": "leans up",
+          "sub": "13 pos, 2 neu, 0 neg, coverage skew matches the call"
+        },
+        "shorts": {
+          "kind": "support",
+          "head": "0% of float",
+          "sub": "1.72 days to cover, SI falling -16% — shorts covering, shorting pressure easing"
+        },
+        "peers": {
+          "kind": "mixed",
+          "head": "-0.1 pts (5d)",
+          "sub": "you +0.7%, peers +0.8%, moving with the group"
+        },
+        "stories": [
+          {
+            "title": "OXY or DTM: Which Is the Better Value Stock Right Now?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-04",
+            "kind": "media",
+            "url": "https://www.zacks.com/stock/news/3040400/oxy-or-dtm-which-is-the-better-value-stock-right-now?cid=CS-ZC-FT-fundamental_analysis|yseop_template_3-3040400",
+            "tags": []
+          },
+          {
+            "title": "Carbon Capture and Storage Market to Reach USD 54.73 Billion by 2035 as First Full-Chain Projects, 45Q Incentives and Direct Air Capture Move CCS Into Commercia…",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-12-04",
+            "kind": "wire",
+            "url": "https://www.globenewswire.com/news-release/2026/12/04/3415619/0/en/carbon-capture-and-storage-market-to-reach-usd-54-73-billion-by-2035-as-first-full-chain-projects-45q-incentives-and-direct-air-capture-move-ccs-into-commercial-operation.html",
+            "tags": []
+          },
+          {
+            "title": "Are Investors Undervaluing Occidental Petroleum (OXY) Right Now?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-04",
+            "kind": "media",
+            "url": "https://www.zacks.com/stock/news/3040070/are-investors-undervaluing-occidental-petroleum-oxy-right-now?cid=CS-ZC-FT-fundamental_analysis|yseop_template_2-3040070",
+            "tags": [
+              "Guidance"
+            ]
+          },
+          {
+            "title": "DVN vs. OXY: Which Oil Stock Offers Stronger Growth Prospects Now?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-30",
+            "kind": "media",
+            "url": "https://www.zacks.com/stock/news/3037083/dvn-vs-oxy-which-oil-stock-offers-stronger-growth-prospects-now?cid=CS-ZC-FT-analyst_blog|most_popular_stocks-3037083",
+            "tags": []
+          },
+          {
+            "title": "$1,000 Invested in Berkshire Hathaway Stock 10 Years Ago Is Worth About $3,650. Where Will It Be in 2036?",
+            "publisher": "The Motley Fool",
+            "date": "2026-11-28",
+            "kind": "media",
+            "url": "https://www.fool.com/investing/2026/11/28/1000-invested-in-berkshire-hathaway-brkb-stock-10/?source=iedfolrf0000001",
+            "tags": []
+          }
+        ],
+        "deals": [
+          {
+            "title": "Are Investors Undervaluing Occidental Petroleum (OXY) Right Now?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-04",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3040070/are-investors-undervaluing-occidental-petroleum-oxy-right-now?cid=CS-ZC-FT-fundamental_analysis|yseop_template_2-3040070"
+          },
+          {
+            "title": "Zacks Industry Outlook Highlights ConocoPhillips Occidental and Calumet",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-27",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3036257/zacks-industry-outlook-highlights-conocophillips-occidental-and-calumet?cid=CS-ZC-FT-press_releases-3036257"
+          }
+        ]
+      },
+      "rel_volume": "1.3x",
+      "ret_5d": "+0.7%",
+      "ret_20d": "-3.2%",
+      "earnings": "—",
+      "trigger": "—",
+      "watchlist": false,
+      "massive_strip": {
+        "session_range": "$53.78 – $54.87",
+        "peers": [
+          {
+            "ticker": "BRK.B",
+            "ret_5d_pct": null,
+            "ret_20d_pct": null
+          },
+          {
+            "ticker": "BRK.A",
+            "ret_5d_pct": null,
+            "ret_20d_pct": null
+          },
+          {
+            "ticker": "CVX",
+            "ret_5d_pct": -0.1,
+            "ret_20d_pct": 0.5
+          },
+          {
+            "ticker": "XOM",
+            "ret_5d_pct": 1.3,
+            "ret_20d_pct": -1.2
+          },
+          {
+            "ticker": "FANG",
+            "ret_5d_pct": 0.1,
+            "ret_20d_pct": 2.2
+          },
+          {
+            "ticker": "EOG",
+            "ret_5d_pct": 0.8,
+            "ret_20d_pct": 3.5
+          }
+        ],
+        "deals": [
+          {
+            "title": "Are Investors Undervaluing Occidental Petroleum (OXY) Right Now?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-04",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3040070/are-investors-undervaluing-occidental-petroleum-oxy-right-now?cid=CS-ZC-FT-fundamental_analysis|yseop_template_2-3040070"
+          },
+          {
+            "title": "Zacks Industry Outlook Highlights ConocoPhillips Occidental and Calumet",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-27",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3036257/zacks-industry-outlook-highlights-conocophillips-occidental-and-calumet?cid=CS-ZC-FT-press_releases-3036257"
+          }
+        ],
+        "news_since_last_run": 0,
+        "news_since_last_run_label": "no prior run"
+      },
+      "scenarios": [
+        {
+          "name": "Routine 8-K, soft tape takes over",
+          "direction": "down",
+          "move_pct": -4.5,
+          "probability_pct": 52,
+          "trigger": "No material 8-K terms by 12-11; oil fades from the Dec 1 USO jump; OXY loses 53 and the 12-18 51P comes into play — or a verified Berkshire/Abel unwind headline"
+        },
+        {
+          "name": "Positive 8-K/oil holds catch-up",
+          "direction": "up",
+          "move_pct": 5.0,
+          "probability_pct": 23,
+          "trigger": "8-K terms disclose a favorable agreement or oil strength holds; OXY closes above 55-56 on volume above the 0.71x 20d average"
+        },
+        {
+          "name": "Muddle-through range",
+          "direction": "flat",
+          "move_pct": 0.5,
+          "probability_pct": 25,
+          "trigger": "No new filing detail and oil is unchanged; OXY holds 53.5-55.5 on volume below the 20d average"
+        }
+      ],
+      "invalidation": "Disclosed positive 8-K terms, or oil strength with OXY closing above 56 on above-average volume, would invalidate the lower drift; a verified Berkshire 'no unwind' would remove the overhang.",
+      "suggestions": [
+        {
+          "kind": "kill",
+          "text": "Disclosed positive 8-K terms, or oil strength with OXY closing above 56 on above-average volume, would invalidate the lower drift; a verified Berkshire 'no unwind' would remove the overhang."
+        },
+        {
+          "kind": "gate",
+          "text": "Chance ✗ 57% (need ≥60)"
+        },
+        {
+          "kind": "gaps",
+          "text": "7 gap(s): [s2] Reddit (hot posts): unavailable — Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (free script app at reddit.com/prefs/apps) for search and comments; [s3] X: unavailable — not configured (set X_BEARER_TOKEN; needs a paid X API plan); [s5] YouTube: unavailable — set YOUTUBE_API_KEY (free YouTube Data API v3 key); [s7] App Store US top 100 free: empty — no saved chart from about a week ago yet, so no rank change; it builds up as the desk runs daily; [s8] Reddit outside investing subs (\"Occidental\"): unavailable — needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET"
+        },
+        {
+          "kind": "news",
+          "text": "no prior run"
+        }
+      ]
+    },
+    {
+      "rank": 4,
+      "ticker": "ARR",
+      "price": "$11.73",
+      "today": "+1.4%",
+      "decision": "Flat / No edge",
+      "usable": "34% usable up",
+      "chance_usable": 34,
+      "chance_raw": 50,
+      "why": "ARR drifts into the 12/18 expiry: 97%-bullish crowd and 61.5% IV, no report for 75 days",
+      "verdict": "No",
+      "action": "No edge",
+      "bias": "Flat",
+      "target": "$11.73",
+      "gates": [],
+      "sentiment": 14,
+      "sentiment_lean": "mixed",
+      "board": [
+        {
+          "source": "News",
+          "arrow": "→",
+          "detail": "1 articles this week, none name the company",
+          "has_data": true
+        },
+        {
+          "source": "StockTwits",
+          "arrow": "↑",
+          "detail": "1.9 messages a day, 97% bullish (-14 pts lately)",
+          "has_data": true
+        },
+        {
+          "source": "ApeWisdom",
+          "arrow": "→",
+          "detail": "17 Reddit/4chan mentions, 3.4× its usual (WSB 12, stocks 3, investing 1, StockMarket 1)",
+          "has_data": true
+        },
+        {
+          "source": "Reddit",
+          "arrow": "→",
+          "detail": "0 posts (how loud, not which way)",
+          "has_data": false
+        },
+        {
+          "source": "Street",
+          "arrow": "↑",
+          "detail": "Buy · 4 analysts; Bullish: mean target $15.06 (+28.4%); 1 upgrades / 0 cuts",
+          "has_data": true
+        },
+        {
+          "source": "Option bets",
+          "arrow": "↑",
+          "detail": "no big new bets; put/call volume 0.5",
+          "has_data": true
+        },
+        {
+          "source": "Insiders",
+          "arrow": "↑",
+          "detail": "3 open-market buys ($90K), 1 sales",
+          "has_data": true
+        },
+        {
+          "source": "Short sellers",
+          "arrow": "↑",
+          "detail": "short interest -94% vs the month before",
+          "has_data": true
+        },
+        {
+          "source": "Price trend",
+          "arrow": "↓",
+          "detail": "-4.8% over 20 sessions, below its 50-day average",
+          "has_data": true
+        },
+        {
+          "source": "Consumers",
+          "arrow": "→",
+          "detail": "no consumer pickup (score 0/100)",
+          "has_data": true
+        }
+      ],
+      "gaps": [
+        "[s2] Reddit (hot posts): unavailable — Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (free script app at reddit.com/prefs/apps) for search and comments",
+        "[s3] X: unavailable — not configured (set X_BEARER_TOKEN; needs a paid X API plan)",
+        "[s5] YouTube: unavailable — set YOUTUBE_API_KEY (free YouTube Data API v3 key)",
+        "[s6] Wikipedia pageviews (consumer attention): empty — no articles to read (no Wikipedia article found by name); list them in the brands file",
+        "[s7] App Store US top 100 free: empty — no saved chart from about a week ago yet, so no rank change; it builds up as the desk runs daily",
+        "[s8] Reddit outside investing subs (\"Armour\"): unavailable — needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET",
+        "[s22] Massive earnings calendar: unavailable — Massive: forbidden (403): the key's plan lacks this endpoint or operator"
+      ],
+      "gap_count": 7,
+      "has_gaps": true,
+      "massive": {
+        "available": true,
+        "tone": {
+          "kind": "mixed",
+          "head": "leans down",
+          "sub": "0 pos, 0 neu, 1 neg, no clear setup to compare against"
+        },
+        "shorts": {
+          "kind": "mixed",
+          "head": "15.1M",
+          "sub": "3.62 days to cover, SI falling -10% — shorts covering, shorting pressure easing"
+        },
+        "peers": {
+          "kind": "mixed",
+          "head": "-0.6 pts (5d)",
+          "sub": "you -1.2%, peers -0.6%, moving with the group"
+        },
+        "stories": [
+          {
+            "title": "Why Is Armour Residential REIT (ARR) Down 14.7% Since Last Earnings Report?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-11-20",
+            "kind": "media",
+            "url": "https://www.zacks.com/stock/news/3033339/why-is-armour-residential-reit-arr-down-14-7-since-last-earnings-report?cid=CS-ZC-FT-realtime_blog-3033339",
+            "tags": []
+          }
+        ],
+        "deals": []
+      },
+      "rel_volume": "1.3x",
+      "ret_5d": "-1.2%",
+      "ret_20d": "-4.8%",
+      "earnings": "—",
+      "trigger": "—",
+      "watchlist": false,
+      "massive_strip": {
+        "session_range": "$11.52 – $11.79",
+        "peers": [
+          {
+            "ticker": "DX",
+            "ret_5d_pct": -2.5,
+            "ret_20d_pct": -5.8
+          },
+          {
+            "ticker": "ORC",
+            "ret_5d_pct": 1.2,
+            "ret_20d_pct": -0.4
+          },
+          {
+            "ticker": "AGNC",
+            "ret_5d_pct": -4.4,
+            "ret_20d_pct": -9.4
+          },
+          {
+            "ticker": "NLY",
+            "ret_5d_pct": -0.7,
+            "ret_20d_pct": -5.9
+          },
+          {
+            "ticker": "IVR",
+            "ret_5d_pct": 2.2,
+            "ret_20d_pct": 5.2
+          },
+          {
+            "ticker": "MFA",
+            "ret_5d_pct": -0.6,
+            "ret_20d_pct": -4.3
+          }
+        ],
+        "deals": [],
+        "news_since_last_run": 0,
+        "news_since_last_run_label": "no prior run"
+      },
+      "scenarios": [
+        {
+          "name": "Bull unwind / IV bleed",
+          "direction": "down",
+          "move_pct": -4.0,
+          "probability_pct": 45,
+          "trigger": "Daily close below $11.30, or consecutive lower closes with volume above 0.9x"
+        },
+        {
+          "name": "OPEX pin / grind",
+          "direction": "flat",
+          "move_pct": 0.5,
+          "probability_pct": 30,
+          "trigger": "Stock holds $11.30-$12.20 through 12/18 with volume under 1.0x"
+        },
+        {
+          "name": "Quiet-catalyst bounce",
+          "direction": "up",
+          "move_pct": 5.0,
+          "probability_pct": 25,
+          "trigger": "Close above $12.20 on volume over 1.0x, or a fresh 8-K/Form 4 confirming book-value stabilization"
+        }
+      ],
+      "invalidation": "A close above $12.20 on volume over 1.0x, or a fresh 8-K confirming book-value stabilization / another material insider buy before 12/18, would flip the skew higher. The call also weakens if the expiry passes with no price move and the crowd stays flat.",
+      "suggestions": [
+        {
+          "kind": "kill",
+          "text": "A close above $12.20 on volume over 1.0x, or a fresh 8-K confirming book-value stabilization / another material insider buy before 12/18, would flip the skew higher. The call also weakens if the expiry passes with no price move and the crowd stays flat."
+        },
+        {
+          "kind": "gaps",
+          "text": "7 gap(s): [s2] Reddit (hot posts): unavailable — Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (free script app at reddit.com/prefs/apps) for search and comments; [s3] X: unavailable — not configured (set X_BEARER_TOKEN; needs a paid X API plan); [s5] YouTube: unavailable — set YOUTUBE_API_KEY (free YouTube Data API v3 key); [s6] Wikipedia pageviews (consumer attention): empty — no articles to read (no Wikipedia article found by name); list them in the brands file; [s7] App Store US top 100 free: empty — no saved chart from about a week ago yet, so no rank change; it builds up as the desk runs daily"
+        },
+        {
+          "kind": "news",
+          "text": "no prior run"
+        }
+      ]
+    },
+    {
+      "rank": 5,
+      "ticker": "CC",
+      "price": "$12.22",
+      "today": "-1.2%",
+      "decision": "Down / No edge (1/3)",
+      "usable": "57% usable up",
+      "chance_usable": 57,
+      "chance_raw": 47,
+      "why": "Chemours's Feb 18 Q4 print: a 0.14 EPS bar under an Opteon class-action cloud",
+      "verdict": "No",
+      "action": "No edge",
+      "bias": "Down",
+      "target": "$12.16",
+      "gates": [
+        {
+          "name": "Chance",
+          "mark": "✗",
+          "detail": "47% (need ≤40)",
+          "passed": false
+        },
+        {
+          "name": "Evidence",
+          "mark": "✓",
+          "detail": "80/100 ≥ 50",
+          "passed": true
+        },
+        {
+          "name": "Sources",
+          "mark": "✗",
+          "detail": "1 agreeing (need ≥2)",
+          "passed": false
+        }
+      ],
+      "sentiment": 9,
+      "sentiment_lean": "mixed",
+      "board": [
+        {
+          "source": "News",
+          "arrow": "→",
+          "detail": "17 articles this week, none match the move",
+          "has_data": true
+        },
+        {
+          "source": "StockTwits",
+          "arrow": "↑",
+          "detail": "0.4 messages a day, 96% bullish (-17 pts lately)",
+          "has_data": true
+        },
+        {
+          "source": "ApeWisdom",
+          "arrow": "→",
+          "detail": "20 Reddit/4chan mentions, 6.67× its usual (WSB 18, stocks 1, investing 1, StockMarket 1)",
+          "has_data": true
+        },
+        {
+          "source": "Reddit",
+          "arrow": "→",
+          "detail": "0 posts (how loud, not which way)",
+          "has_data": false
+        },
+        {
+          "source": "Street",
+          "arrow": "↑",
+          "detail": "Hold · 10 analysts; Bullish: mean target $16.00 (+30.9%); 3 upgrades / 0 cuts",
+          "has_data": true
+        },
+        {
+          "source": "Option bets",
+          "arrow": "↑",
+          "detail": "no big new bets; put/call volume 0.44",
+          "has_data": true
+        },
+        {
+          "source": "Insiders",
+          "arrow": "→",
+          "detail": "no insider trades",
+          "has_data": true
+        },
+        {
+          "source": "Short sellers",
+          "arrow": "→",
+          "detail": "short interest +3% vs the month before, 14.3% of float",
+          "has_data": true
+        },
+        {
+          "source": "Price trend",
+          "arrow": "↓",
+          "detail": "-3.5% over 20 sessions, below its 50-day average",
+          "has_data": true
+        },
+        {
+          "source": "Consumers",
+          "arrow": "→",
+          "detail": "no consumer pickup (score 5/100)",
+          "has_data": true
+        }
+      ],
+      "gaps": [
+        "[s2] Reddit (hot posts): unavailable — Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (free script app at reddit.com/prefs/apps) for search and comments",
+        "[s3] X: unavailable — not configured (set X_BEARER_TOKEN; needs a paid X API plan)",
+        "[s5] YouTube: unavailable — set YOUTUBE_API_KEY (free YouTube Data API v3 key)",
+        "[s7] App Store US top 100 free: empty — no saved chart from about a week ago yet, so no rank change; it builds up as the desk runs daily",
+        "[s8] Reddit outside investing subs (\"Freon\"): unavailable — needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET",
+        "[s15] Insider transactions, last 90 days: empty",
+        "[s22] Massive earnings calendar: unavailable — Massive: forbidden (403): the key's plan lacks this endpoint or operator"
+      ],
+      "gap_count": 7,
+      "has_gaps": true,
+      "massive": {
+        "available": true,
+        "tone": {
+          "kind": "support",
+          "head": "leans down",
+          "sub": "0 pos, 1 neu, 16 neg, coverage skew matches the call"
+        },
+        "shorts": {
+          "kind": "fight",
+          "head": "14.3% of float",
+          "sub": "5.5 days to cover, SI +5% vs prior, shorting pressure easing"
+        },
+        "peers": {
+          "kind": "fight",
+          "head": "+5.2 pts (5d)",
+          "sub": "you +3.5%, peers -1.7%, leading vs a bearish lean"
+        },
+        "stories": [
+          {
+            "title": "Intel Corporation (NASDAQ: INTC) Investors: Bronstein, Gewirtz & Grossman Files Class Action Lawsuit – Lead Plaintiff Deadline January 12, 2027",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-12-04",
+            "kind": "wire",
+            "url": "https://www.globenewswire.com/news-release/2026/12/04/3415784/9788/en/intel-corporation-nasdaq-intc-investors-bronstein-gewirtz-grossman-files-class-action-lawsuit-lead-plaintiff-deadline-january-12-2027.html",
+            "tags": [
+              "Guidance"
+            ]
+          },
+          {
+            "title": "SHAREHOLDER ALERT: Bronstein Gewirtz & Grossman, LLC Announces Class Action Against Chemours Company (NYSE: CC) — Investors Who Suffered Losses Are Encouraged t…",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-12-04",
+            "kind": "wire",
+            "url": "https://www.globenewswire.com/news-release/2026/12/04/3415782/9788/en/shareholder-alert-bronstein-gewirtz-grossman-llc-announces-class-action-against-chemours-company-nyse-cc-investors-who-suffered-losses-are-encouraged-to-contact-the-firm.html",
+            "tags": [
+              "Guidance"
+            ]
+          },
+          {
+            "title": "Bronstein, Gewirtz & Grossman LLC Urges Compass, Inc. Investors to Act: Class Action Filed Alleging Investor Harm",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-12-04",
+            "kind": "wire",
+            "url": "https://www.globenewswire.com/news-release/2026/12/04/3415783/9788/en/bronstein-gewirtz-grossman-llc-urges-compass-inc-investors-to-act-class-action-filed-alleging-investor-harm.html",
+            "tags": [
+              "M&A",
+              "Offering"
+            ]
+          },
+          {
+            "title": "SHAREHOLDER ALERT: Bronstein Gewirtz & Grossman, LLC Announces Class Action Against FMC Corporation (NYSE: FMC) — Investors Who Suffered Losses Are Encouraged t…",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-12-04",
+            "kind": "wire",
+            "url": "https://www.globenewswire.com/news-release/2026/12/04/3415780/9788/en/shareholder-alert-bronstein-gewirtz-grossman-llc-announces-class-action-against-fmc-corporation-nyse-fmc-investors-who-suffered-losses-are-encouraged-to-contact-the-firm.html",
+            "tags": []
+          },
+          {
+            "title": "Everest Group Shareholder Alert: ClaimsFiler Reminds Investors With Losses In Excess Of $100,000 Of Lead Plaintiff Deadline In Class Action Lawsuit Against Ever…",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-12-03",
+            "kind": "wire",
+            "url": "https://www.globenewswire.com/news-release/2026/12/03/3414432/35454/en/everest-group-shareholder-alert-claimsfiler-reminds-investors-with-losses-in-excess-of-100-000-of-lead-plaintiff-deadline-in-class-action-lawsuit-against-everest-group-ltd-eg.html",
+            "tags": []
+          }
+        ],
+        "deals": [
+          {
+            "title": "Intel Corporation (NASDAQ: INTC) Investors: Bronstein, Gewirtz & Grossman Files Class Action Lawsuit – Lead Plaintiff Deadline January 12, 2027",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-12-04",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.globenewswire.com/news-release/2026/12/04/3415784/9788/en/intel-corporation-nasdaq-intc-investors-bronstein-gewirtz-grossman-files-class-action-lawsuit-lead-plaintiff-deadline-january-12-2027.html"
+          },
+          {
+            "title": "SHAREHOLDER ALERT: Bronstein Gewirtz & Grossman, LLC Announces Class Action Against Chemours Company (NYSE: CC) — Investors Who Suffered Losses Are Encouraged t…",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-12-04",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.globenewswire.com/news-release/2026/12/04/3415782/9788/en/shareholder-alert-bronstein-gewirtz-grossman-llc-announces-class-action-against-chemours-company-nyse-cc-investors-who-suffered-losses-are-encouraged-to-contact-the-firm.html"
+          },
+          {
+            "title": "Bronstein, Gewirtz & Grossman LLC Urges Compass, Inc. Investors to Act: Class Action Filed Alleging Investor Harm",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-12-04",
+            "tags": [
+              "M&A",
+              "Offering"
+            ],
+            "url": "https://www.globenewswire.com/news-release/2026/12/04/3415783/9788/en/bronstein-gewirtz-grossman-llc-urges-compass-inc-investors-to-act-class-action-filed-alleging-investor-harm.html"
+          },
+          {
+            "title": "Chemours Shareholder Alert: ClaimsFiler Reminds Investors With Losses In Excess Of $100,000 Of Lead Plaintiff Deadline In Class Action Lawsuit Against The Chemo…",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-12-03",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.globenewswire.com/news-release/2026/12/03/3414429/35454/en/chemours-shareholder-alert-claimsfiler-reminds-investors-with-losses-in-excess-of-100-000-of-lead-plaintiff-deadline-in-class-action-lawsuit-against-the-chemours-company-cc.html"
+          },
+          {
+            "title": "Chemours (CC) Down 6.7% Since Last Earnings Report: Can It Rebound?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-02",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3038798/chemours-cc-down-6-7-since-last-earnings-report-can-it-rebound?cid=CS-ZC-FT-realtime_blog-3038798"
+          },
+          {
+            "title": "The Chemours Company Securities Fraud Class Action Result of Overstatement of Refrigerant Aftermarket Demand and 18% Stock Decline - Investors may Contact Lewis…",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-12-02",
+            "tags": [
+              "M&A",
+              "Guidance"
+            ],
+            "url": "https://www.globenewswire.com/news-release/2026/12/02/3413619/6713/en/the-chemours-company-securities-fraud-class-action-result-of-overstatement-of-refrigerant-aftermarket-demand-and-18-stock-decline-investors-may-contact-lewis-kahn-esq-at-kahn-swick.html"
+          }
+        ]
+      },
+      "rel_volume": "0.7x",
+      "ret_5d": "+3.5%",
+      "ret_20d": "-3.5%",
+      "earnings": "—",
+      "trigger": "—",
+      "watchlist": false,
+      "massive_strip": {
+        "session_range": "$12.17 – $12.49",
+        "peers": [
+          {
+            "ticker": "ASIX",
+            "ret_5d_pct": 0.2,
+            "ret_20d_pct": -14.8
+          },
+          {
+            "ticker": "NTR",
+            "ret_5d_pct": 1.1,
+            "ret_20d_pct": -5.0
+          },
+          {
+            "ticker": "TROX",
+            "ret_5d_pct": -3.0,
+            "ret_20d_pct": -10.9
+          },
+          {
+            "ticker": "OLN",
+            "ret_5d_pct": -1.7,
+            "ret_20d_pct": -5.1
+          },
+          {
+            "ticker": "EMN",
+            "ret_5d_pct": -2.2,
+            "ret_20d_pct": -6.9
+          },
+          {
+            "ticker": "HUN",
+            "ret_5d_pct": -1.8,
+            "ret_20d_pct": -4.0
+          }
+        ],
+        "deals": [
+          {
+            "title": "Intel Corporation (NASDAQ: INTC) Investors: Bronstein, Gewirtz & Grossman Files Class Action Lawsuit – Lead Plaintiff Deadline January 12, 2027",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-12-04",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.globenewswire.com/news-release/2026/12/04/3415784/9788/en/intel-corporation-nasdaq-intc-investors-bronstein-gewirtz-grossman-files-class-action-lawsuit-lead-plaintiff-deadline-january-12-2027.html"
+          },
+          {
+            "title": "SHAREHOLDER ALERT: Bronstein Gewirtz & Grossman, LLC Announces Class Action Against Chemours Company (NYSE: CC) — Investors Who Suffered Losses Are Encouraged t…",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-12-04",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.globenewswire.com/news-release/2026/12/04/3415782/9788/en/shareholder-alert-bronstein-gewirtz-grossman-llc-announces-class-action-against-chemours-company-nyse-cc-investors-who-suffered-losses-are-encouraged-to-contact-the-firm.html"
+          },
+          {
+            "title": "Bronstein, Gewirtz & Grossman LLC Urges Compass, Inc. Investors to Act: Class Action Filed Alleging Investor Harm",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-12-04",
+            "tags": [
+              "M&A",
+              "Offering"
+            ],
+            "url": "https://www.globenewswire.com/news-release/2026/12/04/3415783/9788/en/bronstein-gewirtz-grossman-llc-urges-compass-inc-investors-to-act-class-action-filed-alleging-investor-harm.html"
+          },
+          {
+            "title": "Chemours Shareholder Alert: ClaimsFiler Reminds Investors With Losses In Excess Of $100,000 Of Lead Plaintiff Deadline In Class Action Lawsuit Against The Chemo…",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-12-03",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.globenewswire.com/news-release/2026/12/03/3414429/35454/en/chemours-shareholder-alert-claimsfiler-reminds-investors-with-losses-in-excess-of-100-000-of-lead-plaintiff-deadline-in-class-action-lawsuit-against-the-chemours-company-cc.html"
+          },
+          {
+            "title": "Chemours (CC) Down 6.7% Since Last Earnings Report: Can It Rebound?",
+            "publisher": "Zacks Investment Research",
+            "date": "2026-12-02",
+            "tags": [
+              "Guidance"
+            ],
+            "url": "https://www.zacks.com/stock/news/3038798/chemours-cc-down-6-7-since-last-earnings-report-can-it-rebound?cid=CS-ZC-FT-realtime_blog-3038798"
+          },
+          {
+            "title": "The Chemours Company Securities Fraud Class Action Result of Overstatement of Refrigerant Aftermarket Demand and 18% Stock Decline - Investors may Contact Lewis…",
+            "publisher": "GlobeNewswire Inc.",
+            "date": "2026-12-02",
+            "tags": [
+              "M&A",
+              "Guidance"
+            ],
+            "url": "https://www.globenewswire.com/news-release/2026/12/02/3413619/6713/en/the-chemours-company-securities-fraud-class-action-result-of-overstatement-of-refrigerant-aftermarket-demand-and-18-stock-decline-investors-may-contact-lewis-kahn-esq-at-kahn-swick.html"
+          }
+        ],
+        "news_since_last_run": 0,
+        "news_since_last_run_label": "no prior run"
+      },
+      "scenarios": [
+        {
+          "name": "Legal overhang plus weak Q4 guide",
+          "direction": "down",
+          "move_pct": -18.0,
+          "probability_pct": 35,
+          "trigger": "New or amended Opteon class-action filings after the 12/7 deadline, then Feb 18 EPS/guidance misses the 0.14 estimate"
+        },
+        {
+          "name": "Drift lower, no catalyst",
+          "direction": "down",
+          "move_pct": -7.0,
+          "probability_pct": 20,
+          "trigger": "News stays negative but no new filings; stock grinds with the weak peer group toward the report"
+        },
+        {
+          "name": "Overhang fades, low bar beat squeezes",
+          "direction": "up",
+          "move_pct": 14.0,
+          "probability_pct": 30,
+          "trigger": "No adverse filings after 12/7 and a Feb 18 beat on the 0.14 EPS estimate with revenue holding near $1.5B+"
+        },
+        {
+          "name": "Muddle through, in line",
+          "direction": "flat",
+          "move_pct": 1.0,
+          "probability_pct": 15,
+          "trigger": "Feb 18 prints in line with no guidance change and the legal overhang stays quiet"
+        }
+      ],
+      "invalidation": "A dismissal, settlement, or clearly positive Opteon disclosure that flips news tone and drives a high-volume breakout above the 50-day would kill the downside lean; a squeeze that breaks the 60d downtrend on heavy volume would invalidate the drift-lower base case.",
+      "suggestions": [
+        {
+          "kind": "kill",
+          "text": "A dismissal, settlement, or clearly positive Opteon disclosure that flips news tone and drives a high-volume breakout above the 50-day would kill the downside lean; a squeeze that breaks the 60d downtrend on heavy volume would invalidate the drift-lower base case."
+        },
+        {
+          "kind": "gate",
+          "text": "Chance ✗ 47% (need ≤40)"
+        },
+        {
+          "kind": "gate",
+          "text": "Sources ✗ 1 agreeing (need ≥2)"
+        },
+        {
+          "kind": "gaps",
+          "text": "7 gap(s): [s2] Reddit (hot posts): unavailable — Reddit public RSS is retired; set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (free script app at reddit.com/prefs/apps) for search and comments; [s3] X: unavailable — not configured (set X_BEARER_TOKEN; needs a paid X API plan); [s5] YouTube: unavailable — set YOUTUBE_API_KEY (free YouTube Data API v3 key); [s7] App Store US top 100 free: empty — no saved chart from about a week ago yet, so no rank change; it builds up as the desk runs daily; [s8] Reddit outside investing subs (\"Freon\"): unavailable — needs REDDIT_CLIENT_ID/REDDIT_CLIENT_SECRET"
+        },
+        {
+          "kind": "news",
+          "text": "no prior run"
+        }
+      ]
+    }
+  ],
+  "overview": {
+    "go": 1,
+    "no": 4,
+    "massive": {
+      "with_cues": 5,
+      "gap": 0
+    }
+  }
+}
