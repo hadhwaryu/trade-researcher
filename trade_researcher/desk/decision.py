@@ -664,7 +664,8 @@ def usable_chance(p_up: int, evidence: int, gate_score: int | None, hype_verdict
                   tape_kind: str, phase: str = "") -> tuple[int, int, list[str]]:
     """Haircut raw ``p_up`` toward 50 when quality is weak.
 
-    Returns ``(usable_up, penalty_points, reason bits)``. Does not change raw ``p_up``.
+    Returns ``(usable_up, applied_penalty_points, reason bits)``. The
+    adjustment stops at 50 even when the quality penalties are larger.
     """
     penalty = 0
     reasons: list[str] = []
@@ -702,6 +703,7 @@ def usable_chance(p_up: int, evidence: int, gate_score: int | None, hype_verdict
         shave = min(2, penalty)
         penalty -= shave
         reasons.append("tape confirms (−2)")
+    penalty = min(penalty, abs(p_up - 50))
     pull = 1 if p_up >= 50 else -1
     usable = int(round(p_up - pull * penalty))
     usable = max(P_MIN, min(P_MAX, usable))
@@ -711,6 +713,8 @@ def usable_chance(p_up: int, evidence: int, gate_score: int | None, hype_verdict
 def usable_recipe_text(p_up: int, usable_up: int, penalty: int, reasons: list[str]) -> str:
     """Plain line: raw → haircut → usable."""
     if usable_up == p_up and not penalty:
+        if reasons:
+            return f"Usable chance equals raw {p_up}% because it is already neutral."
         return f"Usable chance equals raw {p_up}% — quality did not haircut the lean."
     why = "; ".join(reasons) if reasons else "quality haircut"
     return (f"Raw {p_up}% chance up → usable {usable_up}% "
