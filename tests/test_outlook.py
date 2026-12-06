@@ -867,10 +867,50 @@ def test_usable_chance_haircuts_raw_toward_a_coin_flip():
     assert "gates 2/3" in why2 and "soft evidence" in "; ".join(why2)
     pump, pen3, _ = usable_chance(70, 80, 3, "Pump risk", "fight")
     assert pen3 == 10 + 8 and pump == 70 - pen3
-    down, pen4, _ = usable_chance(35, 20, 1, "Thin hype", "mixed")
-    assert down == 35 + pen4  # pulled up toward 50
+    down, pen4, _ = usable_chance(25, 20, 1, "Thin hype", "mixed")
+    assert down == 25 + pen4  # pulled up toward 50
     assert "Raw 70%" in usable_recipe_text(70, soft, pen2, why2)
     assert conviction_score(70, 3, 80, "support", "Thin hype") > conviction_score(55, 1, 30, "fight", "Pump risk")
+
+
+def test_usable_chance_stops_at_neutral_from_both_directions():
+    from trade_researcher.desk.decision import usable_chance, usable_recipe_text
+
+    for raw, applied in ((43, 7), (57, 7), (50, 0)):
+        usable, penalty, reasons = usable_chance(raw, 0, 0, "", "mixed")
+        assert (usable, penalty) == (50, applied)
+        assert reasons == ["gates 0/3", "thin evidence 0"]
+        recipe = usable_recipe_text(raw, usable, penalty, reasons)
+        if applied:
+            assert "pulled 7 pts" in recipe
+        else:
+            assert "already neutral" in recipe
+
+
+def test_oversized_haircuts_do_not_inflate_board_rank():
+    from trade_researcher.desk.decision import usable_chance
+    from trade_researcher.desk.report import summary_rows
+
+    calls = []
+    for ticker, raw, evidence, gates in (
+        ("WEAKDOWN", 43, 0, 0),
+        ("WEAKUP", 57, 0, 0),
+        ("CLEARER", 60, 80, 3),
+    ):
+        result = _Held(_result())
+        result.ticker = ticker
+        decision = result.outlook.decision
+        decision.action = "Wait"
+        decision.conviction = 40
+        decision.p_up = raw
+        decision.usable_up, _, _ = usable_chance(raw, evidence, gates, "", "mixed")
+        calls.append(result)
+
+    assert [row["ticker"] for row in summary_rows(calls)] == ["CLEARER", "WEAKDOWN", "WEAKUP"]
+
+    # The existing action tier takes priority over chance extremity.
+    calls[0].outlook.decision.action = "Setup"
+    assert summary_rows(calls)[0]["ticker"] == "WEAKDOWN"
 
 
 def test_each_catalyst_type_gets_its_own_checklist():
