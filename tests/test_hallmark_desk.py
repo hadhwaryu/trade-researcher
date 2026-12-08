@@ -85,3 +85,22 @@ def test_cli_setup_style_covers_slash_labels():
     for bias, action in (("Up", "Setup"), ("Down", "Wait"), ("Mixed", "Wait"),
                          ("Up", "Crowded"), ("Flat", "No edge")):
         assert label_setup(bias, action) in _SETUP_STYLE
+
+
+def test_reference_scenarios_follow_the_call_on_both_ticker_surfaces():
+    result = _result()
+    desk = desk_home.build([result])
+    row = desk["tickers"][0]
+    for page, evidence in (
+        (desk_home.render_detail(desk, result.ticker), 'class="workspace-why"'),
+        (html_report.render_ticker(result, "2026-11-24", 1), 'data-sec="why"'),
+    ):
+        start = page.index('class="workspace-scenarios"')
+        metrics = page.index('class="call-metrics call-highlight"')
+        kill = re.search(r'class="[^"]*\bkill-line\b[^"]*"', page)
+        assert kill and metrics < kill.start() < start
+        assert start < page.index(evidence)
+        for scenario in row["scenarios"]:
+            pct = scenario["probability_pct"]
+            assert f'width:{pct}%' in page[start:]
+            assert f'class="scenario-percent">{pct}%</span>' in page[start:]

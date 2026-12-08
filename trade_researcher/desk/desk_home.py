@@ -550,7 +550,7 @@ def _scenario_diagram_html(scenarios: list[dict[str, Any]],
             move_txt = ""
         label = (
             f'{_escape(s.get("name") or "—")} · {_escape(s.get("direction") or "")} '
-            f'{_escape(move_txt)} · {_escape(pct)}%'
+            f'{_escape(move_txt)}'
         )
         direction = str(s.get("direction") or "").lower()
         if direction == "down":
@@ -562,7 +562,9 @@ def _scenario_diagram_html(scenarios: list[dict[str, Any]],
         bars.append(
             f'<div class="scenario-path">'
             f'<div class="scenario-label">{label}</div>'
-            f'<div class="{bar_cls}" style="width:{pct}%"></div>'
+            f'<div class="scenario-track" aria-hidden="true">'
+            f'<div class="{bar_cls}" style="width:{pct}%"></div></div>'
+            f'<span class="scenario-percent">{pct}%</span>'
             f'<div class="small muted">if {_escape(s.get("trigger") or "—")}</div>'
             f"</div>"
         )
@@ -650,7 +652,7 @@ def _chance_cell_text(row: dict[str, Any]) -> str:
 
 def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "",
                   card_file: str | None = None) -> str:
-    """Ticker workspace: Call → Why → Watch/kill → Gaps → Massive → Scenarios (bullets)."""
+    """Ticker workspace: Call → Scenarios → Why → Watch/kill → Gaps → Massive."""
     row = _ticker_row(desk, ticker)
     if not row:
         return f'<div class="empty">No desk detail for {_escape(ticker)}.</div>'
@@ -747,7 +749,7 @@ def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "",
             f'<p><a class="full-card" href="{card_href}">Open full card</a></p>'
         )
     why = (row.get("why") or "").strip()
-    why_text = _escape(why) if why else "—"
+    headline = f'<p class="call-title">{_escape(why)}</p>' if why else ""
     sentiment_line = _escape(
         f'{int(row.get("sentiment") or 0):+d} {row.get("sentiment_lean") or "mixed"}'
     )
@@ -765,9 +767,9 @@ def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "",
         '<li class="kill-line muted">No kill line on this call.</li>'
     )
     call_html = (
-        f'<section class="workspace-call workspace-judgment">'
+        f'<section class="workspace-call workspace-judgment call-lead">'
         f'<h2 class="ticker-call">{_escape(ticker)}</h2>'
-        f'<p class="decision setup">{setup}</p>'
+        f'{headline}<p class="decision setup">{setup}</p>'
         f'<ul>'
         f'<li class="call-metrics call-highlight">'
         f'<span class="m">{_escape(usable_m)}</span>'
@@ -777,14 +779,13 @@ def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "",
         f'{kill_line}'
         f'</ul></section>'
     )
-    why_items = [f'<li class="expect">{why_text}</li>']
-    why_items.extend(gate_items)
+    why_items = list(gate_items)
     if board:
         why_items.append(f'<li>Sentiment: {sentiment_line}</li>')
         why_items.extend(board)
     why_html = (
         f'<section class="workspace-why"><h2>Why</h2>'
-        f'<ul>{"".join(why_items)}</ul></section>'
+        f'<ul>{"".join(why_items) or "<li>—</li>"}</ul></section>'
     )
     watch_kill = (
         f'<li class="kill-line"><b>Invalidated if</b> {kill_text}</li>'
@@ -801,11 +802,11 @@ def render_detail(desk: dict[str, Any], ticker: str, *, run_id: str = "",
     return (
         f'<section class="desk-detail" data-ticker="{_escape(ticker)}">'
         f'{call_html}'
+        f'{_scenario_diagram_html(list(row.get("scenarios") or []), list(row.get("gates") or []))}'
         f'{why_html}'
         f'{watch_html}'
         f'{gaps_section}'
         f'{mosaic_html}'
-        f'{_scenario_diagram_html(list(row.get("scenarios") or []), list(row.get("gates") or []))}'
         f'{_suggestions_html(list(row.get("suggestions") or []), row=row)}'
         f'{full_href}'
         f"</section>"
