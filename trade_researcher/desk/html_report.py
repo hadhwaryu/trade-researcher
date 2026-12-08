@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 
 from trade_researcher.dataflows.symbols import safe_ticker_component
 
-from .desk_css import SHARED_DARK, SHARED_ROOT, TYPE_BASE
+from .desk_css import REFERENCE_LAYOUT, SHARED_DARK, SHARED_ROOT, TYPE_BASE
 from .outlook import _MT, _REAL, CATALYST_TYPES, scenario_line
 
 # Desk iframe (?embed=1): use the full pane width instead of the centered reading column.
@@ -28,8 +28,18 @@ EMBED_LAYOUT_CSS = (
     "html.embed main>p.muted.small{display:none}"
 )
 
-_CSS = SHARED_ROOT + "\n" + SHARED_DARK + "\n" + TYPE_BASE + """
+_CSS = SHARED_ROOT + "\n" + SHARED_DARK + "\n" + TYPE_BASE + "\n" + REFERENCE_LAYOUT + """
 body{font-size:16px;line-height:1.55}main{max-width:1080px;margin:0 auto;padding:28px 20px 72px}
+main > .desk-masthead{margin-bottom:20px}
+.report-panel{padding:clamp(12px,3vw,26px);min-width:0}
+.report-panel .card{margin-top:0}
+.report-panel .card-nav{background:var(--card)}
+.card-story .call-lead{margin-bottom:16px}
+.call-title .expect{margin:0}
+.card-story .call-lead .setup{font-size:clamp(1.8rem,4vw,3.1rem);line-height:1.1}
+.card-story .call-lead .call-title + .setup{font-size:1.25rem;line-height:1.25}
+.card-story .workspace-scenarios{margin:8px 0 18px}
+.card-story .workspace-scenarios + .scenario{margin-top:14px}
 h1{font-family:var(--font-call);font-size:28px;line-height:1.2;margin:0 0 6px;font-weight:650;color:var(--ink);text-wrap:balance}
 h2{font-size:20px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--ink);margin:28px 0 10px;text-wrap:balance}
 .muted{color:var(--ink-muted)}.small{font-size:14px;line-height:1.45}a{color:var(--up)}
@@ -59,6 +69,7 @@ table.callboard td.num{white-space:nowrap}
 table.callboard td.setup{font-size:17px;line-height:1.3}
 table.callboard td.why{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-ui)}
 main>p.muted{max-width:42rem;line-height:1.5}
+.report-intro > p{max-width:42rem;line-height:1.5}
 td.up{color:var(--up)}td.down{color:var(--down)}
 .jump{scroll-margin-top:64px}
 .card-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px;padding:8px 0;
@@ -82,7 +93,8 @@ details.story-section>summary::before{content:"▸ ";color:var(--ink3)}
 details.story-section[open]>summary::before{content:"▾ "}
 details.story-section .street-box,details.story-section .social{border:0;padding:0;margin:8px 0 0}
 .card{display:none;margin:12px 0}
-body.show-detail #board-view{display:none}body.show-detail #detail-view{display:block}
+body.show-detail #board-view,body.show-detail .report-intro{display:none}
+body.show-detail #detail-view{display:block}
 body.show-detail .card.is-open{display:block}
 .card.is-open .full{display:block}
 .call-marks .verdict{font-family:var(--font-ui);font-size:15px;font-weight:650;margin:0;color:var(--ink)}
@@ -122,7 +134,6 @@ border-radius:50%;background:var(--card);border:2px solid var(--ink3)}.timeline 
 .check .ok{color:var(--good);font-weight:700}.check .no{color:var(--ink3)}
 .card-story{max-width:46rem;overflow-wrap:anywhere}
 .card-story .head{margin:0 0 6px}
-.card-story .lead{margin:10px 0 4px}
 .card-story h2.jump,.card-story .jump[data-chapter]{margin-top:8px}
 .card-story details.story-section{margin:14px 0}
 .card-story.researcher-points .card-sec{margin:0 0 22px;padding:0 0 12px;border-bottom:1px solid var(--line)}
@@ -130,6 +141,7 @@ border-radius:50%;background:var(--card);border:2px solid var(--ink3)}.timeline 
 text-transform:none;letter-spacing:0}
 .card-story.researcher-points .call-points,.card-story.researcher-points .watch-points{
 margin:0;padding-left:1.15rem}
+.card-story.researcher-points .call-lead .call-points{padding-left:0}
 .card-story.researcher-points .watch-points .kill-line{margin:0}
 .card-story .horizon-targets{font-family:var(--font-num);font-size:15px;margin:0 0 6px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;min-width:0}
@@ -1284,7 +1296,7 @@ def _gates_html(dec) -> str:
             f'{"".join(chips)}</div>')
 
 
-def decision_box(dec, card, *, include_kill: bool = True) -> str:
+def decision_box(dec, card, *, include_kill: bool = True, scenarios: str = "") -> str:
     """Setup, chance · bias · action, kill, then gates/stats/recipes (story-first)."""
     cls = _SETUP_CLASS.get(dec.setup, "none")
     bias = getattr(dec, "bias", "") or ""
@@ -1336,13 +1348,19 @@ def decision_box(dec, card, *, include_kill: bool = True) -> str:
                    if recipe_bits else "")
     street_pill = _street_chip(getattr(dec, "street", None) or {}, lean)
     ev_kind = _judge_evidence(card)
+    headline = (getattr(card, "headline", None) or "").strip()
+    heading = f'<div class="call-title"><p class="expect">{escape(headline)}</p></div>' if headline else ""
     return f"""
   <div class="decision {cls}">
+    <div class="call-lead">
+    {heading}
     <div class="setup">{arrow} {escape(label)}</div>
     {metrics}
+    {kill}
+    </div>
+    {scenarios}
     {scenario_html}
     {gap_html}
-    {kill}
     {_gates_html(dec)}
     <div class="stats">
       {call}
@@ -1479,7 +1497,7 @@ def _radar_findings_html(state: dict | None) -> str:
     )
 
 
-def _call_quiet_marks(dec, headline: str) -> str:
+def _call_quiet_marks(dec) -> str:
     """Go/No, usable/raw chance, headline expect, and ~2w target — quiet marks under the call."""
     verdict = "Go" if getattr(dec, "action", "") == "Setup" else "No"
     act = getattr(dec, "act_up", None)
@@ -1494,20 +1512,19 @@ def _call_quiet_marks(dec, headline: str) -> str:
         chance_line = f"usable {act}%"
     else:
         chance_line = f"usable {act}% / raw {raw}%"
-    text = (headline or "").strip()
-    expect = escape(text) if text else "—"
     target = dec.target_text() if hasattr(dec, "target_text") else "—"
     return (
         f'<div class="call-marks">'
         f'<p class="verdict">{verdict}</p>'
         f'<p class="small muted">{escape(chance_line)}</p>'
-        f'<p class="expect">{expect}</p>'
         f'<p class="target">{escape(target)}</p>'
         f'</div>'
     )
 
 
 def card_html(r, rank: int, *, run_settings: dict | None = None) -> str:
+    from .desk_home import _scenario_diagram_html, _scenario_paths
+
     card, d, k = r.outlook, r.dossier, r.derived
     dec = card.decision
     price = d.m("price")
@@ -1515,7 +1532,6 @@ def card_html(r, rank: int, *, run_settings: dict | None = None) -> str:
     day = f"{price['ret_1d_pct']:+.1f}% last session" if price.get("ret_1d_pct") is not None else ""
     moved = (f"Last 5 days {price['ret_5d_pct']:+.1f}%, last month {price.get('ret_20d_pct', 0):+.1f}%"
              + (f" ({price['stage_text'].split(':', 1)[0]})" if price.get("stage_text") else "")) if price else ""
-    headline = f'<p class="lead" style="margin:8px 0 0"><b>{escape(card.headline)}</b></p>' if card.headline else ""
     radar = (f'<p class="muted small" style="margin:2px 0 0"><b>Under the radar:</b> {escape(card.radar)}</p>'
              if card.radar else "")
     tid = escape(r.ticker)
@@ -1523,6 +1539,8 @@ def card_html(r, rank: int, *, run_settings: dict | None = None) -> str:
         f"{label} {escape(_horizon_target(dec, sessions))}"
         for label, sessions in (("~2w", 10), ("~2m", 42), ("~6m", 126)))
     prov = _provenance_strip_html(run_settings)
+    scenarios = _scenario_diagram_html(_scenario_paths(r))
+    decision = decision_box(dec, card, include_kill=True, scenarios=scenarios)
     return f"""
 <article class="card" id="{tid}">
   <div class="full">
@@ -1530,14 +1548,13 @@ def card_html(r, rank: int, *, run_settings: dict | None = None) -> str:
   <div class="card-story researcher-points">
   <div class="head"><span class="t">{rank}. {escape(r.ticker)}</span><span class="n">{escape(d.name)}</span>
     <span class="p">{close} <span class="small muted">{day}</span></span></div>
-  {prov}
   <section class="card-sec" data-sec="call">
-    <div id="{tid}-decision" class="jump" data-chapter="decision">{decision_box(dec, card, include_kill=True)}</div>
-    {_call_quiet_marks(dec, card.headline)}
+    <div id="{tid}-decision" class="jump" data-chapter="decision">{decision}</div>
+    {_call_quiet_marks(dec)}
     {_related_strip(dec, r.ticker)}
   </section>
   <section class="card-sec" data-sec="why">
-    {headline}{radar}
+    {radar}
     {_call_narrative_html(card)}
     {_statements_block(dec)}
     {_why_against(dec)}
@@ -1567,6 +1584,7 @@ def card_html(r, rank: int, *, run_settings: dict | None = None) -> str:
     {_paths_and_base_rate(r, card, k, price, dec)}
   </section>
   {_sources_html(d)}
+  {prov}
   </div>
   </div>
 </article>"""
@@ -1671,6 +1689,10 @@ def _ticker_file_nav(prev_href: str | None, next_href: str | None) -> str:
     return '<p class="muted small">' + ", ".join(bits) + "</p>"
 
 
+def _report_masthead() -> str:
+    return '<header class="desk-masthead"><p class="brand">Trade <span>Researcher</span></p></header>'
+
+
 def _ticker_page(title: str, body: str, prev_href: str | None, next_href: str | None) -> str:
     attrs = ""
     if prev_href:
@@ -1682,8 +1704,9 @@ def _ticker_page(title: str, body: str, prev_href: str | None, next_href: str | 
 <meta name="description" content="Trade Researcher catalyst card: chance, bias, and action for one ticker.">
 <title>{title}</title>
 <style>{_CSS}</style></head><body class="show-detail"{attrs}><main>
+{_report_masthead()}
 {_ticker_file_nav(prev_href, next_href)}
-{body}
+<div class="report-panel paper-panel">{body}</div>
 </main><script>{_TICKER_PAGE_JS}</script></body></html>"""
 
 
@@ -1795,16 +1818,21 @@ def render(results, as_of: str, screened: list[tuple[str, str, str]] | None = No
 <meta name="description" content="Trade Researcher desk board: ranked catalyst calls with chance, bias, and action.">
 <title>Trade Researcher {escape(as_of)}</title>
 <style>{_CSS}</style></head><body><main>
+{_report_masthead()}
+<div class="report-panel paper-panel">
+<div class="report-intro">
 <h1>As of {escape(as_of)}</h1>
 <p class="muted">Strongest catalyst call first. Click a row for the call-first card (Board / Previous / Next, or jump to Decision, Evidence, Chatter, and Price).
 Decision = Bias / Action (stance from ~2w/~2m horizons; Action is tradability now: Setup / Wait / Crowded / No edge).
 ~2w / ~2m / ~6m targets are on the card: where similar weeks usually landed (not the Street target).
 Times are Mountain. Research signal, not advice.</p>
+</div>
 <div id="board-view">{_board_table_html(board_rows)}</div>
 <div id="detail-view">{"".join(cards)}</div>
 <div id="desk-foot">
 {prior}
 {track}
 {skipped}
+</div>
 </div>
 </main><script>{_JS}</script></body></html>"""
