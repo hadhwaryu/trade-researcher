@@ -115,6 +115,10 @@ Other optional sources (Reddit, YouTube, X, SEC identity) and keyless feeds (Yah
 - Vendor and model text escaped before HTML.
 - Threat model: [docs/security.md](docs/security.md).
 
+## Deployment boundary
+
+The localhost dashboard is a personal research tool, not a multi-tenant service. Do not publish operational state branches, real research reports, credentials or vendor data without reviewing redistribution rights. Remote deployment requires a separate security review.
+
 ## Docs
 
 - [Architecture](docs/architecture.md) — modules, depth, decisions
