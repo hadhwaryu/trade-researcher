@@ -1,5 +1,7 @@
 # Trade Researcher
 
+![Project banner](docs/portfolio-banner.svg)
+
 > **A personal research desk that turns fragmented evidence into an explainable, reproducible research call.**
 >
 > Python · LangGraph · Local dashboard · Apache 2.0
