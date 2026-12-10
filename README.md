@@ -2,11 +2,9 @@
 
 ![Project banner](docs/portfolio-banner.svg)
 
-> **A personal research desk that turns fragmented evidence into an explainable, reproducible research call.**
->
-> Python · LangGraph · Local dashboard · Apache 2.0
+**Research one stock at a time from a local desk that combines consumer, social, filing, and market evidence. LangGraph agents propose scenarios, and code computes chance, bias, and action.**
 
-The existing architecture and dashboard image already demonstrate the research pipeline; the new opening makes the engineering value easier to discover.
+[Quick start](#quick-start) · [What you get](#what-you-get) · [How a run works](#how-a-run-works)
 
 [![CI](https://github.com/hadhwaryu/trade-researcher/actions/workflows/ci.yml/badge.svg)](https://github.com/hadhwaryu/trade-researcher/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
@@ -64,6 +62,13 @@ flowchart LR
   J --> D
   Out --> Report[report.html desk.json]
   Report --> Dash[localhost dashboard]
+
+    classDef input fill:#dbeafe,stroke:#2563eb,color:#172554
+    class CLI input
+    classDef process fill:#ccfbf1,stroke:#0f766e,color:#134e4a
+    class Collect,Graph,J,D process
+    classDef result fill:#f3e8ff,stroke:#7e22ce,color:#3b0764
+    class Out,Report,Dash result
 ```
 
 Chance, bias, and action come from `desk/decision.py` — judge scenarios, sentiment board, the stock's own history. Details: [decision feature](docs/features/decision.md).
