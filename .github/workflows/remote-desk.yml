@@ -1,4 +1,4 @@
-# Weekday Catalyst scans → publish board + schedule status onto the private `state` branch.
+# Weekday Catalyst scans → publish board + schedule status onto a separately configured private repository's `state` branch.
 # Secrets (names only): MASSIVE_API_KEY or POLYGON_API_KEY, DEEPSEEK_API_KEY (or other LLM keys).
 # Never commit secret values.
 name: Remote desk scan
@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: remote-desk-state
@@ -29,6 +29,35 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Validate private state destination before contacting data providers
+        env:
+          STATE_REPOSITORY: ${{ vars.STATE_REPOSITORY }}
+          GH_TOKEN: ${{ secrets.STATE_REPOSITORY_TOKEN }}
+        run: |
+          if [[ ! "$STATE_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || [[ -z "$GH_TOKEN" ]]; then
+            echo 'Configure STATE_REPOSITORY and a scoped STATE_REPOSITORY_TOKEN.'
+            exit 1
+          fi
+          if [[ "${STATE_REPOSITORY,,}" == "${GITHUB_REPOSITORY,,}" ]]; then
+            echo 'Operational state must use a separate repository.'
+            exit 1
+          fi
+          if [[ "$(gh api "repos/$STATE_REPOSITORY" --jq .private)" != true ]]; then
+            echo 'Operational state repository must be private.'
+            exit 1
+          fi
+
+      - name: Check out existing private state branch
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ vars.STATE_REPOSITORY }}
+          token: ${{ secrets.STATE_REPOSITORY_TOKEN }}
+          ref: state
+          path: .private-state
+          persist-credentials: true
 
       - uses: actions/setup-python@v7
         with:
@@ -39,13 +68,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
 
-      - name: Seed state-out from existing state branch
+      - name: Seed state-out from private state checkout
         run: |
-          mkdir -p state-out
-          git fetch origin state:refs/remotes/origin/state 2>/dev/null || true
-          if git rev-parse --verify origin/state >/dev/null 2>&1; then
-            git archive origin/state schedule boards 2>/dev/null | tar -x -C state-out || true
-          fi
+          mkdir -p "$RUNNER_TEMP/state-out"
+          for folder in schedule boards; do
+            if [[ -d ".private-state/$folder" ]]; then
+              cp -a ".private-state/$folder" "$RUNNER_TEMP/state-out/"
+            fi
+          done
 
       - name: Guard Denver slot window
         # Both MST and MDT UTC crons are listed; skip fires outside the 20-minute grace
@@ -91,7 +121,7 @@ jobs:
           echo "exit_code=$?" >> "$GITHUB_OUTPUT"
           set -e
 
-      - name: Publish board and schedule into ./state-out
+      - name: Publish board and schedule into temporary state directory
         env:
           CATALYST_RESULTS_DIR: ${{ runner.temp }}/catalyst-results
           MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
@@ -108,26 +138,22 @@ jobs:
           if [ -f "$CATALYST_RESULTS_DIR/schedule/slots.jsonl" ]; then
             python -m trade_researcher.desk.remote_publish \
               --results-dir "$CATALYST_RESULTS_DIR" \
-              --state-dir state-out
+              --state-dir "$RUNNER_TEMP/state-out"
           else
             echo "No local schedule rows after slot; failing so the gap is visible."
             exit 1
           fi
 
-      - name: Commit publish tree to state branch
+      - name: Commit publish tree to private state branch
         run: |
-          git fetch origin state:state 2>/dev/null || true
-          git checkout state 2>/dev/null || git checkout --orphan state
-          git reset
-          mkdir -p schedule boards
-          cp -a state-out/. .
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add schedule boards
-          git diff --cached --quiet && echo "No state changes" && exit 0
-          git commit -m "Publish remote desk board $(date -u +%Y-%m-%dT%H:%MZ)"
-          for i in 1 2 3; do
-            git push origin HEAD:state && exit 0
-            git pull --rebase origin state || true
-          done
-          exit 1
+          mkdir -p .private-state/schedule .private-state/boards
+          cp -a "$RUNNER_TEMP/state-out/." .private-state/
+          git -C .private-state config user.name "github-actions[bot]"
+          git -C .private-state config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C .private-state add schedule boards
+          if git -C .private-state diff --cached --quiet; then
+            echo "No state changes"
+            exit 0
+          fi
+          git -C .private-state commit -m "Publish remote desk board $(date -u +%Y-%m-%dT%H:%MZ)"
+          git -C .private-state push origin HEAD:refs/heads/state

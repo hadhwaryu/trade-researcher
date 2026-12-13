@@ -81,3 +81,19 @@ def test_remote_desk_maps_secrets_without_echo():
     # High-confidence token shapes must not be committed in the workflow file.
     assert not re.search(r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}\b", raw)
     assert not re.search(r"\bAKIA[0-9A-Z]{16}\b", raw)
+
+
+def test_remote_state_uses_a_separate_private_repository():
+    """Public source must never be the destination for live board data."""
+    raw = REMOTE_DESK.read_text(encoding="utf-8")
+    assert "permissions:\n  contents: read" in raw
+    assert "Validate private state destination before contacting data providers" in raw
+    assert raw.index("Validate private state destination") < raw.index("Run weekday slot")
+    assert 'gh api "repos/$STATE_REPOSITORY" --jq .private' in raw
+    assert '"${STATE_REPOSITORY,,}" == "${GITHUB_REPOSITORY,,}"' in raw
+    assert "repository: ${{ vars.STATE_REPOSITORY }}" in raw
+    assert "token: ${{ secrets.STATE_REPOSITORY_TOKEN }}" in raw
+    assert "ref: state" in raw
+    assert "git -C .private-state push origin HEAD:refs/heads/state" in raw
+    assert "git push origin HEAD:state" not in raw
+    assert "git checkout --orphan state" not in raw

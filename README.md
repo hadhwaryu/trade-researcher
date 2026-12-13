@@ -130,6 +130,8 @@ Other optional sources (Reddit, YouTube, X, SEC identity) and keyless feeds (Yah
 
 ## Deployment boundary
 
+The remote publisher requires a separate private state repository. See [operational state storage](docs/state-storage.md) for configuration and migration. A branch in a public repository is public; the code license does not cover vendor data.
+
 The localhost dashboard is a personal research tool, not a multi-tenant service. Do not publish operational state branches, real research reports, credentials or vendor data without reviewing redistribution rights. Remote deployment requires a separate security review.
 
 ## Docs
