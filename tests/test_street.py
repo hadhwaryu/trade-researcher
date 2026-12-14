@@ -39,7 +39,7 @@ def test_street_fetch_from_yahoo_info(monkeypatch):
                 "Firm": "Foo", "Action": "upgraded", "ToGrade": "Overweight", "FromGrade": "Neutral",
                 "priceTargetAction": "Raises", "currentPriceTarget": 210.0, "priorPriceTarget": 180.0,
             }],
-            index=pd.to_datetime(["2026-09-15"]),
+            index=pd.to_datetime([datetime.now().date()]),
         )
 
     used = []
