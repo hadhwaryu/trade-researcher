@@ -2,7 +2,6 @@
 version: 1
 triggers:
   drafts: false
-  frequency: oncePerPr   # keeps usage-based cost down; switch to everyPush if you want reviews on each push
 review:
   effort: default        # low | default | high | smart (effort levels need a usage-based plan)
   incremental: true
