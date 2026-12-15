@@ -1,22 +1,14 @@
 # Trade Researcher
 
-![Project banner](docs/portfolio-banner.svg)
+![Trade Researcher](docs/portfolio-banner.svg)
 
-**Research one stock at a time from a local desk that combines consumer, social, filing, and market evidence. LangGraph agents propose scenarios, and code computes chance, bias, and action.**
+**Run a local research desk for one person.** Give it a ticker or scan for candidates. Analysts weigh consumer activity, social posts, filings and market data. The judge proposes scenarios. Chance, bias and action are computed in code, not chosen by the model. The result is a research signal, not advice.
 
 [Quick start](#quick-start) · [What you get](#what-you-get) · [How a run works](#how-a-run-works)
 
 [![CI](https://github.com/hadhwaryu/trade-researcher/actions/workflows/ci.yml/badge.svg)](https://github.com/hadhwaryu/trade-researcher/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/license-Apache%202.0-green.svg)](LICENSE)
-
-A local research desk for one person, one stock at a time. Consumer attention, social chatter, filings, and the tape — then a short call: what is going on, what is being missed, what happens next.
-
-The judge proposes scenarios. The desk computes **chance**, **bias**, and **action** in code — not chosen by the model. A research signal, not advice.
-
-```
-$ trade-researcher NVDA
-```
 
 ## Who it's for
 
@@ -28,23 +20,31 @@ $ trade-researcher NVDA
 
 The call first — chance · bias · action on a localhost board. Synthetic DEMO below (not a live run).
 
+<details open>
+<summary>Preview the desk board with synthetic data</summary>
+
 ![Trade Researcher desk board (synthetic DEMO run)](docs/images/desk-board.png)
 
-Each run writes under `~/.trade-researcher/reports/`:
+</details>
+
+By default, saved reports appear under `~/.trade-researcher/reports/`:
 
 - `report.html` / `{TICKER}.html` — the research card
 - `desk.json` — command-board overview
 - `summary.md` and per-ticker markdown
 - Call log for later `--review`
 
-Open the desk at [http://127.0.0.1:8787/dashboard](http://127.0.0.1:8787/dashboard) (`trade-researcher --dashboard`). Loopback only.
+The [quick start](#quick-start) shows how to open one report or browse saved runs on the local dashboard.
 
 ## Why this design
 
 Agents write the story. Code owns the number.
 
+<details open>
+<summary>See how the desk turns scenarios into a report</summary>
+
 ```mermaid
-flowchart LR
+flowchart TD
   CLI[trade-researcher CLI] --> Collect[collect and score]
   CLI --> Scan[scan detect and verify]
   Scan --> Collect
@@ -71,7 +71,9 @@ flowchart LR
     class Out,Report,Dash result
 ```
 
-Chance, bias, and action come from `desk/decision.py` — judge scenarios, sentiment board, the stock's own history. Details: [decision feature](docs/features/decision.md).
+</details>
+
+Chance, bias, and action come from [`desk/decision.py`](trade_researcher/desk/decision.py) — judge scenarios, sentiment board, the stock's own history. Details: [decision feature](docs/features/decision.md).
 
 ## How a run works
 
@@ -80,23 +82,38 @@ Named tickers go straight to the desk. No tickers means a scan first; the best n
 1. **Collect and score** in code — parallel sources into a dossier; gaps stay gaps.
 2. **Agents** — five analysts, bull/bear, then the judge (LangGraph).
 3. **Decision math** — chance, bias, action in code.
-4. **Write** — HTML card, `desk.json`, call log; open the localhost dashboard.
+4. **Write** — save the HTML card, `desk.json` and call log. The CLI opens the report page by default.
 
 ## Quick start
 
-Python 3.11+. Only `DEEPSEEK_API_KEY` is required; other keys are optional (see **Sources and keys** / `.env.example`).
+From the repository root, use Python 3.11+ and a shell such as Bash or Zsh.
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e .
-cp .env.example .env    # names only; fill in what you use
+```
+
+**Check the sources.** For the default provider, only `DEEPSEEK_API_KEY` is required. See [Sources and keys](#sources-and-keys) for optional feeds. If you need a new local settings file, run `cp -n .env.example .env` and fill in the key before continuing.
+
+The following check makes live requests to data sources and models. Provider charges may apply.
+
+```bash
 trade-researcher --check
 ```
 
-**First run** — one ticker, then the board:
+Look for **Every configured source answered.** An optional source marked `off` can stay off. If a row says `failed`, read its **Detail** column, correct the reported issue and repeat the check.
+
+**Research one ticker.**
 
 ```bash
 trade-researcher NVDA
+```
+
+When the run finishes, look for **Report page** in the terminal. If the browser doesn’t open, use that path to open `report.html` directly. The file remains available after the command exits.
+
+**Browse saved runs.** Start the dashboard separately and visit [the local board](http://127.0.0.1:8787/dashboard) while the server is running.
+
+```bash
 trade-researcher --dashboard
 ```
 
@@ -143,4 +160,4 @@ The localhost dashboard is a personal research tool, not a multi-tenant service.
 
 ## License
 
-Apache 2.0. Includes code from [TradingAgents](https://github.com/TauricResearch/TradingAgents) by Tauric Research; see `NOTICE`.
+Apache 2.0. Includes code from [TradingAgents](https://github.com/TauricResearch/TradingAgents) by Tauric Research; see [NOTICE](NOTICE).
